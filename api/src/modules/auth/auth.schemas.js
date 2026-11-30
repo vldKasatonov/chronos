@@ -8,6 +8,12 @@ const signUp = z.object({
     password: z.string().min(8).max(64).regex(/[A-Z]/).regex(/[a-z]/).regex(/[0-9]/),
 });
 
+const login = z.object({
+    email: z.email().toLowerCase(),
+    password: z.string().min(8).max(64).regex(/[A-Z]/).regex(/[a-z]/).regex(/[0-9]/),
+})
+
 module.exports = {
     signUp,
+    login,
 };

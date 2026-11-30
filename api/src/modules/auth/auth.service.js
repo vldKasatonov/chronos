@@ -32,6 +32,38 @@ class AuthService {
             user: userDto
         }
     }
+
+    async login(email, password) {
+        const user = await UserModel.findOne({email});
+        if (!user) {
+            throw new Error();
+        }
+
+        const isPasswordsEqual = await bcrypt.compare(password, user.password);
+
+        if (!isPasswordsEqual) {
+            throw new Error();
+        }
+
+        const userDto = new UserDto(user);
+        const tokens = await tokenService.generateTokens({...userDto});
+        
+        await tokenService.saveToken(userDto.id, tokens.refreshToken);
+
+        return {
+            ...tokens,
+            userDto
+        };
+    }
+
+    async logout(refreshToken) {
+        const token = await tokenService.removeToken(refreshToken);
+        return token;
+    }
+
+    async refresh(refreshToken) {
+        
+    }
 }
 
 module.exports = new AuthService();

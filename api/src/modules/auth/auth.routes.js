@@ -12,4 +12,20 @@ router.post(
     controller.signUp
 );
 
+router.post(
+    '/login',
+    validate(schemas.login),
+    controller.login
+);
+
+router.post(
+    '/logout',
+    controller.logout
+);
+
+router.get(
+    '/refresh',
+    controller.refresh
+);
+
 module.exports = router;
