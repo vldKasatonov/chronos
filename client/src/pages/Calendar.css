@@ -1,0 +1,21 @@
+.calendar-authors {
+    display: flex;
+    margin: var(--space-s) 0 12px;
+    align-items: center;
+    gap: var(--space-s);
+    font-weight: 600;
+    color: var(--color-text-dark);
+}
+
+.calendar-author {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: #ffffff;
+    background: var(--color-primary-dark);
+    border-radius: 50%;
+}

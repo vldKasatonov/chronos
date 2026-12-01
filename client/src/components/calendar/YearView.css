@@ -1,0 +1,105 @@
+.year-view {
+    flex: 1;
+    min-height: 0;
+    padding: var(--space-m);
+    overflow: auto;
+    overflow-x: hidden;
+    background: var(--color-grid-bg);
+    border: 2px solid var(--color-grid-line-soft);
+    border-radius: var(--radius-card);
+    box-shadow: 0 6px 24px rgba(101, 150, 243, 0.14);
+}
+
+.year-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: var(--space-m);
+}
+
+.year-month {
+    padding: 12px var(--space-m) var(--space-m);
+    background: var(--color-surface);
+    border-radius: 20px;
+    box-shadow: 0 2px 10px rgba(101, 150, 243, 0.18);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.year-month:hover {
+    box-shadow: 0 6px 18px rgba(101, 150, 243, 0.28);
+    transform: translateY(-2px);
+}
+
+.year-month-title {
+    margin-bottom: var(--space-s);
+    padding: 2px var(--space-s);
+    font-size: 1rem;
+    font-weight: 700;
+    color: #ffffff;
+    cursor: pointer;
+    background: var(--color-primary-dark);
+    border: 0;
+    border-radius: var(--radius-pill);
+}
+
+.year-month-title:hover {
+    filter: brightness(1.1);
+}
+
+.year-month-title:focus-visible,
+.year-day:focus-visible {
+    outline: 2px solid var(--color-primary-dark);
+    outline-offset: 2px;
+}
+
+.year-table {
+    width: 100%;
+    font-size: 0.75rem;
+    text-align: center;
+    border-collapse: collapse;
+}
+
+.year-table th {
+    padding-bottom: var(--space-xs);
+    font-weight: 600;
+    color: var(--color-placeholder);
+}
+
+.year-table td {
+    padding: 1px 0;
+}
+
+.year-day {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    font-size: 0.75rem;
+    color: var(--color-text-dark);
+    cursor: pointer;
+    background: none;
+    border: 0;
+    border-radius: 50%;
+}
+
+.year-day:hover {
+    background: var(--color-bg);
+}
+
+.year-day.is-today {
+    font-weight: 700;
+    color: #ffffff;
+    background: var(--color-primary-dark);
+}
+
+.year-dot {
+    position: absolute;
+    bottom: 1px;
+    left: 50%;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    transform: translateX(-50%);
+}
