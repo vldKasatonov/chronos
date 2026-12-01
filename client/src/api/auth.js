@@ -1,8 +1,9 @@
-const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'; // default to true if not set
+const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
 const API_URL = import.meta.env.VITE_API_URL ?? '/api';
 
 const USERS_KEY = 'chronos_users';
 const TOKEN_KEY = 'chronos_token';
+const USER_KEY = 'chronos_user';
 
 const delay = (ms = 400) => new Promise((resolve) => setTimeout(resolve, ms));
 const normalize = (value) => String(value).trim().toLowerCase();
@@ -47,13 +48,16 @@ const mockApi = {
         }
 
         const token = `mock-token-${user.id}`;
+        const publicUser = { id: user.id, fullName: user.fullName, login: user.login, email: user.email };
         localStorage.setItem(TOKEN_KEY, token);
-        return { token, user: { id: user.id, fullName: user.fullName, login: user.login, email: user.email } };
+        localStorage.setItem(USER_KEY, JSON.stringify(publicUser));
+        return { token, user: publicUser };
     },
 
     async logout() {
         await delay(150);
         localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(USER_KEY);
     },
 };
 
@@ -90,11 +94,15 @@ const realApi = {
         if (data.token) {
             localStorage.setItem(TOKEN_KEY, data.token);
         }
+        if (data.user) {
+            localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+        }
         return data;
     },
 
     async logout() {
         localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(USER_KEY);
     },
 };
 
@@ -104,3 +112,11 @@ export const register = (payload) => api.register(payload);
 export const login = (payload) => api.login(payload);
 export const logout = () => api.logout();
 export const isAuthenticated = () => Boolean(localStorage.getItem(TOKEN_KEY));
+
+export const getCurrentUser = () => {
+    try {
+        return JSON.parse(localStorage.getItem(USER_KEY));
+    } catch {
+        return null;
+    }
+};

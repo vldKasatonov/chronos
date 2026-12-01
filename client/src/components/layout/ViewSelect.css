@@ -1,0 +1,97 @@
+.view-select {
+    position: relative;
+}
+
+.view-select-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-s);
+    min-width: 132px;
+    padding: 8px var(--space-m) 8px var(--space-l);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--color-primary-dark);
+    cursor: pointer;
+    background: var(--color-surface);
+    border: 2px solid var(--color-primary);
+    border-radius: var(--radius-pill);
+    transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.view-select-button:hover {
+    background: var(--color-bg);
+}
+
+.view-select-button:focus-visible,
+.view-select-button[aria-expanded='true'] {
+    outline: 2px solid transparent;
+    box-shadow: 0 0 0 3px rgba(101, 150, 243, 0.25);
+}
+
+.view-select-chevron {
+    transition: transform 0.2s ease;
+}
+
+.view-select-button[aria-expanded='true'] .view-select-chevron {
+    transform: rotate(180deg);
+}
+
+.view-select-list {
+    position: absolute;
+    top: calc(100% + var(--space-s));
+    right: 0;
+    z-index: 10;
+    min-width: 100%;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    background: var(--color-surface);
+    border: 2px solid var(--color-primary);
+    border-radius: 20px;
+    outline: none;
+    box-shadow: 0 12px 28px rgba(58, 111, 216, 0.25);
+    animation: view-select-in 0.12s ease-out;
+}
+
+.view-select-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-m);
+    padding: 8px var(--space-m);
+    font-weight: 500;
+    color: var(--color-text-dark);
+    cursor: pointer;
+    border-radius: var(--radius-pill);
+}
+
+.view-select-option.is-active {
+    background: var(--color-bg);
+}
+
+.view-select-option.is-selected {
+    font-weight: 700;
+    color: var(--color-primary-dark);
+}
+
+@keyframes view-select-in {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .view-select-list {
+        animation: none;
+    }
+
+    .view-select-chevron {
+        transition: none;
+    }
+}

@@ -5,8 +5,8 @@ import AuthLayout from '../components/AuthLayout';
 import Input from '../components/Input';
 import Button from '../components/Button';
 
-const EMAIL_REGEX = /^\S+@\S+\.\S+$/; // move to validation utils if needed
-const MIN_PASSWORD_LENGTH = 6; // move to validation utils if needed
+const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
+const MIN_PASSWORD_LENGTH = 6;
 
 export default function Register() {
     const [formData, setFormData] = useState({
@@ -63,8 +63,7 @@ export default function Register() {
 
         setServerError('');
 
-        // eslint-disable-next-line no-unused-vars
-        const { confirmPassword, ...rest } = formData;
+        const { confirmPassword: _confirmPassword, ...rest } = formData;
         const payload = {
             ...rest,
             fullName: rest.fullName.trim(),
