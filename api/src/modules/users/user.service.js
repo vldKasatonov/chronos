@@ -1,32 +1,13 @@
-const UserModel = require('./user.model');
-const tokenService = require('../token/token.service');
 const createHttpError = require('http-errors');
+const toUserDto = require("../../dtos/user.dto");
+const UserModel = require('./user.model');
 
 class UserService {
-    async createUser({ email, login, password, isActivated }) {
-        return await UserModel.create({ email, login, password, isActivated });
-    }
-
-    async activate(token) {
-        const userData = tokenService.verifyActivationToken(token);
-        if (!userData) {
-            throw createHttpError(400, 'Incorrect or expired token');
-        }
-
-        const user = await UserModel.findById(userData.id);
-
-        if (user.isActivated) {
-            return user;
-        }
-
-        if (!user) {
-            throw createHttpError(404, 'User not found');
-        }
-
-        user.isActivated = true;
-        await user.save();
-
-        return user;
+    async getById(id) {
+        const user = await UserModel.findById(id);
+        if (!user) throw createHttpError.NotFound("User not found");
+        
+        return toUserDto(user);
     }
 }
 

@@ -1,7 +1,9 @@
-const Router = require('express').Router;
-const userController = require('./user.controller');
-const router = new Router();
+const { Router } = require("express");
+const authenticate = require("../../middlewares/authenticate");
+const controller = require("./user.controller");
 
-router.get('/activate/:token', userController.activate);
+const router = Router();
+
+router.get("/me", authenticate, controller.me);
 
 module.exports = router;

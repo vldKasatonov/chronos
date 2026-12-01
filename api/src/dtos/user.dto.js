@@ -1,11 +1,7 @@
-module.exports = class UserDto {
-    id;
-    email;
-    isActivated;
-
-    constructor(model) {
-        this.id = model._id;
-        this.email = model.email;
-        this.isActivated = model.isActivated;
-    }
-}
+module.exports = user => ({
+    id: user._id,
+    full_name: user.full_name,
+    username: user.username,
+    email: user.email,
+    is_verified: user.is_verified,
+});

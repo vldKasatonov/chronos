@@ -13,14 +13,14 @@ router.post(
 );
 
 router.post(
-    '/login',
-    validate(schemas.login),
-    controller.login
+    '/sign-in',
+    validate(schemas.signIn),
+    controller.signIn
 );
 
 router.post(
-    '/logout',
-    controller.logout
+    '/sign-out',
+    controller.signOut
 );
 
 router.get(

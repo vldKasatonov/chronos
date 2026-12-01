@@ -5,20 +5,17 @@ const { ref } = require("node:process");
 class AuthController {
     async signUp(req, res, next) {
         try {
-            const {email, login, password} = req.body;
-            const userData = await authService.registration(email, login, password);
-            res.cookie('refreshToken', userData.refreshToken, {maxAge: 15 * 24 * 60 * 60 * 1000, httpOnly: true});
-            return res.json(userData);
+            const user = await authService.signUp(req.body);
+        res.status(201).json(user);
         } catch (err) {
             console.error(err);
             next(createHttpError.InternalServerError());
         }
     }
 
-    async login(req, res, next) {
+    async signIn(req, res, next) {
         try {
-            const {email, password} = req.body;
-            const userData = await authService.login(email, password);
+            const userData = await authService.login(req.body);
             res.cookie('refreshToken', userData.refreshToken, {maxAge: 15 * 24 * 60 * 60 * 1000, httpOnly: true});
             return res.json(userData);
         } catch (err) {
@@ -27,12 +24,12 @@ class AuthController {
         }
     }
 
-    async logout(req, res, next) {
+    async signOut(req, res, next) {
         try {
             const { refreshToken } = req.cookies;
-            const token = await authService.logout(refreshToken);
+            await authService.logout(refreshToken);
             res.clearCookie('refreshToken');
-            return res.json(token);
+            return res.json({ message: "Signed out" });
         } catch (err) {
             console.log(err);
             next(createHttpError.InternalServerError());
@@ -41,10 +38,48 @@ class AuthController {
 
     async refresh(req, res, next) {
         try {
-            const { refreshToken } = req.cookies;
-            const userData = await authService.refresh(refreshToken);
-            res.cookie('refreshToken', userData.refreshToken, {maxAge: 15 * 24 * 60 * 60 * 1000, httpOnly: true});
-            return res.json(userData);
+            const { accessToken, refreshToken, user } = await authService.refresh(req.cookies);
+            setRefreshCookie(res, refreshToken);
+            res.json({ accessToken, user });
+        } catch (err) {
+            res.clearCookie(REFRESH_COOKIE, cookieOptions);
+            throw err;
+        }
+    }
+
+    async verifyEmail(req, res) {
+        try{
+            res.json(await authService.verifyEmail(req.body));
+        } catch (err) {
+            console.log(err);
+            next(createHttpError.InternalServerError());
+        }
+    }
+
+    async resendOtp(req, res) {
+        try {
+            await authService.resendOtp(req.body);
+            res.json({ message: "If the account exists and is not verified, a new code has been sent" });
+        } catch (err) {
+            console.log(err);
+            next(createHttpError.InternalServerError());
+        }
+    }
+
+    async forgotPassword(req, res) {
+        try {
+            await authService.forgotPassword(req.body);
+            res.json({ message: "If the account exists, a reset code has been sent" });
+        } catch (err) {
+            console.log(err);
+            next(createHttpError.InternalServerError());
+        }
+    }
+
+    async resetPassword(req, res) {
+        try {
+            await authService.resetPassword(req.body);
+            res.json({ message: "Password has been changed" });
         } catch (err) {
             console.log(err);
             next(createHttpError.InternalServerError());
