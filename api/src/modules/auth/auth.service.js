@@ -1,12 +1,13 @@
 const bcrypt = require('bcrypt');
+const createHttpError = require('http-errors');
 
 const tokenService = require('../token/token.service');
-const mailService = require('../mail/mail.service')
-// ? const userService = require('../users/user.service');
+const mailService = require('../mail/mail.service');
+const otpService = require('../otp/otp.service');
 const toUserDto = require('../../dtos/user.dto');
 const UserModel = require('../users/user.model');
 
-
+const BCRYPT_ROUNDS = 10;
 const EMAIL_VERIFICATION = "email_verification";
 const PASSWORD_RESET = "password_reset";
 
@@ -24,7 +25,7 @@ class AuthService {
 
         let user;
         try {
-            user = await User.create({
+            user = await UserModel.create({
                 full_name: `${first_name} ${last_name}`,
                 username,
                 email,
@@ -34,13 +35,6 @@ class AuthService {
             if (err.code === 11000) throw createHttpError.Conflict("Email or username is already in use");
             throw err;
         }
-
-        // try {
-        //     await calendarService.createDefault(user._id);
-        // } catch (err) {
-        //     await User.deleteOne({ _id: user._id }); 
-        //     throw err;
-        // }
 
         try {
             await this.#sendOtp(user, EMAIL_VERIFICATION);
@@ -57,7 +51,7 @@ class AuthService {
             throw createHttpError.Unauthorized("Invalid username or password");
         }
 
-        const isValid = await bcrypt.compare(password, user.password);
+        const isValid = await bcrypt.compare(password, user.password_hash);
         if (!isValid) {
             throw createHttpError.Unauthorized("Invalid username or password");
         }
@@ -68,7 +62,6 @@ class AuthService {
 
         const tokens = tokenService.generateTokens(user._id);
         await tokenService.saveRefreshToken(user._id, tokens.refreshToken);
-
         
         return { ...tokens, user: toUserDto(user) };
     }
@@ -92,13 +85,12 @@ class AuthService {
 
         const tokens = tokenService.generateTokens(user._id);
         await tokenService.saveRefreshToken(user._id, tokens.refreshToken);
-
         
         return { ...tokens, user: toUserDto(user) };
     }
 
     async verifyEmail({ email, otp }) {
-        const user = await User.findOne({ email });
+        const user = await UserModel.findOne({ email });
         if (!user) throw createHttpError.BadRequest("Invalid or expired code");
         if (user.is_verified) throw createHttpError.Conflict("Email is already verified");
 
@@ -110,21 +102,21 @@ class AuthService {
     }
 
     async resendOtp({ email }) {
-        const user = await User.findOne({ email, is_verified: false });
+        const user = await UserModel.findOne({ email, is_verified: false });
         if (user) await this.#sendOtp(user, EMAIL_VERIFICATION);
     }
     
     async forgotPassword({ email }) {
-        const user = await User.findOne({ email, is_verified: true });
+        const user = await UserModel.findOne({ email, is_verified: true });
         if (user) await this.#sendOtp(user, PASSWORD_RESET);
     }
 
     async resetPassword({ email, otp, password }) {
-        const user = await User.findOne({ email, is_verified: true });
+        const user = await UserModel.findOne({ email, is_verified: true });
         if (!user) throw createHttpError.BadRequest("Invalid or expired code");
 
         await otpService.verify(user._id, PASSWORD_RESET, otp);
-        await User.updateOne(
+        await UserModel.updateOne(
             { _id: user._id },
             { password_hash: await bcrypt.hash(password, BCRYPT_ROUNDS) },
         );
