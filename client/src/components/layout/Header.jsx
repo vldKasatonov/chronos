@@ -1,4 +1,6 @@
-import { getCurrentUser } from '../../api/auth';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext.js';
 import ViewSelect from './ViewSelect';
 import './Header.css';
 
@@ -30,10 +32,41 @@ export default function Header({
     isMenuOpen = false,
     onMenuClick,
 }) {
-    const user = getCurrentUser();
+    const { logout, user } = useAuth();
+    const navigate = useNavigate();
+    const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+    const [loggingOut, setLoggingOut] = useState(false);
+    const profileRef = useRef(null);
     const name = user?.fullName || 'Your Name';
     const login = user?.login || 'username';
     const initial = name.trim().charAt(0).toUpperCase();
+
+    useEffect(() => {
+        if (!profileMenuOpen) return undefined;
+        const handlePointerDown = (event) => {
+            if (!profileRef.current?.contains(event.target)) setProfileMenuOpen(false);
+        };
+        const handleKeyDown = (event) => {
+            if (event.key === 'Escape') setProfileMenuOpen(false);
+        };
+        document.addEventListener('mousedown', handlePointerDown);
+        window.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.removeEventListener('mousedown', handlePointerDown);
+            window.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [profileMenuOpen]);
+
+    const handleLogout = async () => {
+        setLoggingOut(true);
+        try {
+            await logout();
+            navigate('/login', { replace: true });
+        } finally {
+            setLoggingOut(false);
+            setProfileMenuOpen(false);
+        }
+    };
 
     return (
         <header className="header">
@@ -83,14 +116,28 @@ export default function Header({
                 + Create event
             </button>
 
-            <div className="header-profile">
-                <div className="header-profile-text">
-                    <span className="header-profile-name">{name}</span>
-                    <span className="header-profile-login">@{login}</span>
-                </div>
-                <span className="header-avatar" role="img" aria-label={`${name}, @${login}`}>
-                    {initial}
-                </span>
+            <div className="header-profile" ref={profileRef}>
+                <button type="button" className="header-profile-trigger"
+                    aria-label={`Account menu for ${name}`} aria-expanded={profileMenuOpen}
+                    onClick={() => setProfileMenuOpen((open) => !open)}>
+                    <span className="header-profile-text">
+                        <span className="header-profile-name">{name}</span>
+                        <span className="header-profile-login">@{login}</span>
+                    </span>
+                    <span className="header-avatar" aria-hidden="true">{initial}</span>
+                </button>
+                {profileMenuOpen && (
+                    <div className="header-profile-menu">
+                        <button type="button" onClick={handleLogout} disabled={loggingOut}>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+                                aria-hidden="true">
+                                <path d="M10 17l5-5-5-5M15 12H3M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
+                            </svg>
+                            {loggingOut ? 'Logging out...' : 'Log out'}
+                        </button>
+                    </div>
+                )}
             </div>
         </header>
     );

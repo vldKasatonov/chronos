@@ -1,0 +1,117 @@
+.day-action-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    display: grid;
+    place-items: center;
+    padding: var(--space-m);
+    background: rgba(43, 43, 43, 0.42);
+}
+
+.day-action-modal {
+    width: min(440px, 100%);
+    padding: var(--space-l);
+    color: var(--color-text-dark);
+    background: var(--color-surface);
+    border-radius: 28px;
+    box-shadow: 0 20px 60px rgba(43, 43, 43, 0.25);
+}
+
+.day-action-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-m);
+    margin-bottom: var(--space-m);
+}
+
+.day-action-header h2 {
+    margin: 0;
+    font-size: 1.125rem;
+    color: var(--color-primary-dark);
+}
+
+.day-action-header p {
+    margin: 4px 0 0;
+    font-size: 0.875rem;
+    color: var(--color-placeholder);
+}
+
+.day-action-close {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    color: #ffffff;
+    background: var(--color-primary);
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.day-action-close:hover {
+    background: var(--color-primary-dark);
+}
+
+.day-action-options {
+    display: grid;
+    gap: var(--space-s);
+}
+
+.day-action-option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-m);
+    width: 100%;
+    padding: 12px;
+    color: var(--color-text-dark);
+    text-align: left;
+    background: var(--color-grid-bg);
+    border: 1px solid var(--color-grid-line-soft);
+    border-radius: 16px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.day-action-option:hover,
+.day-action-option:focus-visible {
+    background: var(--color-bg);
+    border-color: var(--color-primary);
+    outline: none;
+}
+
+.day-action-option-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    color: #ffffff;
+    background: var(--color-primary);
+    border-radius: 14px;
+    font-size: 1.5rem;
+    font-weight: 500;
+}
+
+.day-action-option > span:last-child {
+    display: grid;
+    gap: 2px;
+}
+
+.day-action-option strong {
+    font-size: 0.9375rem;
+}
+
+.day-action-option small {
+    font-size: 0.8125rem;
+    color: var(--color-placeholder);
+}
+
+@media (max-width: 480px) {
+    .day-action-modal {
+        padding: var(--space-m);
+    }
+}

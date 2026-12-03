@@ -105,14 +105,26 @@
 }
 
 .header-profile {
+    position: relative;
+    min-width: 0;
+    margin-left: auto;
+}
+
+.header-profile-trigger {
     display: flex;
     align-items: center;
     gap: 12px;
     min-width: 0;
-    margin-left: auto;
     padding: 6px 6px 6px var(--space-s);
     background: var(--color-bg);
+    border: 0;
     border-radius: var(--radius-pill);
+    cursor: pointer;
+}
+
+.header-profile-trigger:focus-visible {
+    outline: 2px solid var(--color-primary-dark);
+    outline-offset: 2px;
 }
 
 .header-profile-text {
@@ -156,6 +168,46 @@
     border-radius: 50%;
 }
 
+.header-profile-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 20;
+    min-width: 180px;
+    padding: 6px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-grid-line-soft);
+    border-radius: 16px;
+    box-shadow: 0 12px 28px rgba(43, 43, 43, 0.16);
+}
+
+.header-profile-menu button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 42px;
+    padding: 0 12px;
+    color: var(--color-text-dark);
+    background: transparent;
+    border: 0;
+    border-radius: 12px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.header-profile-menu button:hover,
+.header-profile-menu button:focus-visible {
+    color: var(--color-primary-dark);
+    background: var(--color-grid-bg);
+    outline: none;
+}
+
+.header-profile-menu button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
 @media (max-width: 900px) {
     .header-menu-button {
         display: inline-flex;
@@ -163,7 +215,7 @@
 }
 
 @media (max-width: 600px) {
-    .header-profile {
+    .header-profile-trigger {
         padding: 0;
         background: none;
     }
