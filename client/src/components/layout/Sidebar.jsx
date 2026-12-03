@@ -1,7 +1,5 @@
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
-import { logout } from '../../api/auth';
 import Button from '../Button';
 import { getMonthWeeks, getWeekdayLabels, isSameDay } from '../../utils/date';
 import './Sidebar.css';
@@ -97,10 +95,8 @@ export default function Sidebar({
     onToggleCalendar,
     onDeleteCalendar,
 }) {
-    const [loggingOut, setLoggingOut] = useState(false);
     const [otherCalendars, setOtherCalendars] = useState(OTHER_CALENDARS);
     const [calendarToDelete, setCalendarToDelete] = useState(null);
-    const navigate = useNavigate();
 
     const toggleOtherCalendar = (id, checked) => {
         setOtherCalendars((current) => current.map((calendar) =>
@@ -117,15 +113,6 @@ export default function Sidebar({
         if (!calendarToDelete) return;
         onDeleteCalendar?.(calendarToDelete.id);
         setCalendarToDelete(null);
-    };
-
-    const handleLogout = async () => {
-        try {
-            setLoggingOut(true);
-            await logout();
-        } finally {
-            navigate('/login', { replace: true });
-        }
     };
 
     return (
@@ -154,18 +141,6 @@ export default function Sidebar({
                 onToggle={onToggleCalendar} onDelete={requestCalendarDelete} />
             <CalendarList id="other-calendars" title="Other calendars:" items={otherCalendars}
                 onToggle={toggleOtherCalendar} />
-
-            <div className="sidebar-footer">
-                <Button type="button" loading={loggingOut} loadingText="Logging out..." onClick={handleLogout}>
-                    <span className="logout-icon" aria-hidden="true">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M10 17l5-5-5-5M15 12H3M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
-                        </svg>
-                    </span>
-                    Log out
-                </Button>
-            </div>
 
             {calendarToDelete && createPortal(
                 <div className="calendar-delete-backdrop" onMouseDown={() => setCalendarToDelete(null)}>

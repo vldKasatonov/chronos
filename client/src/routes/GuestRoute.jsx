@@ -1,8 +1,9 @@
 import { Navigate, Outlet } from 'react-router-dom';
-import { isAuthenticated } from '../api/auth';
+import { useAuth } from '../context/AuthContext.js';
 
 export default function GuestRoute() {
-    if (isAuthenticated()) {
+    const { isAuthenticated } = useAuth();
+    if (isAuthenticated) {
         return <Navigate to="/" replace />;
     }
 

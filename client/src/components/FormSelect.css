@@ -1,0 +1,19 @@
+.form-select {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px var(--space-m);
+    color: var(--color-text-dark);
+    background: var(--color-surface);
+    border: 2px solid var(--color-primary);
+    border-radius: var(--radius-pill);
+    font: inherit;
+}
+
+.form-select:focus {
+    outline: 2px solid transparent;
+    box-shadow: 0 0 0 3px rgba(101, 150, 243, 0.25);
+}
+
+.form-field-error .form-select {
+    border-color: var(--color-error);
+}

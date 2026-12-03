@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { getMonthWeeks, getWeekdayLabels, isSameDay, toKey } from '../../utils/date';
 import { groupEventsByDate } from '../../data/sampleEvents';
 import EventChip from './EventChip';
+import DayActionModal from './DayActionModal';
+import DayDetails from './DayDetails';
 import './MonthView.css';
 
 const shortMonthFormatter = new Intl.DateTimeFormat('en-US', { month: 'short' });
@@ -42,6 +44,8 @@ function useMaxVisible(gridRef, weekCount) {
 
 export default function MonthView({ date, events, onSelectDate, onEditEvent }) {
     const gridRef = useRef(null);
+    const [dayActionDate, setDayActionDate] = useState(null);
+    const [detailsDate, setDetailsDate] = useState(null);
 
     const weeks = getMonthWeeks(date);
     const weekdays = getWeekdayLabels('short');
@@ -84,15 +88,15 @@ export default function MonthView({ date, events, onSelectDate, onEditEvent }) {
                             tabIndex={0}
                             aria-label={`${fullDateFormatter.format(day)}${
                                 dayEvents.length ? `, ${dayEvents.length} event(s)` : ''
-                            }. Open details`}
+                            }. Choose to create an event or view all events`}
                             onClick={(event) => {
                                 if (event.target.closest('.event-chip')) return;
-                                onSelectDate?.(day);
+                                setDayActionDate(day);
                             }}
                             onKeyDown={(e) => {
                                 if (e.key === 'Enter' || e.key === ' ') {
                                     e.preventDefault();
-                                    onSelectDate?.(day);
+                                    setDayActionDate(day);
                                 }
                             }}
                         >
@@ -111,6 +115,33 @@ export default function MonthView({ date, events, onSelectDate, onEditEvent }) {
                     );
                 })}
             </div>
+            {dayActionDate && (
+                <DayActionModal
+                    date={dayActionDate}
+                    eventCount={byDate.get(toKey(dayActionDate))?.length ?? 0}
+                    onCreate={() => {
+                        const selectedDate = dayActionDate;
+                        setDayActionDate(null);
+                        onSelectDate?.(selectedDate);
+                    }}
+                    onViewEvents={() => {
+                        setDetailsDate(dayActionDate);
+                        setDayActionDate(null);
+                    }}
+                    onClose={() => setDayActionDate(null)}
+                />
+            )}
+            {detailsDate && (
+                <DayDetails
+                    date={detailsDate}
+                    events={byDate.get(toKey(detailsDate)) ?? []}
+                    onClose={() => setDetailsDate(null)}
+                    onEditEvent={(event) => {
+                        setDetailsDate(null);
+                        onEditEvent?.(event);
+                    }}
+                />
+            )}
         </section>
     );
 }

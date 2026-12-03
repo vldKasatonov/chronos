@@ -5,22 +5,25 @@ import Register from './pages/Register'
 import Calendar from './pages/Calendar'
 import ProtectedRoute from './routes/ProtectedRoute'
 import GuestRoute from './routes/GuestRoute'
+import AuthProvider from './context/AuthProvider'
 
 function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route element={<GuestRoute />}>
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-        </Route>
+      <AuthProvider>
+        <Routes>
+          <Route element={<GuestRoute />}>
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+          </Route>
 
-        <Route element={<ProtectedRoute />}>
-          <Route path="/" element={<Calendar />} />
-        </Route>
+          <Route element={<ProtectedRoute />}>
+            <Route path="/" element={<Calendar />} />
+          </Route>
 
-        <Route path="*" element={<h1>404 - Page Not Found</h1>} />
-      </Routes>
+          <Route path="*" element={<h1>404 - Page Not Found</h1>} />
+        </Routes>
+      </AuthProvider>
     </BrowserRouter>
   );
 }

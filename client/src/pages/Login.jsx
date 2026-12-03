@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { login } from '../api/auth';
+import { normalizeApiError } from '../api/errors';
 import AuthLayout from '../components/AuthLayout';
 import Input from '../components/Input';
 import Button from '../components/Button';
@@ -11,10 +12,13 @@ export default function Login() {
     const [serverError, setServerError] = useState('');
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
+    const location = useLocation();
+    const destination = location.state?.from?.pathname ?? '/';
 
     const handleChange = (e) => {
         const { name, value } = e.target;
         setFormData((prev) => ({ ...prev, [name]: value }));
+        setErrors((prev) => ({ ...prev, [name]: undefined }));
     };
 
     const validate = () => {
@@ -42,11 +46,11 @@ export default function Login() {
         try {
             setLoading(true);
             await login({ ...formData, identifier: formData.identifier.trim() });
-            navigate('/');
-        } catch (err) {
-            setServerError(
-                err.response?.data?.message || 'Login failed. Please try again.'
-            );
+            navigate(destination, { replace: true });
+        } catch (error) {
+            const normalized = normalizeApiError(error);
+            setServerError(normalized.message);
+            setErrors(normalized.fieldErrors);
         } finally {
             setLoading(false);
         }
