@@ -21,17 +21,25 @@ class OtpService {
         }
 
         const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
+        const code_hash = hashCode(userId, purpose, code);
+        const expires_at = new Date(now.getTime() + OTP_TTL_MS);
 
-        await Otp.create({ 
-            user: userId, 
-            purpose,
-            code_hash: hashCode(userId, purpose, code),
-            attempts: 0,
-            created_at: now,
-            expires_at: new Date(now.getTime() + OTP_TTL_MS)
-        });
+        await Otp.findOneAndUpdate(
+            { user: userId, purpose },
+            { 
+                code_hash,
+                attempts: 0,
+                created_at: now,
+                expires_at
+            },
+            { upsert: true, returnDocument: "after" }
+        );
 
         return code;
+    }
+
+    async revoke(userId, purpose) {
+        await Otp.deleteOne({ user: userId, purpose });
     }
 
     async verify(userId, purpose, code) {

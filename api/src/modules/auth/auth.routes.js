@@ -1,4 +1,4 @@
-const {Router} = require("express");
+const { Router } = require("express");
 
 const validate = require("../../middlewares/validate");
 const schemas = require("./auth.schemas");
@@ -23,9 +23,33 @@ router.post(
     controller.signOut
 );
 
-router.get(
+router.post(
     '/refresh',
     controller.refresh
+);
+
+router.post(
+    '/verify-email',
+    validate(schemas.verifyEmail),
+    controller.verifyEmail
+);
+
+router.post(
+    '/resend-otp',
+    validate(schemas.resendOtp),
+    controller.resendOtp
+);
+
+router.post(
+    '/forgot-password',
+    validate(schemas.forgotPassword),
+    controller.forgotPassword
+);
+
+router.post(
+    '/reset-password',
+    validate(schemas.resetPassword),
+    controller.resetPassword
 );
 
 module.exports = router;

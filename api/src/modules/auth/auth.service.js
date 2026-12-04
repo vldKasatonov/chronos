@@ -26,7 +26,8 @@ class AuthService {
         let user;
         try {
             user = await UserModel.create({
-                full_name: `${first_name} ${last_name}`,
+                first_name,
+                last_name,
                 username,
                 email,
                 password_hash: await bcrypt.hash(password, BCRYPT_ROUNDS),
@@ -74,7 +75,7 @@ class AuthService {
         const payload = refreshToken && tokenService.verifyRefreshToken(refreshToken);
         if (!payload) throw createHttpError.Unauthorized(); 
 
-        const stored = await tokenService.findToken(refreshToken);
+        const stored = await tokenService.consumeRefreshToken(refreshToken);
         if (!stored) {
             await tokenService.revokeAllForUser(payload.sub);
             throw createHttpError.Unauthorized();
@@ -127,7 +128,12 @@ class AuthService {
         const code = await otpService.issue(user._id, purpose);
         if (!code) return;
         
-        await mailService.sendOtp(user.email, code, purpose, 10);
+        try {
+            await mailService.sendOtp(user.email, code, purpose, 10);
+        } catch (err) {
+            await otpService.revoke(user._id, purpose);
+            throw err;
+        }
     }
 }
 

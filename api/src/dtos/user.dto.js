@@ -1,7 +1,10 @@
-module.exports = user => ({
-    id: user._id,
-    full_name: user.full_name,
-    username: user.username,
-    email: user.email,
-    is_verified: user.is_verified,
-});
+module.exports = function(user) {
+    return {
+        id: user._id,
+        first_name: user.first_name,
+        last_name: user.last_name,
+        username: user.username,
+        email: user.email,
+        is_verified: user.is_verified,
+    };
+};

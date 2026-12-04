@@ -6,6 +6,8 @@ const ACCESS_TTL = "30m";
 const REFRESH_TTL = "15d";
 const REFRESH_TTL_MS = 15 * 24 * 60 * 60 * 1000;
 
+const sha256 = value => crypto.createHash("sha256").update(value).digest("hex");
+
 class TokenService {
     generateTokens(userId) {
         const payload = { sub: String(userId) };
@@ -18,7 +20,7 @@ class TokenService {
     }
 
     saveRefreshToken(userId, refreshToken) {
-        return Token.create({
+        return TokenModel.create({
             user: userId,
             token_hash: sha256(refreshToken),
             expires_at: new Date(Date.now() + REFRESH_TTL_MS),
@@ -26,7 +28,7 @@ class TokenService {
     }
 
     consumeRefreshToken(refreshToken) {
-        return Token.findOneAndDelete({ token_hash: sha256(refreshToken) });
+        return TokenModel.findOneAndDelete({ token_hash: sha256(refreshToken) });
     }
 
     revokeAllForUser(userId) {
@@ -41,7 +43,7 @@ class TokenService {
         }
     }
 
-    verifyRefershToken(token) {
+    verifyRefreshToken(token) {
         try {
             return jwt.verify(token, process.env.JWT_REFRESH_SECRET);
         } catch (err) {

@@ -14,8 +14,8 @@ class AuthController {
 
     async signIn(req, res, next) {
         try {
-            const userData = await authService.login(req.body);
-            res.cookie('refreshToken', userData.refreshToken, { maxAge: 15 * 24 * 60 * 60 * 1000, httpOnly: true });
+            const { refreshToken, ...userData } = await authService.signIn(req.body);
+            res.cookie('refreshToken', refreshToken, { maxAge: 15 * 24 * 60 * 60 * 1000, httpOnly: true });
             return res.json(userData);
         } catch (err) {
             console.log(err);
