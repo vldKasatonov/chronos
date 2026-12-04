@@ -1,0 +1,214 @@
+.event-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    padding: var(--space-m);
+    background: rgba(43, 43, 43, 0.42);
+}
+
+.event-modal {
+    width: min(560px, 100%);
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    overflow-x: hidden;
+    scrollbar-gutter: stable;
+    padding: var(--space-l);
+    color: var(--color-text-dark);
+    background: var(--color-surface);
+    border-radius: 28px;
+    box-shadow: 0 20px 60px rgba(43, 43, 43, 0.25);
+}
+
+.event-modal::-webkit-scrollbar {
+    width: 8px;
+}
+
+.event-modal::-webkit-scrollbar-track {
+    margin: 12px 4px 12px 0;
+    background: transparent;
+}
+
+.event-modal::-webkit-scrollbar-thumb {
+    border: 2px solid var(--color-surface);
+    background: var(--color-primary);
+    border-radius: var(--radius-pill);
+}
+
+.event-modal-header,
+.event-modal-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-s);
+}
+
+.event-modal-header h2 {
+    margin: 0;
+    color: var(--color-primary-dark);
+}
+
+.event-modal-header button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    color: #ffffff;
+    background: var(--color-primary);
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.event-modal-header button:hover {
+    background: var(--color-primary-dark);
+}
+
+.event-modal-header button:focus-visible {
+    outline: 2px solid var(--color-primary-dark);
+    outline-offset: 2px;
+}
+
+.event-modal form {
+    display: grid;
+    gap: var(--space-m);
+    margin-top: var(--space-m);
+}
+
+.event-modal label {
+    display: grid;
+    gap: 6px;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.event-modal input,
+.event-modal select,
+.event-modal textarea {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    color: var(--color-text-dark);
+    background: var(--color-surface);
+    border: 1.5px solid var(--color-primary);
+    border-radius: 12px;
+    font-family: var(--font-main);
+}
+
+.event-modal textarea {
+    min-height: 84px;
+    resize: vertical;
+}
+
+.event-modal input:focus,
+.event-modal select:focus,
+.event-modal textarea:focus {
+    outline: none;
+    border-color: var(--color-primary-dark);
+    box-shadow: 0 0 0 3px rgba(101, 150, 243, 0.18);
+}
+
+.event-modal-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-m);
+}
+
+.event-modal-time {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+}
+
+.event-modal-time > span {
+    color: var(--color-primary-dark);
+    font-size: 1.125rem;
+    font-weight: 700;
+}
+
+.event-modal-colors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.event-modal-colors legend {
+    margin-bottom: 8px;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.event-modal-colors label {
+    position: relative;
+    display: block;
+    width: 32px;
+    height: 32px;
+    cursor: pointer;
+}
+
+.event-modal-colors input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.event-modal-colors span {
+    display: block;
+    width: 32px;
+    height: 32px;
+    border: 3px solid var(--color-surface);
+    border-radius: 50%;
+    box-shadow: 0 0 0 1.5px rgba(43, 43, 43, 0.14);
+}
+
+.event-modal-colors input:checked + span {
+    box-shadow: 0 0 0 3px var(--color-primary-dark);
+}
+
+.event-modal-colors input:focus-visible + span {
+    outline: 2px solid var(--color-primary-dark);
+    outline-offset: 4px;
+}
+
+.event-modal-actions {
+    justify-content: flex-end;
+    margin-top: var(--space-s);
+}
+
+.event-modal-actions button {
+    min-height: 40px;
+    padding: 0 var(--space-m);
+    border: 0;
+    border-radius: var(--radius-pill);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.event-modal-save {
+    color: #fff;
+    background: var(--color-primary-dark);
+}
+
+.event-modal-delete {
+    margin-right: auto;
+    color: #fff;
+    background: var(--color-red);
+}
+
+@media (max-width: 600px) {
+    .event-modal-row {
+        grid-template-columns: 1fr;
+    }
+
+    .event-modal {
+        max-height: calc(100dvh - 16px);
+        padding: var(--space-m);
+    }
+}

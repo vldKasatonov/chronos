@@ -27,10 +27,10 @@ const DOTS = Array.from({ length: DOT_COUNT }, (_, id) => ({
     color: COLOR_VARS[id % COLOR_VARS.length],
 }));
 
-export default function FloatingDots() {
+export default function FloatingDots({ count = DOT_COUNT }) {
     return (
         <div className="floating-dots" aria-hidden="true">
-            {DOTS.map((dot) => (
+            {DOTS.slice(0, count).map((dot) => (
                 <span
                     key={dot.id}
                     className="floating-dot"

@@ -1,0 +1,99 @@
+.calendar-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    padding: var(--space-m);
+    background: rgba(43, 43, 43, 0.42);
+}
+.calendar-modal {
+    width: min(460px, 100%);
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    overflow-x: hidden;
+    scrollbar-gutter: stable;
+    padding: var(--space-l);
+    color: var(--color-text-dark);
+    background: var(--color-surface);
+    border-radius: var(--radius-card);
+    box-shadow: 0 20px 60px rgba(43, 43, 43, 0.25);
+}
+.calendar-modal h2 { margin: 0 0 var(--space-m); color: var(--color-primary-dark); }
+.calendar-modal label { display: grid; gap: 6px; font-weight: 600; }
+.calendar-modal input {
+    height: 42px;
+    padding: 8px 10px;
+    color: var(--color-text-dark);
+    background: var(--color-surface);
+    border: 1.5px solid var(--color-primary);
+    border-radius: 12px;
+    font-family: var(--font-main);
+}
+.calendar-modal input:focus {
+    outline: none;
+    border-color: var(--color-primary-dark);
+    box-shadow: 0 0 0 3px rgba(101, 150, 243, 0.18);
+}
+.calendar-modal-coauthors {
+    display: grid;
+    gap: 8px;
+}
+.calendar-modal-coauthor-input {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+}
+.calendar-modal-coauthor-input input { min-width: 0; }
+.calendar-modal-coauthor-input button {
+    min-width: 72px;
+    color: #fff;
+    background: var(--color-primary-dark);
+    border: 0;
+    border-radius: var(--radius-pill);
+    font-weight: 600;
+    cursor: pointer;
+}
+.calendar-modal-coauthor-list {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.calendar-modal-coauthor-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    padding: 8px 10px;
+    color: var(--color-text-dark);
+    background: var(--color-grid-bg);
+    border-radius: 12px;
+}
+.calendar-modal-coauthor-list span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.calendar-modal-coauthor-list button {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    color: var(--color-primary-dark);
+    background: var(--color-surface);
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+}
+.calendar-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: var(--space-m); }
+.calendar-modal-actions button {
+    height: 38px;
+    padding: 0 var(--space-m);
+    border: 0;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+}
+.calendar-modal-save { color: #fff; background: var(--color-primary-dark); }
