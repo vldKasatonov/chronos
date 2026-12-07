@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { EVENT_COLORS } from '../../data/sampleEvents';
 import './CalendarModal.css';
 
-export default function CalendarModal({ onCreate, onClose }) {
-    const [name, setName] = useState('');
+export default function CalendarModal({ calendar = null, onSave, onClose }) {
+    const [name, setName] = useState(calendar?.name ?? '');
+    const [description, setDescription] = useState(calendar?.description ?? '');
+    const [color, setColor] = useState(calendar?.color ?? 'blue');
     const [coauthorEmail, setCoauthorEmail] = useState('');
-    const [coauthors, setCoauthors] = useState([]);
+    const [coauthors, setCoauthors] = useState(
+        calendar?.coauthors?.map((coauthor) => coauthor.email) ?? []
+    );
     const inputRef = useRef(null);
 
     useEffect(() => {
@@ -19,13 +24,17 @@ export default function CalendarModal({ onCreate, onClose }) {
 
     const submit = (event) => {
         event.preventDefault();
-        if (name.trim()) onCreate(name.trim(), coauthors);
+        if (name.trim()) onSave({
+            name: name.trim(),
+            description: description.trim(),
+            color,
+            coauthorEmails: coauthors,
+        });
     };
 
     const addCoauthor = () => {
         const email = coauthorEmail.trim().toLowerCase();
-        if (!/^\S+@\S+\.\S+$/.test(email)) return;
-        if (coauthors.includes(email)) return;
+        if (!/^\S+@\S+\.\S+$/.test(email) || coauthors.includes(email)) return;
         setCoauthors((current) => [...current, email]);
         setCoauthorEmail('');
     };
@@ -33,21 +42,33 @@ export default function CalendarModal({ onCreate, onClose }) {
     return createPortal(
         <div className="calendar-modal-backdrop" onMouseDown={onClose}>
             <form className="calendar-modal" onSubmit={submit} onMouseDown={(event) => event.stopPropagation()}>
-                <h2>Create calendar</h2>
+                <h2>{calendar ? 'Edit calendar' : 'Create calendar'}</h2>
                 <label>
-                    Calendar name
-                    <input ref={inputRef} value={name} onChange={(event) => setName(event.target.value)} required />
+                    Name
+                    <input ref={inputRef} value={name} onChange={(event) => setName(event.target.value)}
+                        required placeholder="Calendar name" />
                 </label>
+                <label>
+                    Description
+                    <textarea value={description} onChange={(event) => setDescription(event.target.value)}
+                        placeholder="Optional calendar description" rows="3" />
+                </label>
+                <fieldset className="calendar-modal-colors">
+                    <legend>Event color</legend>
+                    {Object.entries(EVENT_COLORS).map(([name, colors]) => (
+                        <label key={name} title={name}>
+                            <input type="radio" name="calendarColor" value={name} checked={color === name}
+                                onChange={() => setColor(name)} />
+                            <span style={{ background: colors.bg }} />
+                        </label>
+                    ))}
+                </fieldset>
                 <div className="calendar-modal-coauthors">
                     <label htmlFor="calendar-coauthor">Co-author email</label>
                     <div className="calendar-modal-coauthor-input">
-                        <input
-                            id="calendar-coauthor"
-                            type="email"
-                            value={coauthorEmail}
+                        <input id="calendar-coauthor" type="email" value={coauthorEmail}
                             onChange={(event) => setCoauthorEmail(event.target.value)}
-                            placeholder="coauthor@example.com"
-                        />
+                            placeholder="coauthor@example.com" />
                         <button type="button" onClick={addCoauthor}>Add</button>
                     </div>
                     {coauthors.length > 0 && (
@@ -66,7 +87,7 @@ export default function CalendarModal({ onCreate, onClose }) {
                 </div>
                 <div className="calendar-modal-actions">
                     <button type="button" onClick={onClose}>Cancel</button>
-                    <button type="submit" className="calendar-modal-save">Create</button>
+                    <button type="submit" className="calendar-modal-save">{calendar ? 'Save' : 'Create'}</button>
                 </div>
             </form>
         </div>,

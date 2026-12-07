@@ -1,5 +1,5 @@
 import http from './axiosInstance';
-import { clearSession, getStoredUser, getToken, saveSession } from './session';
+import { clearSession, getStoredUser, getToken, saveSession, updateStoredUser } from './session';
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
 const USERS_KEY = 'chronos_users';
@@ -115,4 +115,14 @@ export const isAuthenticated = () => Boolean(getToken());
 export const getCurrentUser = () => {
     const user = getStoredUser();
     return user ? normalizeUser(user) : null;
+};
+
+export const updateRegion = (region) => {
+    const user = getCurrentUser();
+    if (!user) return null;
+    const updated = updateStoredUser({ region });
+    if (user.email) {
+        localStorage.setItem(`chronos_region_${normalize(user.email)}`, region);
+    }
+    return updated ? normalizeUser(updated) : null;
 };

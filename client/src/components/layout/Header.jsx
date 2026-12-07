@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.js';
+import { updateRegion } from '../../api/auth';
 import ViewSelect from './ViewSelect';
 import './Header.css';
 
@@ -18,6 +19,16 @@ function Chevron({ direction }) {
         </svg>
     );
 }
+
+const REGIONS = [
+    { value: 'UA', label: 'Ukraine' },
+    { value: 'US', label: 'United States' },
+    { value: 'GB', label: 'United Kingdom' },
+    { value: 'CA', label: 'Canada' },
+    { value: 'PL', label: 'Poland' },
+    { value: 'DE', label: 'Germany' },
+    { value: 'FR', label: 'France' },
+];
 
 export default function Header({
     title,
@@ -128,6 +139,15 @@ export default function Header({
                 </button>
                 {profileMenuOpen && (
                     <div className="header-profile-menu">
+                        <label className="header-region-setting">
+                            <span>National holiday region</span>
+                            <select value={user?.region ?? 'UA'}
+                                onChange={(event) => updateRegion(event.target.value)}>
+                                {REGIONS.map((region) => (
+                                    <option key={region.value} value={region.value}>{region.label}</option>
+                                ))}
+                            </select>
+                        </label>
                         <button type="button" onClick={handleLogout} disabled={loggingOut}>
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
                                 stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"

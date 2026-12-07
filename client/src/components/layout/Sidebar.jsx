@@ -5,18 +5,7 @@ import { getMonthWeeks, getWeekdayLabels, isSameDay } from '../../utils/date';
 import './Sidebar.css';
 
 const MY_CALENDARS = [
-    { id: 'main', name: 'Main', checked: true },
-    { id: 'birthdays', name: 'Birthdays' },
-    { id: 'holidays', name: 'Holidays' },
-    { id: 'university', name: 'University' },
-    { id: 'work', name: 'Work' },
-];
-
-const OTHER_CALENDARS = [
-    { id: 'other-1', name: 'Other 1', checked: true },
-    { id: 'other-2', name: 'Other 2', checked: true },
-    { id: 'other-3', name: 'Other 3', checked: true },
-    { id: 'other-4', name: 'Other 4', checked: true },
+    { id: 'main', name: 'Main', checked: true, fixed: true },
 ];
 
 const WEEKDAYS = getWeekdayLabels('narrow'); 
@@ -57,19 +46,41 @@ function MiniCalendar() {
     );
 }
 
-function CalendarList({ id, title, items, onToggle, onDelete, allowToggle = true }) {
+function CalendarList({ id, title, items, onToggle, onDelete, onEdit, emptyText }) {
     return (
         <section aria-labelledby={`${id}-title`}>
             <h2 id={`${id}-title`} className="sidebar-heading">{title}</h2>
             <ul className="sidebar-card">
+                {items.length === 0 && emptyText && (
+                    <li className="sidebar-calendar-empty">{emptyText}</li>
+                )}
                 {items.map((item) => (
                     <li key={item.id}>
-                        <label className="sidebar-check">
+                        <label className="sidebar-check" title={item.fixed
+                            ? (item.id === 'main' ? 'Main calendar: always visible' : 'Read-only national holidays')
+                            : item.description}>
                             <input type="checkbox" checked={item.checked !== false}
                                 onChange={(event) => onToggle?.(item.id, event.target.checked)}
-                                disabled={!allowToggle} />
-                            {item.name}
+                                disabled={item.id === 'main'} />
+                            <span className="sidebar-calendar-dot"
+                                style={{ background: item.color === 'red' ? '#F3000E' : item.color === 'green' ? '#83B366' : item.color === 'purple' ? '#D3A4EA' : '#3A6FD8' }} />
+                            <span className="sidebar-check-name">{item.name}</span>
                         </label>
+                        {item.fixed && (
+                            <span className="sidebar-calendar-status">
+                                {item.id === 'main' ? 'Main calendar' : 'Read-only'}
+                            </span>
+                        )}
+                        {onEdit && item.type === 'custom' && item.role === 'owner' && (
+                            <button type="button" className="sidebar-calendar-edit"
+                                onClick={() => onEdit(item)} aria-label={`Edit ${item.name}`}>
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+                                    aria-hidden="true">
+                                    <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                                </svg>
+                            </button>
+                        )}
                         {onDelete && item.role === 'owner' && item.id !== 'main' && (
                             <button type="button" className="sidebar-calendar-delete"
                                 onClick={() => onDelete(item.id)} aria-label={`Delete ${item.name}`}>
@@ -94,15 +105,9 @@ export default function Sidebar({
     onCreateCalendar,
     onToggleCalendar,
     onDeleteCalendar,
+    onEditCalendar,
 }) {
-    const [otherCalendars, setOtherCalendars] = useState(OTHER_CALENDARS);
     const [calendarToDelete, setCalendarToDelete] = useState(null);
-
-    const toggleOtherCalendar = (id, checked) => {
-        setOtherCalendars((current) => current.map((calendar) =>
-            calendar.id === id ? { ...calendar, checked } : calendar
-        ));
-    };
 
     const requestCalendarDelete = (id) => {
         const calendar = calendars.find((item) => item.id === id);
@@ -137,10 +142,16 @@ export default function Sidebar({
                 <Button type="button" onClick={onCreateCalendar}>+ Create calendar</Button>
             </div>
 
-            <CalendarList id="my-calendars" title="My calendars:" items={calendars}
-                onToggle={onToggleCalendar} onDelete={requestCalendarDelete} />
-            <CalendarList id="other-calendars" title="Other calendars:" items={otherCalendars}
-                onToggle={toggleOtherCalendar} />
+            <CalendarList id="my-calendars" title="My calendars:"
+                items={calendars.filter((calendar) => calendar.role === 'owner' || calendar.fixed)}
+                onToggle={onToggleCalendar} onDelete={requestCalendarDelete} onEdit={onEditCalendar} />
+            <CalendarList
+                id="other-calendars"
+                title="Other calendars:"
+                items={calendars.filter((calendar) => calendar.role === 'co-author')}
+                onToggle={onToggleCalendar}
+                emptyText="No shared calendars"
+            />
 
             {calendarToDelete && createPortal(
                 <div className="calendar-delete-backdrop" onMouseDown={() => setCalendarToDelete(null)}>

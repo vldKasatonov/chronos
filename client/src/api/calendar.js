@@ -1,8 +1,10 @@
 import { getCurrentUser } from './auth';
 import { SAMPLE_EVENTS } from '../data/sampleEvents';
+import { getNationalHolidayEvents } from '../data/holidays';
 
 const CALENDARS_KEY = 'chronos_calendars';
 const EVENTS_KEY = 'chronos_events';
+const VISIBILITY_KEY = 'chronos_calendar_visibility';
 
 const read = (key, fallback) => {
     try {
@@ -18,27 +20,61 @@ export const getCalendars = () => {
     const currentUser = getCurrentUser();
     const owner = currentUser?.id ?? 'anonymous';
     const email = currentUser?.email?.trim().toLowerCase();
-    const calendars = read(CALENDARS_KEY, []);
+    const stored = read(CALENDARS_KEY, []).filter((calendar) =>
+        calendar.owner === owner ||
+        calendar.members?.includes(owner) ||
+        calendar.coauthors?.some((coauthor) => coauthor.email === email)
+    );
+    const region = currentUser?.region ?? 'UA';
+    const visibility = read(VISIBILITY_KEY, {});
+    if (visibility.main === undefined) visibility.main = true;
+    if (visibility.holidays === undefined) visibility.holidays = true;
+
     return [
-        { id: 'main', name: 'Main', role: 'owner', checked: true, owner },
-        { id: 'holidays', name: 'National holidays', role: 'subscriber', checked: true, owner: 'system' },
-        ...calendars.filter((calendar) =>
-            calendar.owner === owner ||
-            calendar.members?.includes(owner) ||
-            calendar.coauthors?.some((coauthor) => coauthor.email === email)
-        ),
+        {
+            id: 'main',
+            name: 'Main',
+            description: 'Default calendar',
+            color: 'blue',
+            role: 'owner',
+            type: 'main',
+            checked: true,
+            fixed: true,
+            owner,
+        },
+        {
+            id: 'holidays',
+            name: 'National holidays',
+            description: `National holidays for ${region}`,
+            color: 'red',
+            role: 'subscriber',
+            type: 'holidays',
+            checked: visibility.holidays !== false,
+            fixed: true,
+            readonly: true,
+            region,
+            owner: 'system',
+        },
+        ...stored.map((calendar) => ({
+            ...calendar,
+            role: calendar.owner === owner ? 'owner' : 'co-author',
+            checked: calendar.checked !== false,
+        })),
     ];
 };
 
-export const createCalendar = (name, coauthorEmails = []) => {
+export const createCalendar = ({ name, description = '', color = 'blue', coauthorEmails = [] }) => {
     const owner = getCurrentUser()?.id ?? 'anonymous';
     const calendars = read(CALENDARS_KEY, []);
     const calendar = {
         id: `calendar-${Date.now()}`,
         name: name.trim(),
+        description: description.trim(),
+        color,
         role: 'owner',
-        owner,
+        type: 'custom',
         checked: true,
+        owner,
         members: [owner],
         coauthors: coauthorEmails.map((email) => ({ email, role: 'co-author' })),
     };
@@ -46,7 +82,29 @@ export const createCalendar = (name, coauthorEmails = []) => {
     return calendar;
 };
 
+export const updateCalendar = (id, updates) => {
+    const calendars = read(CALENDARS_KEY, []);
+    const updated = calendars.map((calendar) =>
+        calendar.id === id
+            ? {
+                ...calendar,
+                name: updates.name?.trim() || calendar.name,
+                description: updates.description?.trim() ?? calendar.description,
+                color: updates.color ?? calendar.color,
+                coauthors: updates.coauthorEmails
+                    ? updates.coauthorEmails.map((email) => ({ email, role: 'co-author' }))
+                    : calendar.coauthors,
+            }
+            : calendar
+    );
+    write(CALENDARS_KEY, updated);
+    return updated.find((calendar) => calendar.id === id) ?? null;
+};
+
 export const setCalendarVisible = (id, checked) => {
+    if (id === 'main') return;
+    const visibility = read(VISIBILITY_KEY, {});
+    write(VISIBILITY_KEY, { ...visibility, [id]: checked });
     const calendars = read(CALENDARS_KEY, []);
     write(CALENDARS_KEY, calendars.map((calendar) =>
         calendar.id === id ? { ...calendar, checked } : calendar
@@ -54,14 +112,32 @@ export const setCalendarVisible = (id, checked) => {
 };
 
 export const deleteCalendar = (id) => {
+    if (id === 'main' || id === 'holidays') return false;
     write(CALENDARS_KEY, read(CALENDARS_KEY, []).filter((calendar) => calendar.id !== id));
-    write(EVENTS_KEY, read(EVENTS_KEY, SAMPLE_EVENTS).filter((event) => event.calendarId !== id));
+    write(EVENTS_KEY, read(EVENTS_KEY, getBaseEvents()).filter((event) => event.calendarId !== id));
+    return true;
 };
 
-export const getEvents = () => read(EVENTS_KEY, SAMPLE_EVENTS);
+const getBaseEvents = () => SAMPLE_EVENTS.map((event) =>
+    event.calendarId === 'holidays'
+        ? { ...event, calendarId: null }
+        : event
+);
+
+export const getEvents = () => {
+    const user = getCurrentUser();
+    const region = user?.region ?? 'UA';
+    const stored = read(EVENTS_KEY, null);
+    const regularEvents = stored
+        ? stored.filter((event) => event.calendarId !== 'holidays')
+        : getBaseEvents();
+    const holidayEvents = getNationalHolidayEvents(region);
+    return [...regularEvents, ...holidayEvents];
+};
 
 export const saveEvent = (event) => {
-    const events = read(EVENTS_KEY, SAMPLE_EVENTS);
+    if (event.calendarId === 'holidays') return event;
+    const events = read(EVENTS_KEY, getBaseEvents());
     const saved = {
         id: event.id ?? `event-${Date.now()}`,
         ...event,
@@ -75,5 +151,8 @@ export const saveEvent = (event) => {
 };
 
 export const deleteEvent = (id) => {
-    write(EVENTS_KEY, read(EVENTS_KEY, SAMPLE_EVENTS).filter((event) => event.id !== id));
+    const events = read(EVENTS_KEY, getBaseEvents());
+    if (events.some((event) => event.id === id && event.calendarId === 'holidays')) return false;
+    write(EVENTS_KEY, events.filter((event) => event.id !== id));
+    return true;
 };

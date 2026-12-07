@@ -5,6 +5,8 @@ import './EventModal.css';
 
 export default function EventModal({ date, event, calendars = [], onSave, onDelete, onClose }) {
     const titleRef = useRef(null);
+    const initialCalendar = calendars.find((calendar) => calendar.checked)?.id ?? 'main';
+    const initialCalendarColor = calendars.find((calendar) => calendar.id === initialCalendar)?.color ?? 'blue';
     const hourOptions = Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, '0'));
     const minuteOptions = Array.from({ length: 60 }, (_, minute) => String(minute).padStart(2, '0'));
     const [form, setForm] = useState({
@@ -14,9 +16,9 @@ export default function EventModal({ date, event, calendars = [], onSave, onDele
         endDate: event?.endDate ?? event?.date ?? date,
         start: event?.start ?? '',
         end: event?.end ?? '',
-        color: event?.color ?? 'blue',
+        color: event?.color ?? initialCalendarColor,
         category: event?.category ?? 'meeting',
-        calendarId: event?.calendarId ?? calendars.find((calendar) => calendar.checked)?.id ?? 'main',
+        calendarId: event?.calendarId ?? initialCalendar,
         inviteEmail: '',
     });
 
@@ -29,7 +31,18 @@ export default function EventModal({ date, event, calendars = [], onSave, onDele
         return () => window.removeEventListener('keydown', handleKey);
     }, [onClose]);
 
-    const change = (e) => setForm((current) => ({ ...current, [e.target.name]: e.target.value }));
+    const change = (e) => {
+        if (e.target.name === 'calendarId') {
+            const selected = calendars.find((calendar) => calendar.id === e.target.value);
+            setForm((current) => ({
+                ...current,
+                calendarId: e.target.value,
+                color: selected?.readonly ? current.color : (selected?.color ?? current.color),
+            }));
+            return;
+        }
+        setForm((current) => ({ ...current, [e.target.name]: e.target.value }));
+    };
 
     const splitTime = (time) => {
         if (!time) return { hour: '', minute: '' };
