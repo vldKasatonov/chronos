@@ -127,7 +127,20 @@
 }
 
 .sidebar-card li .sidebar-check {
-    flex: 1;
+    min-width: 0;
+}
+
+.sidebar-card li.sidebar-calendar-empty {
+    display: block;
+    font-size: 0.8125rem;
+    color: var(--color-placeholder);
+}
+
+.sidebar-check-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .sidebar-calendar-delete {
@@ -153,6 +166,43 @@
 .sidebar-calendar-delete:focus-visible {
     outline: 2px solid var(--color-primary-dark);
     outline-offset: 2px;
+}
+
+.sidebar-calendar-dot {
+    flex-shrink: 0;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+}
+
+.sidebar-calendar-status {
+    flex-shrink: 0;
+    max-width: 82px;
+    margin-left: 6px;
+    font-size: 0.6875rem;
+    line-height: 1.2;
+    color: var(--color-placeholder);
+    text-align: right;
+}
+
+.sidebar-calendar-edit {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    margin-left: 4px;
+    padding: 0;
+    color: var(--color-primary-dark);
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.sidebar-calendar-edit:hover {
+    background: var(--color-grid-bg);
 }
 
 .calendar-delete-backdrop {

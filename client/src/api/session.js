@@ -29,6 +29,15 @@ export function saveSession(token, user) {
     notifyAuthChange();
 }
 
+export function updateStoredUser(updates) {
+    const user = getStoredUser();
+    if (!user) return null;
+    const updated = { ...user, ...updates };
+    localStorage.setItem(USER_KEY, JSON.stringify(updated));
+    window.dispatchEvent(new CustomEvent(AUTH_CHANGE_EVENT));
+    return updated;
+}
+
 export function clearSession() {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
