@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Button from '../Button';
+import EventCategoryIcon from '../calendar/EventCategoryIcon';
+import { EVENT_CATEGORY_OPTIONS } from '../../data/eventCategories';
 import { getMonthWeeks, getWeekdayLabels, isSameDay } from '../../utils/date';
 import './Sidebar.css';
 
@@ -106,6 +108,8 @@ export default function Sidebar({
     onToggleCalendar,
     onDeleteCalendar,
     onEditCalendar,
+    categoryVisibility = {},
+    onToggleCategory,
 }) {
     const [calendarToDelete, setCalendarToDelete] = useState(null);
 
@@ -152,6 +156,25 @@ export default function Sidebar({
                 onToggle={onToggleCalendar}
                 emptyText="No shared calendars"
             />
+
+            <section aria-labelledby="event-categories-title">
+                <h2 id="event-categories-title" className="sidebar-heading">Event categories</h2>
+                <ul className="sidebar-card sidebar-category-list">
+                    {EVENT_CATEGORY_OPTIONS.map((category) => (
+                        <li key={category.value}>
+                            <label className="sidebar-check">
+                                <input
+                                    type="checkbox"
+                                    checked={categoryVisibility[category.value] !== false}
+                                    onChange={(event) => onToggleCategory?.(category.value, event.target.checked)}
+                                />
+                                <EventCategoryIcon category={category.value} />
+                                <span>{category.label}</span>
+                            </label>
+                        </li>
+                    ))}
+                </ul>
+            </section>
 
             {calendarToDelete && createPortal(
                 <div className="calendar-delete-backdrop" onMouseDown={() => setCalendarToDelete(null)}>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { EVENT_COLORS } from '../../data/sampleEvents';
+import EventCategoryIcon from './EventCategoryIcon';
 import './EventPreview.css';
 
 const dateFormatter = new Intl.DateTimeFormat('en-US', { dateStyle: 'full' });
@@ -39,7 +40,9 @@ export default function EventPreview({
             >
                 <header className="event-preview-header">
                     <div>
-                        <span className="event-preview-swatch" style={{ background: colors.bg }} />
+                        <span className="event-preview-category-icon" style={{ color: colors.bg }}>
+                            <EventCategoryIcon category={event.category ?? 'meeting'} completed={event.completed} />
+                        </span>
                         <h2 id="event-preview-title">{event.title}</h2>
                     </div>
                     <button ref={closeRef} type="button" onClick={onClose} aria-label="Close">

@@ -1,10 +1,12 @@
 import { getCurrentUser } from './auth';
 import { SAMPLE_EVENTS } from '../data/sampleEvents';
 import { getNationalHolidayEvents } from '../data/holidays';
+import { EVENT_CATEGORY_OPTIONS } from '../data/eventCategories';
 
 const CALENDARS_KEY = 'chronos_calendars';
 const EVENTS_KEY = 'chronos_events';
 const VISIBILITY_KEY = 'chronos_calendar_visibility';
+const CATEGORY_VISIBILITY_KEY = 'chronos_event_category_visibility';
 const SAMPLE_HOLIDAY_IDS = new Set(
     SAMPLE_EVENTS.filter((event) => event.calendarId === 'holidays').map((event) => event.id)
 );
@@ -18,6 +20,26 @@ const read = (key, fallback) => {
 };
 
 const write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+
+const getCategoryVisibilityKey = () => {
+    const user = getCurrentUser();
+    const identity = user?.id ?? user?.email?.trim().toLowerCase() ?? 'anonymous';
+    return `${CATEGORY_VISIBILITY_KEY}_${identity}`;
+};
+
+export const getCategoryVisibility = () => {
+    const stored = read(getCategoryVisibilityKey(), {});
+    return Object.fromEntries(EVENT_CATEGORY_OPTIONS.map(({ value }) => [
+        value,
+        stored[value] !== false,
+    ]));
+};
+
+export const setCategoryVisible = (category, visible) => {
+    const key = getCategoryVisibilityKey();
+    const visibility = read(key, {});
+    write(key, { ...visibility, [category]: visible });
+};
 
 const createCalendarId = (calendars) => {
     let id;
