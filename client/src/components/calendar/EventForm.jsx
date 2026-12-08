@@ -1,0 +1,269 @@
+import { useEffect, useRef, useState } from 'react';
+import { EVENT_COLORS } from '../../data/sampleEvents';
+import './EventForm.css';
+
+const CATEGORY_LABELS = {
+    meeting: 'Meeting',
+    reminder: 'Reminder',
+    task: 'Task',
+};
+
+function addHour(time) {
+    if (!time) return '';
+    const [hours, minutes] = time.split(':').map(Number);
+    return `${String(Math.min(23, hours + 1)).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+}
+
+export default function EventForm({
+    event = null,
+    defaults = {},
+    calendars = [],
+    onSubmit,
+    onCancel,
+    onDelete,
+    submitLabel,
+    compact = false,
+}) {
+    const titleRef = useRef(null);
+    const editableCalendars = calendars.filter((calendar) =>
+        calendar.checked !== false && calendar.readonly !== true
+    );
+    const fallbackCalendar = editableCalendars.find((calendar) => calendar.fixed !== true)
+        ?? editableCalendars[0];
+    const initialCategory = event?.category ?? defaults.category ?? 'meeting';
+    const initialStart = event?.start ?? defaults.start ?? '';
+    const [form, setForm] = useState({
+        title: event?.title ?? '',
+        description: event?.description ?? '',
+        date: event?.date ?? defaults.date ?? '',
+        endDate: event?.endDate ?? event?.date ?? defaults.date ?? '',
+        start: initialStart,
+        end: event?.end ?? defaults.end ?? (initialCategory === 'meeting' ? addHour(initialStart) : ''),
+        category: initialCategory,
+        calendarId: event?.calendarId ?? defaults.calendarId ?? fallbackCalendar?.id ?? 'main',
+        location: event?.location ?? '',
+        inviteEmail: event?.inviteEmail ?? '',
+        reminderTime: event?.reminderTime ?? defaults.start ?? '',
+        reminderText: event?.reminderText ?? '',
+        dueDate: event?.dueDate ?? event?.date ?? defaults.date ?? '',
+        completed: event?.completed ?? false,
+        color: event?.color ?? '',
+    });
+    const [errors, setErrors] = useState({});
+
+    useEffect(() => {
+        titleRef.current?.focus();
+    }, []);
+
+    const selectedCalendar = calendars.find((calendar) => calendar.id === form.calendarId);
+
+    const change = (field, value) => {
+        setForm((current) => ({ ...current, [field]: value }));
+        setErrors((current) => ({ ...current, [field]: undefined }));
+    };
+
+    const validate = () => {
+        const nextErrors = {};
+        if (!form.title.trim()) nextErrors.title = 'Enter a name';
+        if (!form.date) nextErrors.date = 'Select a date';
+        if (!form.calendarId) nextErrors.calendarId = 'Choose a calendar';
+        if (form.category === 'meeting') {
+            if (!form.start) nextErrors.start = 'Select a start time';
+            if (!form.end) nextErrors.end = 'Select an end time';
+            if (form.start && form.end && form.end < form.start) {
+                nextErrors.end = 'End time cannot be earlier than start time';
+            }
+        }
+        if (form.category === 'reminder') {
+            if (!form.reminderTime) nextErrors.reminderTime = 'Select a reminder time';
+            if (!form.reminderText.trim()) nextErrors.reminderText = 'Enter reminder text';
+        }
+        if (form.category === 'task' && !form.dueDate) {
+            nextErrors.dueDate = 'Select a due date';
+        }
+        setErrors(nextErrors);
+        return Object.keys(nextErrors).length === 0;
+    };
+
+    const submit = (submitEvent) => {
+        submitEvent.preventDefault();
+        if (!validate()) return;
+        onSubmit({
+            ...event,
+            ...form,
+            title: form.title.trim(),
+            description: form.description.trim(),
+            color: form.color || selectedCalendar?.color || 'blue',
+        });
+    };
+
+    return (
+        <form className={`event-form ${compact ? 'is-compact' : ''}`} onSubmit={submit} noValidate>
+            <div className="event-category-switch" role="group" aria-label="Event category">
+                {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
+                    <button key={value} type="button"
+                        className={form.category === value ? 'is-selected' : ''}
+                        aria-pressed={form.category === value}
+                        onClick={() => change('category', value)}>
+                        {label}
+                    </button>
+                ))}
+            </div>
+
+            <label className="event-form-field">
+                <span>Name</span>
+                <input ref={titleRef} value={form.title}
+                    onChange={(event) => change('title', event.target.value)}
+                    aria-invalid={Boolean(errors.title)} placeholder="Event name" />
+                {errors.title && <small className="event-form-error">{errors.title}</small>}
+            </label>
+
+            {form.category === 'meeting' && (
+                <>
+                    <div className="event-form-row">
+                        <label className="event-form-field">
+                            <span>Start date</span>
+                            <input type="date" value={form.date}
+                                onChange={(event) => change('date', event.target.value)}
+                                aria-invalid={Boolean(errors.date)} />
+                            {errors.date && <small className="event-form-error">{errors.date}</small>}
+                        </label>
+                        <label className="event-form-field">
+                            <span>End date</span>
+                            <input type="date" value={form.endDate}
+                                onChange={(event) => change('endDate', event.target.value)} />
+                        </label>
+                    </div>
+                    <div className="event-form-row">
+                        <label className="event-form-field">
+                            <span>Start time</span>
+                            <input type="time" step="60" value={form.start}
+                                onChange={(event) => change('start', event.target.value)}
+                                aria-invalid={Boolean(errors.start)} />
+                            {errors.start && <small className="event-form-error">{errors.start}</small>}
+                        </label>
+                        <label className="event-form-field">
+                            <span>End time</span>
+                            <input type="time" step="60" value={form.end}
+                                onChange={(event) => change('end', event.target.value)}
+                                aria-invalid={Boolean(errors.end)} />
+                            {errors.end && <small className="event-form-error">{errors.end}</small>}
+                        </label>
+                    </div>
+                    <label className="event-form-field">
+                        <span>Location</span>
+                        <input value={form.location}
+                            onChange={(event) => change('location', event.target.value)}
+                            placeholder="Room or address" />
+                    </label>
+                    <label className="event-form-field">
+                        <span>Description</span>
+                        <textarea value={form.description}
+                            onChange={(event) => change('description', event.target.value)}
+                            rows="3" placeholder="Meeting details" />
+                    </label>
+                    <label className="event-form-field">
+                        <span>Invite participants</span>
+                        <input type="email" value={form.inviteEmail}
+                            onChange={(event) => change('inviteEmail', event.target.value)}
+                            placeholder="name@example.com" />
+                    </label>
+                </>
+            )}
+
+            {form.category === 'reminder' && (
+                <>
+                    <label className="event-form-field">
+                        <span>Date</span>
+                        <input type="date" value={form.date}
+                            onChange={(event) => change('date', event.target.value)}
+                            aria-invalid={Boolean(errors.date)} />
+                        {errors.date && <small className="event-form-error">{errors.date}</small>}
+                    </label>
+                    <label className="event-form-field">
+                        <span>Reminder time</span>
+                        <input type="time" step="60" value={form.reminderTime}
+                            onChange={(event) => change('reminderTime', event.target.value)}
+                            aria-invalid={Boolean(errors.reminderTime)} />
+                        {errors.reminderTime && <small className="event-form-error">{errors.reminderTime}</small>}
+                    </label>
+                    <label className="event-form-field">
+                        <span>Reminder text</span>
+                        <textarea value={form.reminderText}
+                            onChange={(event) => change('reminderText', event.target.value)}
+                            rows="3" aria-invalid={Boolean(errors.reminderText)} />
+                        {errors.reminderText && <small className="event-form-error">{errors.reminderText}</small>}
+                    </label>
+                </>
+            )}
+
+            {form.category === 'task' && (
+                <>
+                    <label className="event-form-field">
+                        <span>Description</span>
+                        <textarea value={form.description}
+                            onChange={(event) => change('description', event.target.value)}
+                            rows="3" placeholder="Task details" />
+                    </label>
+                    <label className="event-form-field">
+                        <span>Due date</span>
+                        <input type="date" value={form.dueDate}
+                            onChange={(event) => change('dueDate', event.target.value)}
+                            aria-invalid={Boolean(errors.dueDate)} />
+                        {errors.dueDate && <small className="event-form-error">{errors.dueDate}</small>}
+                    </label>
+                    <label className="event-form-checkbox">
+                        <input type="checkbox" checked={form.completed}
+                            onChange={(event) => change('completed', event.target.checked)} />
+                        <span>Completed</span>
+                    </label>
+                </>
+            )}
+
+            <label className="event-form-field">
+                <span>Calendar</span>
+                <select value={form.calendarId}
+                    onChange={(event) => change('calendarId', event.target.value)}
+                    aria-invalid={Boolean(errors.calendarId)}>
+                    {editableCalendars.map((calendar) => (
+                        <option key={calendar.id} value={calendar.id}>
+                            {calendar.name}{calendar.role === 'co-author' ? ' (shared)' : ''}
+                        </option>
+                    ))}
+                </select>
+                {errors.calendarId && <small className="event-form-error">{errors.calendarId}</small>}
+            </label>
+
+            <fieldset className="event-form-colors">
+                <legend>Event color</legend>
+                <button type="button" className={!form.color ? 'is-selected' : ''}
+                    onClick={() => change('color', '')} title="Use calendar color">
+                    <span className="event-form-calendar-color"
+                        style={{ background: EVENT_COLORS[selectedCalendar?.color ?? 'blue'].bg }} />
+                </button>
+                {Object.entries(EVENT_COLORS).map(([name, colors]) => (
+                    <button type="button" key={name}
+                        className={form.color === name ? 'is-selected' : ''}
+                        onClick={() => change('color', name)} title={name}>
+                        <span style={{ background: colors.bg }} />
+                    </button>
+                ))}
+            </fieldset>
+
+            <footer className={`event-form-actions ${onDelete ? 'has-delete' : ''}`}>
+                {onDelete && (
+                    <button type="button" className="event-form-delete" onClick={onDelete}>
+                        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                            <path d="M3.75 5.5h12.5M8 5.5V3.75h4V5.5m2.5 0-.65 10.1a1.5 1.5 0 0 1-1.5 1.4h-4.7a1.5 1.5 0 0 1-1.5-1.4L5.5 5.5m2.75 3v5m3.5-5v5" />
+                        </svg>
+                        Delete event
+                    </button>
+                )}
+                <div className="event-form-primary-actions">
+                    {onCancel && <button type="button" className="event-form-cancel" onClick={onCancel}>Cancel</button>}
+                    <button type="submit" className="event-form-submit">{submitLabel ?? 'Save'}</button>
+                </div>
+            </footer>
+        </form>
+    );
+}

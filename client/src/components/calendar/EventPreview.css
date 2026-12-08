@@ -1,0 +1,218 @@
+.event-preview-backdrop,
+.event-delete-confirm-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    padding: var(--space-m);
+    background: rgba(43, 43, 43, 0.42);
+}
+
+.event-preview {
+    width: min(520px, 100%);
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    padding: var(--space-l);
+    color: var(--color-text-dark);
+    background: var(--color-surface);
+    border-radius: 28px;
+    box-shadow: 0 20px 60px rgba(43, 43, 43, 0.25);
+}
+
+.event-preview-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-m);
+}
+
+.event-preview-header > div {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.event-preview-header h2 {
+    margin: 0;
+    color: var(--color-primary-dark);
+}
+
+.event-preview-header button {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    color: #ffffff;
+    background: var(--color-primary);
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.event-preview-header button:hover,
+.event-preview-actions button:hover,
+.event-delete-confirm button:hover {
+    filter: brightness(1.06);
+}
+
+.event-preview-header button:focus-visible,
+.event-preview-actions button:focus-visible,
+.event-delete-confirm button:focus-visible {
+    outline: 2px solid var(--color-primary-dark);
+    outline-offset: 3px;
+}
+
+.event-preview-swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+}
+
+.event-preview-details {
+    display: grid;
+    gap: 10px;
+    margin: var(--space-l) 0;
+}
+
+.event-preview-details div {
+    display: grid;
+    grid-template-columns: 100px minmax(0, 1fr);
+    gap: 12px;
+}
+
+.event-preview-details dt {
+    color: var(--color-placeholder);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.event-preview-details dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.event-preview-completion {
+    display: inline-flex;
+    min-height: 42px;
+    align-items: center;
+    gap: 9px;
+    padding: 0 12px;
+    color: var(--color-text-dark);
+    background: var(--color-grid-bg);
+    border: 1px solid var(--color-grid-line-soft);
+    border-radius: 12px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.event-preview-completion input {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    margin: 0;
+    accent-color: var(--color-primary);
+    cursor: pointer;
+}
+
+.event-preview-completion:focus-within {
+    outline: 3px solid rgba(101, 150, 243, 0.2);
+    outline-offset: 2px;
+}
+
+.event-preview-colors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.event-preview-colors legend {
+    width: 100%;
+    margin-bottom: 8px;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.event-preview-colors button {
+    width: 32px;
+    height: 32px;
+    padding: 3px;
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.event-preview-colors button span {
+    display: block;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+}
+
+.event-preview-colors button.is-selected {
+    box-shadow: 0 0 0 3px var(--color-primary-dark);
+}
+
+.event-preview-colors button:focus-visible {
+    outline: 2px solid var(--color-primary-dark);
+    outline-offset: 3px;
+}
+
+.event-preview-actions,
+.event-delete-confirm footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: var(--space-l);
+}
+
+.event-preview-actions button,
+.event-delete-confirm button {
+    min-height: 40px;
+    padding: 0 var(--space-m);
+    color: var(--color-text-dark);
+    background: var(--color-grid-bg);
+    border: 0;
+    border-radius: var(--radius-pill);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.event-preview-actions .event-preview-edit {
+    color: #ffffff;
+    background: var(--color-primary-dark);
+}
+
+.event-preview-actions .event-preview-delete,
+.event-delete-confirm button.is-danger {
+    color: #ffffff;
+    background: var(--color-error);
+}
+
+.event-delete-confirm-backdrop {
+    z-index: 110;
+}
+
+.event-delete-confirm {
+    width: min(380px, 100%);
+    padding: var(--space-l);
+    background: var(--color-surface);
+    border-radius: 24px;
+    text-align: center;
+}
+
+.event-delete-confirm h3 {
+    margin: 0;
+    color: var(--color-primary-dark);
+}
+
+.event-delete-confirm p {
+    line-height: 1.6;
+}

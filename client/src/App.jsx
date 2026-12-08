@@ -6,6 +6,7 @@ import Calendar from './pages/Calendar'
 import ProtectedRoute from './routes/ProtectedRoute'
 import GuestRoute from './routes/GuestRoute'
 import AuthProvider from './context/AuthProvider'
+import EventEditor from './pages/EventEditor'
 
 function App() {
   return (
@@ -19,6 +20,8 @@ function App() {
 
           <Route element={<ProtectedRoute />}>
             <Route path="/" element={<Calendar />} />
+            <Route path="/events/new" element={<EventEditor />} />
+            <Route path="/events/:id/edit" element={<EventEditor />} />
           </Route>
 
           <Route path="*" element={<h1>404 - Page Not Found</h1>} />

@@ -1,4 +1,5 @@
 import { EVENT_COLORS } from '../../data/sampleEvents';
+import EventCategoryIcon from './EventCategoryIcon';
 import './EventChip.css';
 
 export default function EventChip({ event, onClick }) {
@@ -11,7 +12,7 @@ export default function EventChip({ event, onClick }) {
 
     return (
         <span
-            className="event-chip"
+            className={`event-chip event-chip-${event.category ?? 'meeting'} ${event.completed ? 'is-completed' : ''}`}
             style={{ '--event-bg': colors.bg, '--event-fg': colors.fg }}
             title={label}
             role={onClick ? 'button' : undefined}
@@ -28,6 +29,7 @@ export default function EventChip({ event, onClick }) {
                 }
             } : undefined}
         >
+            <EventCategoryIcon category={event.category} completed={event.completed} />
             {event.title}
         </span>
     );

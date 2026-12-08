@@ -123,7 +123,8 @@ export default function Header({
 
             <ViewSelect value={view} onChange={onViewChange} options={VIEW_OPTIONS} />
 
-            <button type="button" className="header-create-button" onClick={onCreateEvent}>
+            <button type="button" className="header-create-button" onClick={onCreateEvent}
+                title="Create event (Ctrl+Alt+N)">
                 + Create event
             </button>
 

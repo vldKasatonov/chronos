@@ -25,3 +25,30 @@
     outline: 2px solid var(--color-text-dark);
     outline-offset: 2px;
 }
+
+.event-category-icon {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    flex: 0 0 14px;
+    margin-right: 4px;
+    vertical-align: -2px;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.6;
+}
+
+.event-chip-reminder {
+    border-radius: 6px;
+}
+
+.event-chip-task.is-completed {
+    text-decoration: line-through;
+    opacity: 0.68;
+}
+
+.event-chip-reminder .event-category-icon,
+.event-chip-task .event-category-icon {
+    fill: none;
+}

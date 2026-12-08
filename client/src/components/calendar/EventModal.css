@@ -84,7 +84,7 @@
     font-weight: 600;
 }
 
-.event-modal input,
+.event-modal input:not([type='checkbox']),
 .event-modal select,
 .event-modal textarea {
     width: 100%;
@@ -102,12 +102,27 @@
     resize: vertical;
 }
 
-.event-modal input:focus,
+.event-modal input:not([type='checkbox']):focus,
 .event-modal select:focus,
 .event-modal textarea:focus {
     outline: none;
     border-color: var(--color-primary-dark);
     box-shadow: 0 0 0 3px rgba(101, 150, 243, 0.18);
+}
+
+.event-modal .event-form-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.event-modal .event-form-checkbox input[type='checkbox'] {
+    width: 18px;
+    height: 18px;
+    min-height: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
 }
 
 .event-modal-row {
@@ -194,12 +209,6 @@
 .event-modal-save {
     color: #fff;
     background: var(--color-primary-dark);
-}
-
-.event-modal-delete {
-    margin-right: auto;
-    color: #fff;
-    background: var(--color-red);
 }
 
 @media (max-width: 600px) {

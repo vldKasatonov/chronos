@@ -12,6 +12,7 @@ export default function CalendarModal({ calendar = null, onSave, onClose }) {
         calendar?.coauthors?.map((coauthor) => coauthor.email) ?? []
     );
     const inputRef = useRef(null);
+    const submittingRef = useRef(false);
 
     useEffect(() => {
         inputRef.current?.focus();
@@ -24,12 +25,19 @@ export default function CalendarModal({ calendar = null, onSave, onClose }) {
 
     const submit = (event) => {
         event.preventDefault();
-        if (name.trim()) onSave({
-            name: name.trim(),
-            description: description.trim(),
-            color,
-            coauthorEmails: coauthors,
-        });
+        if (!name.trim() || submittingRef.current) return;
+        submittingRef.current = true;
+        try {
+            onSave({
+                name: name.trim(),
+                description: description.trim(),
+                color,
+                coauthorEmails: coauthors,
+            });
+        } catch (error) {
+            submittingRef.current = false;
+            throw error;
+        }
     };
 
     const addCoauthor = () => {

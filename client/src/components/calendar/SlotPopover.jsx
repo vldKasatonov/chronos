@@ -1,0 +1,84 @@
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import './SlotPopover.css';
+
+export default function SlotPopover({ date, start = '', calendars, position, onSave, onClose }) {
+    const nameRef = useRef(null);
+    const [category, setCategory] = useState('meeting');
+    const [title, setTitle] = useState('');
+    const [error, setError] = useState('');
+
+    useEffect(() => {
+        nameRef.current?.focus();
+        const handleKey = (keyboardEvent) => {
+            if (keyboardEvent.key === 'Escape') onClose();
+        };
+        window.addEventListener('keydown', handleKey);
+        return () => window.removeEventListener('keydown', handleKey);
+    }, [onClose]);
+
+    const submit = (event) => {
+        event.preventDefault();
+        if (!title.trim()) {
+            setError('Enter a name');
+            return;
+        }
+        const calendar = calendars.find((item) => item.checked !== false && item.readonly !== true)
+            ?? calendars[0];
+        const end = start
+            ? `${String((Number(start.split(':')[0]) + 1) % 24).padStart(2, '0')}:${start.split(':')[1]}`
+            : '';
+        onSave({
+            title: title.trim(),
+            category,
+            date,
+            endDate: date,
+            start: category === 'meeting' ? start : '',
+            end: category === 'meeting' ? end : '',
+            reminderTime: category === 'reminder' ? start : '',
+            dueDate: category === 'task' ? date : '',
+            calendarId: calendar?.id ?? 'main',
+            color: calendar?.color ?? '',
+        });
+    };
+
+    const width = 330;
+    const left = Math.min(Math.max(12, position?.x ?? 12), window.innerWidth - width - 12);
+    const top = Math.max(12, (position?.y ?? 12) - 90);
+
+    return createPortal(
+        <div className="slot-popover-backdrop" onMouseDown={onClose}>
+            <form
+                className="slot-popover"
+                style={{ left, top }}
+                onSubmit={submit}
+                onMouseDown={(event) => event.stopPropagation()}
+            >
+                <div className="slot-popover-category" role="group" aria-label="Event category">
+                    {[
+                        ['meeting', 'Meeting'],
+                        ['reminder', 'Reminder'],
+                        ['task', 'Task'],
+                    ].map(([value, label]) => (
+                        <button type="button" key={value}
+                            className={category === value ? 'is-selected' : ''}
+                            aria-pressed={category === value}
+                            onClick={() => setCategory(value)}>
+                            {label}
+                        </button>
+                    ))}
+                </div>
+                <input ref={nameRef} value={title} onChange={(event) => {
+                    setTitle(event.target.value);
+                    setError('');
+                }} placeholder="Event name" aria-invalid={Boolean(error)} />
+                {error && <small className="slot-popover-error">{error}</small>}
+                <div className="slot-popover-actions">
+                    <button type="button" onClick={onClose}>Cancel</button>
+                    <button type="submit" className="slot-popover-save">Create</button>
+                </div>
+            </form>
+        </div>,
+        document.body
+    );
+}

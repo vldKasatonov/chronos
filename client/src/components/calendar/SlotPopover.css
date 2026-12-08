@@ -1,0 +1,88 @@
+.slot-popover-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+}
+
+.slot-popover {
+    position: fixed;
+    z-index: 91;
+    display: grid;
+    width: 330px;
+    max-width: calc(100vw - 24px);
+    gap: 10px;
+    padding: 12px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-grid-line-soft);
+    border-radius: 18px;
+    box-shadow: 0 14px 36px rgba(43, 43, 43, 0.22);
+}
+
+.slot-popover-category {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    background: var(--color-grid-bg);
+    border-radius: var(--radius-pill);
+}
+
+.slot-popover-category button {
+    min-height: 34px;
+    padding: 4px;
+    color: var(--color-primary-dark);
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-pill);
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.slot-popover-category button.is-selected {
+    color: #ffffff;
+    background: var(--color-primary);
+}
+.slot-popover-category button:focus-visible {
+    outline: 2px solid var(--color-primary-dark);
+    outline-offset: 2px;
+}
+
+.slot-popover input {
+    min-height: 42px;
+    padding: 8px 10px;
+    border: 1.5px solid var(--color-primary);
+    border-radius: 10px;
+    font: inherit;
+}
+
+.slot-popover input:focus {
+    outline: none;
+    border-color: var(--color-primary-dark);
+    box-shadow: 0 0 0 3px rgba(101, 150, 243, 0.18);
+}
+
+.slot-popover-error {
+    color: var(--color-error);
+}
+
+.slot-popover-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.slot-popover-actions button {
+    min-height: 36px;
+    padding: 0 12px;
+    background: var(--color-grid-bg);
+    border: 0;
+    border-radius: var(--radius-pill);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.slot-popover-actions .slot-popover-save {
+    color: #ffffff;
+    background: var(--color-primary-dark);
+}
