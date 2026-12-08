@@ -1,0 +1,117 @@
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { EVENT_COLORS } from '../../data/sampleEvents';
+import './EventPreview.css';
+
+const dateFormatter = new Intl.DateTimeFormat('en-US', { dateStyle: 'full' });
+
+export default function EventPreview({
+    event,
+    calendars = [],
+    onEdit,
+    onDelete,
+    onColorChange,
+    onToggleCompleted,
+    onClose,
+}) {
+    const closeRef = useRef(null);
+    const [confirmDelete, setConfirmDelete] = useState(false);
+    const calendar = calendars.find((item) => item.id === event.calendarId);
+    const colors = EVENT_COLORS[event.color] ?? EVENT_COLORS.blue;
+
+    useEffect(() => {
+        closeRef.current?.focus();
+        const handleKey = (keyboardEvent) => {
+            if (keyboardEvent.key === 'Escape') onClose();
+        };
+        window.addEventListener('keydown', handleKey);
+        return () => window.removeEventListener('keydown', handleKey);
+    }, [onClose]);
+
+    return createPortal(
+        <div className="event-preview-backdrop" onMouseDown={onClose}>
+            <section
+                className="event-preview"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="event-preview-title"
+                onMouseDown={(mouseEvent) => mouseEvent.stopPropagation()}
+            >
+                <header className="event-preview-header">
+                    <div>
+                        <span className="event-preview-swatch" style={{ background: colors.bg }} />
+                        <h2 id="event-preview-title">{event.title}</h2>
+                    </div>
+                    <button ref={closeRef} type="button" onClick={onClose} aria-label="Close">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+                            <path d="M7 7l10 10M17 7 7 17" />
+                        </svg>
+                    </button>
+                </header>
+
+                <dl className="event-preview-details">
+                    <div><dt>Date</dt><dd>{dateFormatter.format(new Date(`${event.date}T00:00:00`))}</dd></div>
+                    {event.start && <div><dt>Time</dt><dd>{event.start}–{event.end}</dd></div>}
+                    {event.reminderTime && <div><dt>Reminder</dt><dd>{event.reminderTime}</dd></div>}
+                    {event.dueDate && <div><dt>Due date</dt><dd>{event.dueDate}</dd></div>}
+                    <div><dt>Calendar</dt><dd>{calendar?.name ?? 'Main'}</dd></div>
+                    <div><dt>Category</dt><dd>{event.category ?? 'meeting'}</dd></div>
+                    {event.location && <div><dt>Location</dt><dd>{event.location}</dd></div>}
+                    {event.description && <div><dt>Description</dt><dd>{event.description}</dd></div>}
+                    {event.reminderText && <div><dt>Reminder text</dt><dd>{event.reminderText}</dd></div>}
+                    {event.inviteEmail && <div><dt>Participants</dt><dd>{event.inviteEmail}</dd></div>}
+                    {event.owner && <div><dt>Author</dt><dd>{event.owner}</dd></div>}
+                </dl>
+
+                {event.category === 'task' && !event.readonly && (
+                    <label className="event-preview-completion">
+                        <input
+                            type="checkbox"
+                            checked={Boolean(event.completed)}
+                            onChange={(changeEvent) => onToggleCompleted?.(changeEvent.target.checked)}
+                        />
+                        <span>{event.completed ? 'Completed' : 'Mark as completed'}</span>
+                    </label>
+                )}
+
+                {!event.readonly && (
+                    <>
+                        <fieldset className="event-preview-colors">
+                            <legend>Event color</legend>
+                            {Object.entries(EVENT_COLORS).map(([name, color]) => (
+                                <button type="button" key={name}
+                                    className={event.color === name ? 'is-selected' : ''}
+                                    onClick={() => onColorChange?.(name)}
+                                    aria-label={`Change color to ${name}`}>
+                                    <span style={{ background: color.bg }} />
+                                </button>
+                            ))}
+                        </fieldset>
+                        <footer className="event-preview-actions">
+                            <button type="button" className="event-preview-delete"
+                                onClick={() => setConfirmDelete(true)}>Delete</button>
+                            <button type="button" className="event-preview-edit"
+                                onClick={() => onEdit(event)}>Edit</button>
+                        </footer>
+                    </>
+                )}
+            </section>
+
+            {confirmDelete && (
+                <div className="event-delete-confirm-backdrop" onMouseDown={() => setConfirmDelete(false)}>
+                    <section className="event-delete-confirm" role="alertdialog" aria-modal="true"
+                        onMouseDown={(mouseEvent) => mouseEvent.stopPropagation()}>
+                        <h3>Delete event?</h3>
+                        <p>Are you sure you want to delete <strong>{event.title}</strong>?</p>
+                        <footer>
+                            <button type="button" onClick={() => setConfirmDelete(false)}>Cancel</button>
+                            <button type="button" className="is-danger" onClick={() => onDelete(event)}>Delete</button>
+                        </footer>
+                    </section>
+                </div>
+            )}
+        </div>,
+        document.body
+    );
+}

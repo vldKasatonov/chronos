@@ -3,6 +3,7 @@ import { getISOWeekNumber, getWeekDays, isSameDay, toKey } from '../../utils/dat
 import { EVENT_COLORS, groupEventsByDate } from '../../data/sampleEvents';
 import { layoutOverlappingEvents } from '../../utils/calendarLayout';
 import EventChip from './EventChip';
+import EventCategoryIcon from './EventCategoryIcon';
 import './WeekView.css';
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
@@ -104,7 +105,7 @@ export default function WeekView({ date, events, onSelectDate, onEditEvent }) {
                                         const hour = Math.max(0, Math.min(23, Math.floor(ratio * 24)));
                                         const selected = new Date(day);
                                         selected.setHours(hour, 0, 0, 0);
-                                        onSelectDate?.(selected);
+                                        onSelectDate?.(selected, { x: event.clientX, y: event.clientY });
                                     }}
                                 >
                                     {timed.map((event) => {
@@ -117,7 +118,7 @@ export default function WeekView({ date, events, onSelectDate, onEditEvent }) {
                                         return (
                                             <div
                                                 key={event.id}
-                                                className="week-event"
+                                                className={`week-event week-event-${event.category ?? 'meeting'} ${event.completed ? 'is-completed' : ''}`}
                                                 role="button"
                                                 tabIndex={0}
                                                 onClick={() => onEditEvent?.(event)}
@@ -137,7 +138,10 @@ export default function WeekView({ date, events, onSelectDate, onEditEvent }) {
                                                     '--event-fg': colors.fg,
                                                 }}
                                             >
-                                                <strong>{event.title}</strong>
+                                                <strong>
+                                                    <EventCategoryIcon category={event.category} completed={event.completed} />
+                                                    {event.title}
+                                                </strong>
                                                 <span>{event.start}&ndash;{event.end}</span>
                                             </div>
                                         );

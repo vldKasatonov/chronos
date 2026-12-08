@@ -153,6 +153,10 @@
     white-space: nowrap;
 }
 
+.week-event .event-category-icon {
+    margin-right: 4px;
+}
+
 .week-event span {
     opacity: 0.85;
 }
@@ -168,6 +172,17 @@
 .week-event[role='button']:focus-visible {
     outline: 2px solid var(--color-text-dark);
     outline-offset: 2px;
+}
+
+.week-event-reminder {
+    border-radius: 6px;
+    border-left: 4px solid rgba(255, 255, 255, 0.78);
+}
+
+.week-event-task.is-completed strong,
+.week-event-task.is-completed span {
+    text-decoration: line-through;
+    opacity: 0.68;
 }
 
 .week-now {

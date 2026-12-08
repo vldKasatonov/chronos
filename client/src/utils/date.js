@@ -95,3 +95,21 @@ export function shiftDate(view, date, direction) {
     }
     return new Date(date.getFullYear() + direction, date.getMonth(), 1);
 }
+
+export function getVisibleRange(view, date) {
+    if (view === 'week') {
+        const { start, end } = getWeekRange(date);
+        return { from: start, to: end };
+    }
+    if (view === 'month') {
+        const weeks = getMonthWeeks(date);
+        return {
+            from: weeks[0][0],
+            to: weeks[weeks.length - 1][6],
+        };
+    }
+    return {
+        from: new Date(date.getFullYear(), 0, 1),
+        to: new Date(date.getFullYear(), 11, 31),
+    };
+}

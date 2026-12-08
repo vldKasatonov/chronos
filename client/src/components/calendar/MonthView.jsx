@@ -45,6 +45,7 @@ function useMaxVisible(gridRef, weekCount) {
 export default function MonthView({ date, events, onSelectDate, onEditEvent }) {
     const gridRef = useRef(null);
     const [dayActionDate, setDayActionDate] = useState(null);
+    const [dayActionPosition, setDayActionPosition] = useState(null);
     const [detailsDate, setDetailsDate] = useState(null);
 
     const weeks = getMonthWeeks(date);
@@ -92,6 +93,7 @@ export default function MonthView({ date, events, onSelectDate, onEditEvent }) {
                             onClick={(event) => {
                                 if (event.target.closest('.event-chip')) return;
                                 setDayActionDate(day);
+                                setDayActionPosition({ x: event.clientX, y: event.clientY });
                             }}
                             onKeyDown={(e) => {
                                 if (e.key === 'Enter' || e.key === ' ') {
@@ -121,8 +123,9 @@ export default function MonthView({ date, events, onSelectDate, onEditEvent }) {
                     eventCount={byDate.get(toKey(dayActionDate))?.length ?? 0}
                     onCreate={() => {
                         const selectedDate = dayActionDate;
+                        const position = dayActionPosition;
                         setDayActionDate(null);
-                        onSelectDate?.(selectedDate);
+                        onSelectDate?.(selectedDate, position);
                     }}
                     onViewEvents={() => {
                         setDetailsDate(dayActionDate);

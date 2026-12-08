@@ -5,6 +5,9 @@ import { getNationalHolidayEvents } from '../data/holidays';
 const CALENDARS_KEY = 'chronos_calendars';
 const EVENTS_KEY = 'chronos_events';
 const VISIBILITY_KEY = 'chronos_calendar_visibility';
+const SAMPLE_HOLIDAY_IDS = new Set(
+    SAMPLE_EVENTS.filter((event) => event.calendarId === 'holidays').map((event) => event.id)
+);
 
 const read = (key, fallback) => {
     try {
@@ -16,15 +19,30 @@ const read = (key, fallback) => {
 
 const write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
 
+const createCalendarId = (calendars) => {
+    let id;
+    do {
+        const uniquePart = globalThis.crypto?.randomUUID?.()
+            ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        id = `calendar-${uniquePart}`;
+    } while (calendars.some((calendar) => calendar.id === id));
+    return id;
+};
+
 export const getCalendars = () => {
     const currentUser = getCurrentUser();
     const owner = currentUser?.id ?? 'anonymous';
     const email = currentUser?.email?.trim().toLowerCase();
-    const stored = read(CALENDARS_KEY, []).filter((calendar) =>
-        calendar.owner === owner ||
-        calendar.members?.includes(owner) ||
-        calendar.coauthors?.some((coauthor) => coauthor.email === email)
-    );
+    const storedById = new Map();
+    read(CALENDARS_KEY, []).forEach((calendar) => {
+        const isAccessible = calendar.owner === owner ||
+            calendar.members?.includes(owner) ||
+            calendar.coauthors?.some((coauthor) => coauthor.email === email);
+        if (isAccessible && !storedById.has(calendar.id)) {
+            storedById.set(calendar.id, calendar);
+        }
+    });
+    const stored = [...storedById.values()];
     const region = currentUser?.region ?? 'UA';
     const visibility = read(VISIBILITY_KEY, {});
     if (visibility.main === undefined) visibility.main = true;
@@ -67,7 +85,7 @@ export const createCalendar = ({ name, description = '', color = 'blue', coautho
     const owner = getCurrentUser()?.id ?? 'anonymous';
     const calendars = read(CALENDARS_KEY, []);
     const calendar = {
-        id: `calendar-${Date.now()}`,
+        id: createCalendarId(calendars),
         name: name.trim(),
         description: description.trim(),
         color,
@@ -118,18 +136,16 @@ export const deleteCalendar = (id) => {
     return true;
 };
 
-const getBaseEvents = () => SAMPLE_EVENTS.map((event) =>
-    event.calendarId === 'holidays'
-        ? { ...event, calendarId: null }
-        : event
-);
+const getBaseEvents = () => SAMPLE_EVENTS.filter((event) => event.calendarId !== 'holidays');
 
 export const getEvents = () => {
     const user = getCurrentUser();
     const region = user?.region ?? 'UA';
     const stored = read(EVENTS_KEY, null);
     const regularEvents = stored
-        ? stored.filter((event) => event.calendarId !== 'holidays')
+        ? stored.filter((event) =>
+            event.calendarId !== 'holidays' && !SAMPLE_HOLIDAY_IDS.has(event.id)
+        )
         : getBaseEvents();
     const holidayEvents = getNationalHolidayEvents(region);
     return [...regularEvents, ...holidayEvents];
