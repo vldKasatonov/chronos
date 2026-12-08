@@ -14,15 +14,21 @@ import {
     createCalendar,
     deleteCalendar,
     deleteEvent,
+    getCategoryVisibility,
     getCalendars,
     getEvents,
     saveEvent,
+    setCategoryVisible,
     setCalendarVisible,
     updateCalendar,
 } from '../api/calendar';
 import { formatPeriodTitle, getVisibleRange, shiftDate, toKey } from '../utils/date';
+import { filterVisibleEvents, searchEvents } from '../utils/eventFilters';
 import { fetchVisibleEvents } from '../api/events';
+import { EVENT_CATEGORY_OPTIONS } from '../data/eventCategories';
 import './Calendar.css';
+
+const SEARCH_PAGE_SIZE = 5;
 
 export default function Calendar() {
     const { user: authUser } = useAuth();
@@ -40,6 +46,9 @@ export default function Calendar() {
     const [calendarModal, setCalendarModal] = useState(false);
     const [editingCalendar, setEditingCalendar] = useState(null);
     const [search, setSearch] = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
+    const [searchPage, setSearchPage] = useState(1);
+    const [categoryVisibility, setCategoryVisibility] = useState(getCategoryVisibility);
     const [loadingEvents, setLoadingEvents] = useState(false);
     const [eventsError, setEventsError] = useState('');
     const [previewEvent, setPreviewEvent] = useState(null);
@@ -73,6 +82,11 @@ export default function Calendar() {
     }, [view]);
 
     useEffect(() => {
+        const timeout = window.setTimeout(() => setDebouncedSearch(search.trim()), 250);
+        return () => window.clearTimeout(timeout);
+    }, [search]);
+
+    useEffect(() => {
         setCalendars(getCalendars());
         loadEvents();
     }, [authUser?.region]);
@@ -102,13 +116,34 @@ export default function Calendar() {
     const activeCalendarIds = new Set(
         calendars.filter((calendar) => calendar.checked !== false).map((calendar) => calendar.id)
     );
-    const calendarFilteredEvents = events.filter((event) =>
-        activeCalendarIds.has(event.calendarId ?? 'main')
+    const activeCalendarKey = [...activeCalendarIds].sort().join('|');
+    const activeCategoryKey = EVENT_CATEGORY_OPTIONS
+        .filter(({ value }) => categoryVisibility[value] !== false)
+        .map(({ value }) => value)
+        .join('|');
+    const visibleEvents = filterVisibleEvents(events, {
+        calendarIds: activeCalendarIds,
+        categoryVisibility,
+    });
+    const searchLoading = Boolean(search.trim()) && search.trim() !== debouncedSearch;
+    const searchMatches = debouncedSearch && !searchLoading
+        ? searchEvents(getEvents(), debouncedSearch, {
+            calendarIds: new Set(activeCalendarKey ? activeCalendarKey.split('|') : []),
+            categoryVisibility: Object.fromEntries(
+                EVENT_CATEGORY_OPTIONS.map(({ value }) => [
+                    value,
+                    activeCategoryKey.split('|').includes(value),
+                ])
+            ),
+        })
+        : [];
+    const searchPageCount = Math.max(1, Math.ceil(searchMatches.length / SEARCH_PAGE_SIZE));
+    const currentSearchPage = Math.min(searchPage, searchPageCount);
+    const searchResults = searchMatches.slice(
+        (currentSearchPage - 1) * SEARCH_PAGE_SIZE,
+        currentSearchPage * SEARCH_PAGE_SIZE
     );
-    const visibleEvents = search.trim()
-        ? calendarFilteredEvents.filter((event) =>
-            event.title.toLowerCase().includes(search.trim().toLowerCase()))
-        : calendarFilteredEvents;
+    const hasVisibleCategory = activeCategoryKey.length > 0;
 
     const handleSelectDate = (nextDate, nextView) => {
         setDate(nextDate);
@@ -151,6 +186,25 @@ export default function Calendar() {
         setCalendars((current) => current.map((calendar) =>
             calendar.id === id ? { ...calendar, checked } : calendar
         ));
+        setSearchPage(1);
+    };
+
+    const toggleCategory = (category, checked) => {
+        setCategoryVisible(category, checked);
+        setCategoryVisibility((current) => ({ ...current, [category]: checked }));
+        setSearchPage(1);
+    };
+
+    const handleSearchChange = (value) => {
+        setSearch(value);
+        setSearchPage(1);
+    };
+
+    const openSearchResult = (event) => {
+        setDate(new Date(`${event.date}T00:00:00`));
+        setPreviewEvent(event);
+        setSearch('');
+        setSearchPage(1);
     };
 
     const removeCalendar = (id) => {
@@ -202,7 +256,15 @@ export default function Calendar() {
         onToday: () => setDate(new Date()),
         onCreateEvent: () => navigate(`/events/new?date=${toKey(date)}&view=${view}`),
         search,
-        onSearchChange: setSearch,
+        onSearchChange: handleSearchChange,
+        searchResults,
+        searchLoading,
+        searchResultCount: searchMatches.length,
+        searchPage: currentSearchPage,
+        searchPageCount,
+        onSearchPageChange: setSearchPage,
+        onSearchResult: openSearchResult,
+        calendars,
     };
 
     return (
@@ -214,6 +276,8 @@ export default function Calendar() {
                 onToggleCalendar: toggleCalendar,
                 onDeleteCalendar: removeCalendar,
                 onEditCalendar: (calendar) => openCalendarModal(calendar),
+                categoryVisibility,
+                onToggleCategory: toggleCategory,
             }}
         >
             <div className="calendar-authors">
@@ -234,6 +298,11 @@ export default function Calendar() {
                 {loadingEvents && (
                     <div className="calendar-loading" role="status">
                         <span className="calendar-loading-label">Loading events...</span>
+                    </div>
+                )}
+                {!hasVisibleCategory && (
+                    <div className="calendar-category-empty" role="status">
+                        Choose at least one category
                     </div>
                 )}
                 {view === 'week' && (

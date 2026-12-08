@@ -30,6 +30,12 @@ const REGIONS = [
     { value: 'FR', label: 'France' },
 ];
 
+const searchDateFormatter = new Intl.DateTimeFormat(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+});
+
 export default function Header({
     title,
     view,
@@ -40,14 +46,24 @@ export default function Header({
     onCreateEvent,
     search = '',
     onSearchChange,
+    searchResults = [],
+    searchLoading = false,
+    searchResultCount = 0,
+    searchPage = 1,
+    searchPageCount = 1,
+    onSearchPageChange,
+    onSearchResult,
+    calendars = [],
     isMenuOpen = false,
     onMenuClick,
 }) {
     const { logout, user } = useAuth();
     const navigate = useNavigate();
     const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+    const [searchOpen, setSearchOpen] = useState(false);
     const [loggingOut, setLoggingOut] = useState(false);
     const profileRef = useRef(null);
+    const searchInputRef = useRef(null);
     const name = user?.fullName || 'Your Name';
     const login = user?.login || 'username';
     const initial = name.trim().charAt(0).toUpperCase();
@@ -112,14 +128,88 @@ export default function Header({
                 </div>
             </div>
 
-            <input
-                type="search"
-                className="header-search"
-                placeholder="Search events"
-                aria-label="Search events"
-                value={search}
-                onChange={(event) => onSearchChange?.(event.target.value)}
-            />
+            <div className="header-search-container"
+                onFocusCapture={() => setSearchOpen(true)}
+                onBlurCapture={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget)) setSearchOpen(false);
+                }}>
+                <input
+                    ref={searchInputRef}
+                    type="search"
+                    className="header-search"
+                    placeholder="Search events"
+                    aria-label="Search events"
+                    aria-controls="header-search-results"
+                    aria-expanded={Boolean(search.trim()) && searchOpen}
+                    value={search}
+                    onChange={(event) => onSearchChange?.(event.target.value)}
+                    onKeyDown={(event) => {
+                        if (event.key === 'Escape') setSearchOpen(false);
+                    }}
+                />
+                {search.trim() && (
+                    <button
+                        type="button"
+                        className="header-search-clear"
+                        aria-label="Clear search"
+                        title="Clear search"
+                        onClick={() => {
+                            onSearchChange?.('');
+                            setSearchOpen(true);
+                            searchInputRef.current?.focus();
+                        }}
+                    >
+                        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                            <path d="m4 4 8 8m0-8-8 8" />
+                        </svg>
+                    </button>
+                )}
+                {search.trim() && searchOpen && (
+                    <section className="header-search-results" id="header-search-results"
+                        aria-label="Event search results">
+                        {searchLoading ? (
+                            <p className="header-search-message" role="status">Searching events...</p>
+                        ) : searchResultCount === 0 ? (
+                            <p className="header-search-message" role="status">No events found.</p>
+                        ) : (
+                            <>
+                                <ul>
+                                    {searchResults.map((event) => {
+                                        const calendar = calendars.find((item) =>
+                                            item.id === (event.calendarId ?? 'main')
+                                        );
+                                        return (
+                                            <li key={event.id}>
+                                                <button type="button" onClick={() => onSearchResult?.(event)}>
+                                                    <span className="header-search-event-title">{event.title}</span>
+                                                    <span className="header-search-event-meta">
+                                                        {searchDateFormatter.format(new Date(`${event.date}T00:00:00`))}
+                                                        <span aria-hidden="true">·</span>
+                                                        {calendar?.name ?? 'Main'}
+                                                    </span>
+                                                </button>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                                {searchPageCount > 1 && (
+                                    <footer className="header-search-pagination">
+                                        <button type="button" onClick={() => onSearchPageChange?.(searchPage - 1)}
+                                            disabled={searchPage <= 1} aria-label="Previous search results page">
+                                            Previous
+                                        </button>
+                                        <span>Page {searchPage} of {searchPageCount}</span>
+                                        <button type="button" onClick={() => onSearchPageChange?.(searchPage + 1)}
+                                            disabled={searchPage >= searchPageCount} aria-label="Next search results page">
+                                            Next
+                                        </button>
+                                    </footer>
+                                )}
+                            </>
+                        )}
+                    </section>
+                )}
+            </div>
 
             <ViewSelect value={view} onChange={onViewChange} options={VIEW_OPTIONS} />
 

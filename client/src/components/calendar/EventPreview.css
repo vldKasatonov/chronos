@@ -65,10 +65,24 @@
     outline-offset: 3px;
 }
 
-.event-preview-swatch {
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
+.event-preview-category-icon {
+    display: inline-flex;
+    flex: 0 0 20px;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+}
+
+.event-preview-category-icon .event-category-icon {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    vertical-align: middle;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.6;
 }
 
 .event-preview-details {

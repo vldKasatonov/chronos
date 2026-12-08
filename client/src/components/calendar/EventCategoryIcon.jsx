@@ -1,4 +1,13 @@
 export default function EventCategoryIcon({ category, completed = false }) {
+    if (category === 'meeting') {
+        return (
+            <svg className="event-category-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <rect x="2.25" y="3.25" width="11.5" height="10.5" rx="2" />
+                <path d="M5 2v3M11 2v3M2.5 6.5h11" />
+            </svg>
+        );
+    }
+
     if (category === 'reminder') {
         return (
             <svg className="event-category-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
