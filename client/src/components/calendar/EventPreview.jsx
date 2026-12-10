@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { EVENT_COLORS } from '../../data/sampleEvents';
 import EventCategoryIcon from './EventCategoryIcon';
+import { getEventInvitations } from '../../api/calendar';
 import './EventPreview.css';
 
 const dateFormatter = new Intl.DateTimeFormat('en-US', { dateStyle: 'full' });
@@ -16,18 +17,24 @@ export default function EventPreview({
     onClose,
 }) {
     const closeRef = useRef(null);
+    const onCloseRef = useRef(onClose);
+
+    useEffect(() => {
+        onCloseRef.current = onClose;
+    }, [onClose]);
     const [confirmDelete, setConfirmDelete] = useState(false);
     const calendar = calendars.find((item) => item.id === event.calendarId);
     const colors = EVENT_COLORS[event.color] ?? EVENT_COLORS.blue;
+    const invitations = getEventInvitations(event.id);
 
     useEffect(() => {
         closeRef.current?.focus();
         const handleKey = (keyboardEvent) => {
-            if (keyboardEvent.key === 'Escape') onClose();
+            if (keyboardEvent.key === 'Escape') onCloseRef.current();
         };
         window.addEventListener('keydown', handleKey);
         return () => window.removeEventListener('keydown', handleKey);
-    }, [onClose]);
+    }, []);
 
     return createPortal(
         <div className="event-preview-backdrop" onMouseDown={onClose}>
@@ -63,7 +70,25 @@ export default function EventPreview({
                     {event.location && <div><dt>Location</dt><dd>{event.location}</dd></div>}
                     {event.description && <div><dt>Description</dt><dd>{event.description}</dd></div>}
                     {event.reminderText && <div><dt>Reminder text</dt><dd>{event.reminderText}</dd></div>}
-                    {event.inviteEmail && <div><dt>Participants</dt><dd>{event.inviteEmail}</dd></div>}
+                    {invitations.length > 0 && (
+                        <div className="event-preview-participants">
+                            <dt>Participants</dt>
+                            <dd>
+                                {invitations.map((invitation) => (
+                                    <span key={invitation.id}>
+                                        <span>{invitation.email}</span>
+                                        <span className={`event-preview-status is-${invitation.status}`}>
+                                            {invitation.status === 'accepted'
+                                                ? 'accepted'
+                                                : invitation.status === 'declined'
+                                                    ? 'declined'
+                                                    : 'pending'}
+                                        </span>
+                                    </span>
+                                ))}
+                            </dd>
+                        </div>
+                    )}
                     {event.owner && <div><dt>Author</dt><dd>{event.owner}</dd></div>}
                 </dl>
 

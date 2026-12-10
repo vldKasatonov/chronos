@@ -14,9 +14,12 @@ import {
     createCalendar,
     deleteCalendar,
     deleteEvent,
+    getCalendarRole,
     getCategoryVisibility,
     getCalendars,
     getEvents,
+    inviteCalendarMember,
+    leaveSharedCalendar,
     saveEvent,
     setCategoryVisible,
     setCalendarVisible,
@@ -53,6 +56,15 @@ export default function Calendar() {
     const [eventsError, setEventsError] = useState('');
     const [previewEvent, setPreviewEvent] = useState(null);
     const [slot, setSlot] = useState(null);
+    const [syncNotice, setSyncNotice] = useState('');
+    const currentUser = getCurrentUser();
+
+    const canManageEvent = (event) => {
+        if (!event || event.readonly || event.calendarId === 'holidays') return false;
+        const calendar = calendars.find((item) => item.id === (event.calendarId ?? 'main'));
+        const role = getCalendarRole(calendar);
+        return role === 'owner' || (role === 'editor' && event.owner === currentUser?.id);
+    };
 
     const loadEvents = async () => {
         setLoadingEvents(true);
@@ -94,6 +106,40 @@ export default function Calendar() {
     useEffect(() => {
         loadEvents();
     }, [view, date, calendars.map((calendar) => `${calendar.id}:${calendar.checked}`).join('|')]);
+
+    useEffect(() => {
+        const sync = () => {
+            const nextCalendars = getCalendars();
+            const previousIds = new Set(calendars.map((calendar) => calendar.id));
+            const nextIds = new Set(nextCalendars.map((calendar) => calendar.id));
+            const removedCalendar = [...previousIds].find((id) => id !== 'main' && id !== 'holidays' && !nextIds.has(id));
+            if (removedCalendar) setSyncNotice('A shared calendar was removed');
+            setCalendars(nextCalendars);
+            setEvents(getEvents());
+
+            setPreviewEvent((current) => {
+                if (!current) return null;
+                const stillExists = getEvents().some((event) => event.id === current.id);
+                if (!stillExists) {
+                    setSyncNotice('This event was removed');
+                    return null;
+                }
+                return current;
+            });
+        };
+        const interval = window.setInterval(sync, 5000);
+        const handleVisibility = () => {
+            if (document.visibilityState === 'visible') sync();
+        };
+        const handleStorage = () => sync();
+        document.addEventListener('visibilitychange', handleVisibility);
+        window.addEventListener('storage', handleStorage);
+        return () => {
+            window.clearInterval(interval);
+            document.removeEventListener('visibilitychange', handleVisibility);
+            window.removeEventListener('storage', handleStorage);
+        };
+    }, [calendars]);
 
     useEffect(() => {
         const handleShortcut = (event) => {
@@ -151,6 +197,7 @@ export default function Calendar() {
     };
 
     const saveEventModal = (event) => {
+        if (event.id && !canManageEvent(event)) return;
         const saved = saveEvent(event);
         setEvents((current) => event.id
             ? current.map((item) => item.id === event.id ? saved : item)
@@ -160,6 +207,7 @@ export default function Calendar() {
     };
 
     const removeEvent = (event) => {
+        if (!canManageEvent(event)) return;
         deleteEvent(event.id);
         setEvents((current) => current.filter((item) => item.id !== event.id));
         setEventModal(null);
@@ -170,11 +218,17 @@ export default function Calendar() {
     const saveCalendar = (values) => {
         if (editingCalendar) {
             const updated = updateCalendar(editingCalendar.id, values);
+            values.coauthors?.forEach((member) =>
+                inviteCalendarMember(editingCalendar.id, member.email, member.role)
+            );
             setCalendars((current) => current.map((calendar) =>
                 calendar.id === updated.id ? { ...calendar, ...updated } : calendar
             ));
         } else {
             const created = createCalendar(values);
+            values.coauthors?.forEach((member) =>
+                inviteCalendarMember(created.id, member.email, member.role)
+            );
             setCalendars((current) => [...current, created]);
         }
         setCalendarModal(false);
@@ -209,6 +263,11 @@ export default function Calendar() {
 
     const removeCalendar = (id) => {
         deleteCalendar(id);
+        setCalendars((current) => current.filter((calendar) => calendar.id !== id));
+    };
+
+    const leaveCalendar = (id) => {
+        leaveSharedCalendar(id);
         setCalendars((current) => current.filter((calendar) => calendar.id !== id));
     };
 
@@ -276,6 +335,7 @@ export default function Calendar() {
                 onToggleCalendar: toggleCalendar,
                 onDeleteCalendar: removeCalendar,
                 onEditCalendar: (calendar) => openCalendarModal(calendar),
+                onLeaveCalendar: leaveCalendar,
                 categoryVisibility,
                 onToggleCategory: toggleCategory,
             }}
@@ -293,6 +353,16 @@ export default function Calendar() {
                     <button type="button" onClick={loadEvents}>Try again</button>
                 </div>
             )}
+            {syncNotice && (
+                <div className="calendar-sync-notice" role="status">
+                    <span>{syncNotice}</span>
+                    <button type="button" onClick={() => setSyncNotice('')} aria-label="Dismiss">
+                        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                            <path d="m4 4 8 8m0-8-8 8" />
+                        </svg>
+                    </button>
+                </div>
+            )}
 
             <div className="calendar-view-area" aria-busy={loadingEvents}>
                 {loadingEvents && (
@@ -308,12 +378,18 @@ export default function Calendar() {
                 {view === 'week' && (
                     <WeekView date={date} events={visibleEvents}
                         onSelectDate={(selectedDate, position) => openSlot(selectedDate, position)}
-                        onEditEvent={(event) => setPreviewEvent(event.readonly ? event : event)} />
+                        onEditEvent={(event) => setPreviewEvent({
+                            ...event,
+                            readonly: event.readonly || !canManageEvent(event),
+                        })} />
                 )}
                 {view === 'month' && (
                     <MonthView date={date} events={visibleEvents}
                         onSelectDate={(selectedDate, position) => openSlot(selectedDate, position)}
-                        onEditEvent={(event) => setPreviewEvent(event)} />
+                        onEditEvent={(event) => setPreviewEvent({
+                            ...event,
+                            readonly: event.readonly || !canManageEvent(event),
+                        })} />
                 )}
                 {view === 'year' && (
                     <YearView date={date} events={visibleEvents} onSelectDate={handleSelectDate} />

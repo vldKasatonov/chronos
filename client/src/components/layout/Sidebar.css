@@ -163,6 +163,29 @@
     background: var(--color-error);
 }
 
+.sidebar-calendar-leave {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    margin-left: 4px;
+    padding: 0;
+    color: var(--color-primary-dark);
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.sidebar-calendar-leave:hover,
+.sidebar-calendar-leave:focus-visible {
+    color: #ffffff;
+    background: var(--color-primary);
+    outline: none;
+}
+
 .sidebar-calendar-delete:focus-visible {
     outline: 2px solid var(--color-primary-dark);
     outline-offset: 2px;

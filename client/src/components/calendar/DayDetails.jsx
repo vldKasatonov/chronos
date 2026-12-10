@@ -7,6 +7,11 @@ const dateFormatter = new Intl.DateTimeFormat('en-US', { dateStyle: 'full' });
 
 export default function DayDetails({ date, events, onClose, onEditEvent }) {
     const closeButtonRef = useRef(null);
+    const onCloseRef = useRef(onClose);
+
+    useEffect(() => {
+        onCloseRef.current = onClose;
+    }, [onClose]);
 
     useEffect(() => {
         const previouslyFocused = document.activeElement;
@@ -14,7 +19,7 @@ export default function DayDetails({ date, events, onClose, onEditEvent }) {
 
         const handleKeyDown = (e) => {
             if (e.key === 'Escape') {
-                onClose();
+                onCloseRef.current();
             } else if (e.key === 'Tab') {
                 e.preventDefault();
                 closeButtonRef.current?.focus();
@@ -26,7 +31,7 @@ export default function DayDetails({ date, events, onClose, onEditEvent }) {
             window.removeEventListener('keydown', handleKeyDown);
             previouslyFocused?.focus?.();
         };
-    }, [onClose]);
+    }, []);
 
     return createPortal(
         <div className="day-details-backdrop" onClick={onClose}>

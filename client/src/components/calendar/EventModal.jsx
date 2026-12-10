@@ -13,15 +13,20 @@ export default function EventModal({
     onClose,
 }) {
     const closeButtonRef = useRef(null);
+    const onCloseRef = useRef(onClose);
+
+    useEffect(() => {
+        onCloseRef.current = onClose;
+    }, [onClose]);
 
     useEffect(() => {
         closeButtonRef.current?.focus();
         const handleKey = (keyboardEvent) => {
-            if (keyboardEvent.key === 'Escape') onClose();
+            if (keyboardEvent.key === 'Escape') onCloseRef.current();
         };
         window.addEventListener('keydown', handleKey);
         return () => window.removeEventListener('keydown', handleKey);
-    }, [onClose]);
+    }, []);
 
     return createPortal(
         <div className="event-modal-backdrop" onMouseDown={onClose}>
