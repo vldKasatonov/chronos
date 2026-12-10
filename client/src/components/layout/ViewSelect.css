@@ -1,5 +1,6 @@
 .view-select {
     position: relative;
+    flex: 0 0 132px;
 }
 
 .view-select-button {

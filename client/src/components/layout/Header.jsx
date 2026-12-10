@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.js';
 import { updateRegion } from '../../api/auth';
+import { getUnreadNotificationCount } from '../../api/calendar';
 import ViewSelect from './ViewSelect';
 import './Header.css';
 
@@ -64,6 +65,7 @@ export default function Header({
     const [loggingOut, setLoggingOut] = useState(false);
     const profileRef = useRef(null);
     const searchInputRef = useRef(null);
+    const [unreadNotifications, setUnreadNotifications] = useState(getUnreadNotificationCount);
     const name = user?.fullName || 'Your Name';
     const login = user?.login || 'username';
     const initial = name.trim().charAt(0).toUpperCase();
@@ -83,6 +85,16 @@ export default function Header({
             window.removeEventListener('keydown', handleKeyDown);
         };
     }, [profileMenuOpen]);
+
+    useEffect(() => {
+        const syncNotifications = () => setUnreadNotifications(getUnreadNotificationCount());
+        const interval = window.setInterval(syncNotifications, 3000);
+        window.addEventListener('storage', syncNotifications);
+        return () => {
+            window.clearInterval(interval);
+            window.removeEventListener('storage', syncNotifications);
+        };
+    }, []);
 
     const handleLogout = async () => {
         setLoggingOut(true);
@@ -213,6 +225,22 @@ export default function Header({
 
             <ViewSelect value={view} onChange={onViewChange} options={VIEW_OPTIONS} />
 
+            <button
+                type="button"
+                className="header-notifications-button"
+                onClick={() => navigate('/notifications')}
+                aria-label={`Notifications${unreadNotifications ? `, ${unreadNotifications} unread` : ''}`}
+                title="Notifications"
+            >
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z" />
+                    <path d="M10 21h4" />
+                </svg>
+                {unreadNotifications > 0 && (
+                    <span>{unreadNotifications > 99 ? '99+' : unreadNotifications}</span>
+                )}
+            </button>
+
             <button type="button" className="header-create-button" onClick={onCreateEvent}
                 title="Create event (Ctrl+Alt+N)">
                 + Create event
@@ -223,17 +251,20 @@ export default function Header({
                     aria-label={`Account menu for ${name}`} aria-expanded={profileMenuOpen}
                     onClick={() => setProfileMenuOpen((open) => !open)}>
                     <span className="header-profile-text">
-                        <span className="header-profile-name">{name}</span>
-                        <span className="header-profile-login">@{login}</span>
+                        <span className="header-profile-name" title={name}>{name}</span>
+                        <span className="header-profile-login" title={`@${login}`}>@{login}</span>
                     </span>
-                    <span className="header-avatar" aria-hidden="true">{initial}</span>
+                    <span className="header-avatar" title={`${name} (@${login})`} aria-hidden="true">{initial}</span>
                 </button>
                 {profileMenuOpen && (
                     <div className="header-profile-menu">
                         <label className="header-region-setting">
                             <span>National holiday region</span>
                             <select value={user?.region ?? 'UA'}
-                                onChange={(event) => updateRegion(event.target.value)}>
+                                onChange={(event) => {
+                                    updateRegion(event.target.value);
+                                    setProfileMenuOpen(false);
+                                }}>
                                 {REGIONS.map((region) => (
                                     <option key={region.value} value={region.value}>{region.label}</option>
                                 ))}

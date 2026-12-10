@@ -81,6 +81,42 @@
     transform: translate(-50%, -50%);
 }
 
+.calendar-sync-notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 0 8px;
+    padding: 8px 10px 8px 12px;
+    color: var(--color-primary-dark);
+    background: var(--color-surface);
+    border: 1px solid var(--color-grid-line-soft);
+    border-radius: 12px;
+    font-size: 0.8125rem;
+}
+
+.calendar-sync-notice button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    color: var(--color-primary-dark);
+    background: var(--color-grid-bg);
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.calendar-sync-notice button svg {
+    width: 14px;
+    height: 14px;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 2;
+}
+
 @keyframes calendar-loading-progress {
     from {
         transform: translateX(-100%);

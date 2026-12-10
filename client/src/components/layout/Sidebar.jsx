@@ -48,7 +48,7 @@ function MiniCalendar() {
     );
 }
 
-function CalendarList({ id, title, items, onToggle, onDelete, onEdit, emptyText }) {
+function CalendarList({ id, title, items, onToggle, onDelete, onEdit, onLeave, emptyText }) {
     return (
         <section aria-labelledby={`${id}-title`}>
             <h2 id={`${id}-title`} className="sidebar-heading">{title}</h2>
@@ -73,6 +73,15 @@ function CalendarList({ id, title, items, onToggle, onDelete, onEdit, emptyText 
                                 {item.id === 'main' ? 'Main calendar' : 'Read-only'}
                             </span>
                         )}
+                        {!item.fixed && item.type === 'custom' && (
+                            <span className="sidebar-calendar-status">
+                                {item.role === 'owner'
+                                    ? 'Owner'
+                                    : item.role === 'editor'
+                                        ? 'Editor'
+                                        : 'Viewer'}
+                            </span>
+                        )}
                         {onEdit && item.type === 'custom' && item.role === 'owner' && (
                             <button type="button" className="sidebar-calendar-edit"
                                 onClick={() => onEdit(item)} aria-label={`Edit ${item.name}`}>
@@ -93,6 +102,16 @@ function CalendarList({ id, title, items, onToggle, onDelete, onEdit, emptyText 
                                 </svg>
                             </button>
                         )}
+                        {onLeave && item.type === 'custom' && item.role !== 'owner' && (
+                            <button type="button" className="sidebar-calendar-leave"
+                                onClick={() => onLeave(item)} aria-label={`Leave ${item.name}`}>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+                                    aria-hidden="true">
+                                    <path d="M10 17l5-5-5-5M15 12H3M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
+                                </svg>
+                            </button>
+                        )}
                     </li>
                 ))}
             </ul>
@@ -108,10 +127,12 @@ export default function Sidebar({
     onToggleCalendar,
     onDeleteCalendar,
     onEditCalendar,
+    onLeaveCalendar,
     categoryVisibility = {},
     onToggleCategory,
 }) {
     const [calendarToDelete, setCalendarToDelete] = useState(null);
+    const [calendarToLeave, setCalendarToLeave] = useState(null);
 
     const requestCalendarDelete = (id) => {
         const calendar = calendars.find((item) => item.id === id);
@@ -122,6 +143,12 @@ export default function Sidebar({
         if (!calendarToDelete) return;
         onDeleteCalendar?.(calendarToDelete.id);
         setCalendarToDelete(null);
+    };
+
+    const confirmCalendarLeave = () => {
+        if (!calendarToLeave) return;
+        onLeaveCalendar?.(calendarToLeave.id);
+        setCalendarToLeave(null);
     };
 
     return (
@@ -152,8 +179,11 @@ export default function Sidebar({
             <CalendarList
                 id="other-calendars"
                 title="Other calendars:"
-                items={calendars.filter((calendar) => calendar.role === 'co-author')}
+                items={calendars.filter((calendar) =>
+                    ['editor', 'viewer'].includes(calendar.role)
+                )}
                 onToggle={onToggleCalendar}
+                onLeave={(calendar) => setCalendarToLeave(calendar)}
                 emptyText="No shared calendars"
             />
 
@@ -195,6 +225,28 @@ export default function Sidebar({
                             <button type="button" className="calendar-delete-confirm" onClick={confirmCalendarDelete}>
                                 Delete
                             </button>
+                        </div>
+                    </div>
+                </div>,
+                document.body
+            )}
+            {calendarToLeave && createPortal(
+                <div className="calendar-delete-backdrop" onMouseDown={() => setCalendarToLeave(null)}>
+                    <div className="calendar-delete-modal" role="alertdialog" aria-modal="true"
+                        aria-labelledby="calendar-leave-title" onMouseDown={(event) => event.stopPropagation()}>
+                        <span className="calendar-delete-icon" aria-hidden="true">
+                            <svg width="26" height="26" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M10 17l5-5-5-5M15 12H3M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
+                            </svg>
+                        </span>
+                        <h2 id="calendar-leave-title">Leave calendar?</h2>
+                        <p>
+                            This calendar will be removed from your account. It will remain available to its owner and other members.
+                        </p>
+                        <div className="calendar-delete-actions">
+                            <button type="button" onClick={() => setCalendarToLeave(null)}>Cancel</button>
+                            <button type="button" className="calendar-delete-confirm" onClick={confirmCalendarLeave}>Leave</button>
                         </div>
                     </div>
                 </div>,

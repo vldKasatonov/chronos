@@ -1,5 +1,5 @@
 import './App.css'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Calendar from './pages/Calendar'
@@ -7,6 +7,7 @@ import ProtectedRoute from './routes/ProtectedRoute'
 import GuestRoute from './routes/GuestRoute'
 import AuthProvider from './context/AuthProvider'
 import EventEditor from './pages/EventEditor'
+import Notifications from './pages/Notifications'
 
 function App() {
   return (
@@ -22,6 +23,8 @@ function App() {
             <Route path="/" element={<Calendar />} />
             <Route path="/events/new" element={<EventEditor />} />
             <Route path="/events/:id/edit" element={<EventEditor />} />
+            <Route path="/invitations" element={<Navigate to="/notifications" replace />} />
+            <Route path="/notifications" element={<Notifications />} />
           </Route>
 
           <Route path="*" element={<h1>404 - Page Not Found</h1>} />

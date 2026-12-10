@@ -108,6 +108,38 @@
     overflow-wrap: anywhere;
 }
 
+.event-preview-participants dd {
+    display: grid;
+    gap: 6px;
+}
+
+.event-preview-participants dd > span {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.event-preview-status {
+    flex-shrink: 0;
+    padding: 3px 8px;
+    color: var(--color-placeholder);
+    background: var(--color-grid-bg);
+    border-radius: var(--radius-pill);
+    font-size: 0.6875rem;
+    font-weight: 700;
+}
+
+.event-preview-status.is-accepted {
+    color: #246b45;
+    background: rgba(131, 179, 102, 0.18);
+}
+
+.event-preview-status.is-declined {
+    color: var(--color-error);
+    background: rgba(195, 40, 40, 0.1);
+}
+
 .event-preview-completion {
     display: inline-flex;
     min-height: 42px;

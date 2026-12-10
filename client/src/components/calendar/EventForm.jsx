@@ -73,6 +73,13 @@ export default function EventForm({
             if (form.start && form.end && form.end < form.start) {
                 nextErrors.end = 'End time cannot be earlier than start time';
             }
+            const invitations = form.inviteEmail
+                .split(',')
+                .map((email) => email.trim())
+                .filter(Boolean);
+            if (invitations.some((email) => !/^\S+@\S+\.\S+$/.test(email))) {
+                nextErrors.inviteEmail = 'Enter valid email addresses separated by commas';
+            }
         }
         if (form.category === 'reminder') {
             if (!form.reminderTime) nextErrors.reminderTime = 'Select a reminder time';
@@ -164,9 +171,16 @@ export default function EventForm({
                     </label>
                     <label className="event-form-field">
                         <span>Invite participants</span>
-                        <input type="email" value={form.inviteEmail}
-                            onChange={(event) => change('inviteEmail', event.target.value)}
-                            placeholder="name@example.com" />
+                        <input type="text" value={form.inviteEmail}
+                            onChange={(event) => {
+                                change('inviteEmail', event.target.value);
+                            }}
+                            aria-invalid={Boolean(errors.inviteEmail)}
+                            placeholder="name@example.com, other@example.com" />
+                        {errors.inviteEmail && <small className="event-form-error">{errors.inviteEmail}</small>}
+                        {!errors.inviteEmail && form.inviteEmail && (
+                            <small className="event-form-hint">Separate multiple addresses with commas</small>
+                        )}
                     </label>
                 </>
             )}
@@ -227,7 +241,7 @@ export default function EventForm({
                     aria-invalid={Boolean(errors.calendarId)}>
                     {editableCalendars.map((calendar) => (
                         <option key={calendar.id} value={calendar.id}>
-                            {calendar.name}{calendar.role === 'co-author' ? ' (shared)' : ''}
+                            {calendar.name}{['editor', 'viewer'].includes(calendar.role) ? ' (shared)' : ''}
                         </option>
                     ))}
                 </select>

@@ -6,15 +6,20 @@ const dateFormatter = new Intl.DateTimeFormat('en-US', { dateStyle: 'full' });
 
 export default function DayActionModal({ date, eventCount, onCreate, onViewEvents, onClose }) {
     const createButtonRef = useRef(null);
+    const onCloseRef = useRef(onClose);
+
+    useEffect(() => {
+        onCloseRef.current = onClose;
+    }, [onClose]);
 
     useEffect(() => {
         createButtonRef.current?.focus();
         const handleKeyDown = (event) => {
-            if (event.key === 'Escape') onClose();
+            if (event.key === 'Escape') onCloseRef.current();
         };
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [onClose]);
+    }, []);
 
     return createPortal(
         <div className="day-action-backdrop" onMouseDown={onClose}>

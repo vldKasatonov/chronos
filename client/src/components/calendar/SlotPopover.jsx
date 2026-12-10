@@ -4,6 +4,11 @@ import './SlotPopover.css';
 
 export default function SlotPopover({ date, start = '', calendars, position, onSave, onClose }) {
     const nameRef = useRef(null);
+    const onCloseRef = useRef(onClose);
+
+    useEffect(() => {
+        onCloseRef.current = onClose;
+    }, [onClose]);
     const [category, setCategory] = useState('meeting');
     const [title, setTitle] = useState('');
     const [error, setError] = useState('');
@@ -11,11 +16,11 @@ export default function SlotPopover({ date, start = '', calendars, position, onS
     useEffect(() => {
         nameRef.current?.focus();
         const handleKey = (keyboardEvent) => {
-            if (keyboardEvent.key === 'Escape') onClose();
+            if (keyboardEvent.key === 'Escape') onCloseRef.current();
         };
         window.addEventListener('keydown', handleKey);
         return () => window.removeEventListener('keydown', handleKey);
-    }, [onClose]);
+    }, []);
 
     const submit = (event) => {
         event.preventDefault();
