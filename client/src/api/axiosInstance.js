@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { clearSession, getToken } from './session';
+import { notifyApiError } from './errors';
 
 const instance = axios.create({
     baseURL: (import.meta.env.VITE_API_URL || 'http://localhost:3000/api').replace(/\/+$/, ''),
@@ -23,6 +24,9 @@ instance.interceptors.response.use(
         if (error.response?.status === 401 && getToken()) {
             clearSession();
         }
+        const requestPath = error.config?.url ?? '';
+        const isAuthFormRequest = /\/auth\/(?:login|sign-up|register)(?:[?#]|$)/i.test(requestPath);
+        if (!isAuthFormRequest) notifyApiError(error);
         return Promise.reject(error);
     }
 );

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { EVENT_COLORS } from '../../data/sampleEvents';
+import { createInitialEventForm } from './EventFormUtils';
 import './EventForm.css';
 
 const CATEGORY_LABELS = {
@@ -7,12 +8,6 @@ const CATEGORY_LABELS = {
     reminder: 'Reminder',
     task: 'Task',
 };
-
-function addHour(time) {
-    if (!time) return '';
-    const [hours, minutes] = time.split(':').map(Number);
-    return `${String(Math.min(23, hours + 1)).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
-}
 
 export default function EventForm({
     event = null,
@@ -28,27 +23,7 @@ export default function EventForm({
     const editableCalendars = calendars.filter((calendar) =>
         calendar.checked !== false && calendar.readonly !== true
     );
-    const fallbackCalendar = editableCalendars.find((calendar) => calendar.fixed !== true)
-        ?? editableCalendars[0];
-    const initialCategory = event?.category ?? defaults.category ?? 'meeting';
-    const initialStart = event?.start ?? defaults.start ?? '';
-    const [form, setForm] = useState({
-        title: event?.title ?? '',
-        description: event?.description ?? '',
-        date: event?.date ?? defaults.date ?? '',
-        endDate: event?.endDate ?? event?.date ?? defaults.date ?? '',
-        start: initialStart,
-        end: event?.end ?? defaults.end ?? (initialCategory === 'meeting' ? addHour(initialStart) : ''),
-        category: initialCategory,
-        calendarId: event?.calendarId ?? defaults.calendarId ?? fallbackCalendar?.id ?? 'main',
-        location: event?.location ?? '',
-        inviteEmail: event?.inviteEmail ?? '',
-        reminderTime: event?.reminderTime ?? defaults.start ?? '',
-        reminderText: event?.reminderText ?? '',
-        dueDate: event?.dueDate ?? event?.date ?? defaults.date ?? '',
-        completed: event?.completed ?? false,
-        color: event?.color ?? '',
-    });
+    const [form, setForm] = useState(() => createInitialEventForm(event, defaults, calendars));
     const [errors, setErrors] = useState({});
 
     useEffect(() => {
@@ -70,7 +45,10 @@ export default function EventForm({
         if (form.category === 'meeting') {
             if (!form.start) nextErrors.start = 'Select a start time';
             if (!form.end) nextErrors.end = 'Select an end time';
-            if (form.start && form.end && form.end < form.start) {
+            if (form.start && form.end && (
+                form.endDate < form.date ||
+                (form.endDate === form.date && form.end < form.start)
+            )) {
                 nextErrors.end = 'End time cannot be earlier than start time';
             }
             const invitations = form.inviteEmail

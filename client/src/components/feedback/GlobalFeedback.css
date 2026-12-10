@@ -1,0 +1,82 @@
+.network-banner {
+    position: fixed;
+    top: 12px;
+    left: 50%;
+    z-index: 1000;
+    max-width: calc(100vw - 24px);
+    padding: 9px 16px;
+    color: var(--color-text-dark);
+    background: var(--color-surface);
+    border: 1px solid var(--color-grid-line-soft);
+    border-radius: var(--radius-pill);
+    box-shadow: 0 4px 16px rgba(43, 43, 43, 0.16);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-align: center;
+    transform: translateX(-50%);
+}
+
+.network-banner.is-offline {
+    color: #7a2c00;
+    background: #fff2df;
+    border-color: #efc796;
+}
+
+.network-banner.is-online {
+    color: #21572c;
+    background: #eff8e9;
+    border-color: #b6d59f;
+}
+
+.toast-viewport {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 1100;
+    display: grid;
+    width: min(420px, calc(100vw - 32px));
+    gap: 10px;
+}
+
+.api-toast {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 54px;
+    padding: 10px 12px 10px 16px;
+    color: #7d2424;
+    background: var(--color-surface);
+    border: 1px solid rgba(198, 40, 40, 0.28);
+    border-left: 4px solid var(--color-error);
+    border-radius: 14px;
+    box-shadow: 0 8px 26px rgba(43, 43, 43, 0.16);
+    font-size: 0.875rem;
+}
+
+.api-toast button {
+    display: inline-grid;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    place-items: center;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    font-size: 1.5rem;
+    cursor: pointer;
+}
+
+.api-toast button:hover {
+    background: rgba(198, 40, 40, 0.08);
+}
+
+@media (max-width: 600px) {
+    .toast-viewport {
+        right: 12px;
+        bottom: 12px;
+        width: calc(100vw - 24px);
+    }
+}

@@ -6,6 +6,7 @@ const FIELD_LABELS = {
     password: 'password',
     region: 'region',
 };
+export const API_ERROR_EVENT = 'chronos:api-error';
 
 function normalizeFieldErrors(errors) {
     if (!errors) return {};
@@ -52,4 +53,28 @@ export function normalizeApiError(error) {
         fieldErrors: normalizeFieldErrors(data?.errors ?? data?.details),
         status: status ?? null,
     };
+}
+
+export function getApiToastMessage(error) {
+    const status = error?.response?.status;
+    if (error?.code === 'ECONNABORTED') return 'Request timed out. Please try again.';
+    if (!error?.response) return 'Could not connect. Check your connection and try again.';
+    if (status === 401 && !error?.response?.data?.message) {
+        return 'Your session may have expired. Please sign in again.';
+    }
+    if (status === 403) return 'You don’t have permission to do that.';
+    if (status === 404) return 'Requested information could not be found.';
+    if (status === 429) return 'Too many requests. Try again shortly.';
+    if (status >= 500) return 'Service unavailable. Please try again shortly.';
+
+    const message = normalizeApiError(error).message;
+    return message.length > 100 ? `${message.slice(0, 97).trimEnd()}…` : message;
+}
+
+export function notifyApiError(error) {
+    if (error?.code === 'ERR_CANCELED') return;
+    if (typeof window === 'undefined') return;
+    window.dispatchEvent(new CustomEvent(API_ERROR_EVENT, {
+        detail: { message: getApiToastMessage(error) },
+    }));
 }

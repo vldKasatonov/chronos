@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { login } from '../api/auth';
-import { normalizeApiError } from '../api/errors';
+import { normalizeApiError, notifyApiError } from '../api/errors';
 import AuthLayout from '../components/AuthLayout';
 import Input from '../components/Input';
 import Button from '../components/Button';
+import { validateLogin } from './authValidation';
 
 export default function Login() {
     const [formData, setFormData] = useState({ identifier: '', password: '' });
     const [errors, setErrors] = useState({});
-    const [serverError, setServerError] = useState('');
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
     const location = useLocation();
@@ -21,27 +21,14 @@ export default function Login() {
         setErrors((prev) => ({ ...prev, [name]: undefined }));
     };
 
-    const validate = () => {
-        const newErrors = {};
-        if (!formData.identifier.trim()) {
-            newErrors.identifier = 'Login or email is required';
-        }
-        if (!formData.password) {
-            newErrors.password = 'Password is required';
-        }
-        return newErrors;
-    };
-
     const handleSubmit = async (e) => {
         e.preventDefault();
-        const newErrors = validate();
+        const newErrors = validateLogin(formData);
         setErrors(newErrors);
 
         if (Object.keys(newErrors).length > 0) {
             return;
         }
-
-        setServerError('');
 
         try {
             setLoading(true);
@@ -49,7 +36,7 @@ export default function Login() {
             navigate(destination, { replace: true });
         } catch (error) {
             const normalized = normalizeApiError(error);
-            setServerError(normalized.message);
+            notifyApiError(error);
             setErrors(normalized.fieldErrors);
         } finally {
             setLoading(false);
@@ -85,8 +72,6 @@ export default function Login() {
                     autoComplete="current-password"
                     placeholder="Enter your password"
                 />
-
-                {serverError && <p className="auth-error" role="alert">{serverError}</p>}
 
                 <Button loading={loading} loadingText="Logging in...">Login</Button>
             </form>

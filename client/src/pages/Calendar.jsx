@@ -52,7 +52,7 @@ export default function Calendar() {
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [searchPage, setSearchPage] = useState(1);
     const [categoryVisibility, setCategoryVisibility] = useState(getCategoryVisibility);
-    const [loadingEvents, setLoadingEvents] = useState(false);
+    const [loadingEvents, setLoadingEvents] = useState(true);
     const [eventsError, setEventsError] = useState('');
     const [previewEvent, setPreviewEvent] = useState(null);
     const [slot, setSlot] = useState(null);
@@ -366,8 +366,17 @@ export default function Calendar() {
 
             <div className="calendar-view-area" aria-busy={loadingEvents}>
                 {loadingEvents && (
-                    <div className="calendar-loading" role="status">
-                        <span className="calendar-loading-label">Loading events...</span>
+                    <div className="calendar-skeleton" role="status" aria-label="Loading calendar events">
+                        <span className="calendar-skeleton-label">Loading events…</span>
+                        <div className="calendar-loading" aria-hidden="true" />
+                        <div className="calendar-skeleton-grid" aria-hidden="true">
+                            {Array.from({ length: 21 }, (_, index) => (
+                                <div className="calendar-skeleton-day" key={index}>
+                                    <span />
+                                    {index % 3 === 0 && <i />}
+                                </div>
+                            ))}
+                        </div>
                     </div>
                 )}
                 {!hasVisibleCategory && (
@@ -375,7 +384,18 @@ export default function Calendar() {
                         Choose at least one category
                     </div>
                 )}
-                {view === 'week' && (
+                {!loadingEvents && !eventsError && hasVisibleCategory && visibleEvents.length === 0 && (
+                    <div className="calendar-empty-state" role="status">
+                        <div>
+                            <strong>Nothing scheduled this {view}.</strong>
+                            <span>Try another date or add something new.</span>
+                        </div>
+                        <button type="button" onClick={() => navigate(`/events/new?date=${toKey(date)}&view=${view}`)}>
+                            Create event
+                        </button>
+                    </div>
+                )}
+                {!loadingEvents && view === 'week' && (
                     <WeekView date={date} events={visibleEvents}
                         onSelectDate={(selectedDate, position) => openSlot(selectedDate, position)}
                         onEditEvent={(event) => setPreviewEvent({
@@ -383,7 +403,7 @@ export default function Calendar() {
                             readonly: event.readonly || !canManageEvent(event),
                         })} />
                 )}
-                {view === 'month' && (
+                {!loadingEvents && view === 'month' && (
                     <MonthView date={date} events={visibleEvents}
                         onSelectDate={(selectedDate, position) => openSlot(selectedDate, position)}
                         onEditEvent={(event) => setPreviewEvent({
@@ -391,7 +411,7 @@ export default function Calendar() {
                             readonly: event.readonly || !canManageEvent(event),
                         })} />
                 )}
-                {view === 'year' && (
+                {!loadingEvents && view === 'year' && (
                     <YearView date={date} events={visibleEvents} onSelectDate={handleSelectDate} />
                 )}
             </div>

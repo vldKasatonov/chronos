@@ -8,28 +8,35 @@ import GuestRoute from './routes/GuestRoute'
 import AuthProvider from './context/AuthProvider'
 import EventEditor from './pages/EventEditor'
 import Notifications from './pages/Notifications'
+import NotFound from './pages/NotFound'
+import ErrorBoundary from './components/ErrorBoundary'
+import { NetworkStatus, ToastViewport } from './components/feedback/GlobalFeedback'
 
 function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <Routes>
-          <Route element={<GuestRoute />}>
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-          </Route>
+      <ErrorBoundary>
+        <AuthProvider>
+          <NetworkStatus />
+          <ToastViewport />
+          <Routes>
+            <Route element={<GuestRoute />}>
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+            </Route>
 
-          <Route element={<ProtectedRoute />}>
-            <Route path="/" element={<Calendar />} />
-            <Route path="/events/new" element={<EventEditor />} />
-            <Route path="/events/:id/edit" element={<EventEditor />} />
-            <Route path="/invitations" element={<Navigate to="/notifications" replace />} />
-            <Route path="/notifications" element={<Notifications />} />
-          </Route>
+            <Route element={<ProtectedRoute />}>
+              <Route path="/" element={<Calendar />} />
+              <Route path="/events/new" element={<EventEditor />} />
+              <Route path="/events/:id/edit" element={<EventEditor />} />
+              <Route path="/invitations" element={<Navigate to="/notifications" replace />} />
+              <Route path="/notifications" element={<Notifications />} />
+            </Route>
 
-          <Route path="*" element={<h1>404 - Page Not Found</h1>} />
-        </Routes>
-      </AuthProvider>
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </AuthProvider>
+      </ErrorBoundary>
     </BrowserRouter>
   );
 }

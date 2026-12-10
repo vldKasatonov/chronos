@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest';
+import { validateLogin, validateRegistration } from './authValidation';
+
+describe('login validation', () => {
+    it('requires an identifier and password', () => {
+        expect(validateLogin({ identifier: '  ', password: '' })).toEqual({
+            identifier: 'Login or email is required',
+            password: 'Password is required',
+        });
+    });
+
+    it('accepts a non-empty identifier and password', () => {
+        expect(validateLogin({ identifier: ' user@example.com ', password: 'secret' })).toEqual({});
+    });
+});
+
+describe('registration validation', () => {
+    const validForm = {
+        firstName: 'Ada',
+        lastName: 'Lovelace',
+        login: 'ada_123',
+        email: 'ada@example.com',
+        password: 'Chronos123',
+        confirmPassword: 'Chronos123',
+    };
+
+    it('accepts valid details', () => {
+        expect(validateRegistration(validForm)).toEqual({});
+    });
+
+    it('reports invalid identity, email, password, and confirmation fields', () => {
+        expect(validateRegistration({
+            ...validForm,
+            firstName: 'A1',
+            login: 'ada',
+            email: 'not-an-email',
+            password: 'weak',
+            confirmPassword: 'different',
+        })).toMatchObject({
+            firstName: 'Use 1–32 English letters.',
+            login: 'Use 5–32 letters, numbers, or underscores.',
+            email: 'Enter a valid email address.',
+            password: 'Use 8–64 characters with uppercase, lowercase, and a number.',
+            confirmPassword: 'Passwords do not match.',
+        });
+    });
+});

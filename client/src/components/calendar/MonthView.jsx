@@ -14,7 +14,7 @@ const CELL_CHROME = 42;
 const CHIP_HEIGHT = 22;
 const CHIP_GAP = 3;
 const MOBILE_QUERY = '(max-width: 600px)';
-const MOBILE_MAX_VISIBLE = 6; 
+const MOBILE_MAX_VISIBLE = 1;
 
 function useMaxVisible(gridRef, weekCount) {
     const [maxVisible, setMaxVisible] = useState(2);

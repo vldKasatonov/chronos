@@ -1,15 +1,12 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { register } from '../api/auth';
-import { normalizeApiError } from '../api/errors';
+import { normalizeApiError, notifyApiError } from '../api/errors';
 import AuthLayout from '../components/AuthLayout';
 import FormSelect from '../components/FormSelect';
 import Input from '../components/Input';
 import Button from '../components/Button';
-
-const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
-const USERNAME_REGEX = /^[a-z0-9_]{5,32}$/i;
-const NAME_REGEX = /^[A-Za-z]{1,32}$/;
+import { validateRegistration } from './authValidation';
 const REGIONS = [
     { value: 'UA', label: 'Ukraine' },
     { value: 'US', label: 'United States' },
@@ -31,7 +28,6 @@ export default function Register() {
         region: 'UA',
     });
     const [errors, setErrors] = useState({});
-    const [serverError, setServerError] = useState('');
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
 
@@ -41,40 +37,10 @@ export default function Register() {
         setErrors((current) => ({ ...current, [name]: undefined }));
     };
 
-    const validate = () => {
-        const nextErrors = {};
-        if (!NAME_REGEX.test(formData.firstName.trim())) {
-            nextErrors.firstName = 'Use 1–32 English letters.';
-        }
-        if (!NAME_REGEX.test(formData.lastName.trim())) {
-            nextErrors.lastName = 'Use 1–32 English letters.';
-        }
-        if (!USERNAME_REGEX.test(formData.login.trim())) {
-            nextErrors.login = 'Use 5–32 letters, numbers, or underscores.';
-        }
-        if (!formData.email.trim()) {
-            nextErrors.email = 'Email is required.';
-        } else if (!EMAIL_REGEX.test(formData.email.trim())) {
-            nextErrors.email = 'Enter a valid email address.';
-        }
-        if (formData.password.length < 8 || formData.password.length > 64 ||
-            !/[A-Z]/.test(formData.password) || !/[a-z]/.test(formData.password) ||
-            !/[0-9]/.test(formData.password)) {
-            nextErrors.password = 'Use 8–64 characters with uppercase, lowercase, and a number.';
-        }
-        if (!formData.confirmPassword) {
-            nextErrors.confirmPassword = 'Please confirm your password.';
-        } else if (formData.password !== formData.confirmPassword) {
-            nextErrors.confirmPassword = 'Passwords do not match.';
-        }
-        return nextErrors;
-    };
-
     const handleSubmit = async (event) => {
         event.preventDefault();
-        const nextErrors = validate();
+        const nextErrors = validateRegistration(formData);
         setErrors(nextErrors);
-        setServerError('');
         if (Object.keys(nextErrors).length) return;
 
         try {
@@ -90,7 +56,7 @@ export default function Register() {
             navigate('/login', { replace: true });
         } catch (error) {
             const normalized = normalizeApiError(error);
-            setServerError(normalized.message);
+            notifyApiError(error);
             setErrors((current) => ({ ...current, ...normalized.fieldErrors }));
         } finally {
             setLoading(false);
@@ -124,7 +90,6 @@ export default function Register() {
                     value={formData.confirmPassword} onChange={handleChange}
                     error={errors.confirmPassword} autoComplete="new-password"
                     placeholder="Repeat your password" />
-                {serverError && <p className="auth-error" role="alert">{serverError}</p>}
                 <Button loading={loading} loadingText="Registering...">Sign up</Button>
             </form>
         </AuthLayout>

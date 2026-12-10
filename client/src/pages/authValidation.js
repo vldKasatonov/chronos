@@ -1,0 +1,43 @@
+const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
+const USERNAME_REGEX = /^[a-z0-9_]{5,32}$/i;
+const NAME_REGEX = /^[A-Za-z]{1,32}$/;
+
+export function validateLogin(formData) {
+    const errors = {};
+    if (!formData.identifier.trim()) {
+        errors.identifier = 'Login or email is required';
+    }
+    if (!formData.password) {
+        errors.password = 'Password is required';
+    }
+    return errors;
+}
+
+export function validateRegistration(formData) {
+    const errors = {};
+    if (!NAME_REGEX.test(formData.firstName.trim())) {
+        errors.firstName = 'Use 1–32 English letters.';
+    }
+    if (!NAME_REGEX.test(formData.lastName.trim())) {
+        errors.lastName = 'Use 1–32 English letters.';
+    }
+    if (!USERNAME_REGEX.test(formData.login.trim())) {
+        errors.login = 'Use 5–32 letters, numbers, or underscores.';
+    }
+    if (!formData.email.trim()) {
+        errors.email = 'Email is required.';
+    } else if (!EMAIL_REGEX.test(formData.email.trim())) {
+        errors.email = 'Enter a valid email address.';
+    }
+    if (formData.password.length < 8 || formData.password.length > 64 ||
+        !/[A-Z]/.test(formData.password) || !/[a-z]/.test(formData.password) ||
+        !/[0-9]/.test(formData.password)) {
+        errors.password = 'Use 8–64 characters with uppercase, lowercase, and a number.';
+    }
+    if (!formData.confirmPassword) {
+        errors.confirmPassword = 'Please confirm your password.';
+    } else if (formData.password !== formData.confirmPassword) {
+        errors.confirmPassword = 'Passwords do not match.';
+    }
+    return errors;
+}
