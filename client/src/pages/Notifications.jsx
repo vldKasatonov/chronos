@@ -99,8 +99,8 @@ export default function Notifications() {
                             const event = notification.type === 'event'
                                 ? events.find((item) => item.id === invitation?.eventId)
                                 : null;
-                            const pending = (invitation?.status ?? 'pending') === 'pending';
                             const responseStatus = notification.responseStatus ?? invitation?.status;
+                            const pending = invitation?.status === 'pending' && !notification.responseStatus;
 
                             return (
                                 <article
@@ -158,8 +158,12 @@ export default function Notifications() {
                                                 </button>
                                             </footer>
                                         ) : (
-                                            <span className={`notification-response is-${responseStatus}`}>
-                                                {responseStatus === 'accepted' ? 'Accepted' : 'Declined'}
+                                            <span className={`notification-response is-${responseStatus ?? 'unavailable'}`}>
+                                                {responseStatus === 'accepted'
+                                                    ? 'Accepted'
+                                                    : responseStatus === 'declined'
+                                                        ? 'Declined'
+                                                        : 'Invitation unavailable'}
                                             </span>
                                         )}
                                     </div>

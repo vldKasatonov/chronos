@@ -109,10 +109,10 @@ export const inviteCalendarMember = (calendarId, email, role = 'viewer') => {
     );
     if (existing) {
         const updated = invitations.map((invitation) => invitation === existing
-            ? { ...invitation, role, status: 'pending' }
+            ? { ...invitation, role }
             : invitation);
         write(INVITATIONS_KEY, updated);
-        return updated.find((invitation) => invitation === existing) ?? null;
+        return updated.find((invitation) => invitation.id === existing.id) ?? null;
     }
     const invitation = {
         id: `calendar-invite-${globalThis.crypto?.randomUUID?.() ?? Date.now()}`,
