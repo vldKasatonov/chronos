@@ -6,14 +6,19 @@ const mailService = require('../mail/mail.service');
 const otpService = require('../otp/otp.service');
 const toUserDto = require('../../dtos/user.dto');
 const UserModel = require('../users/user.model');
-
+const calendarsService = require('../calendars/calendars.service');
+const holidaysService = require('../holidays/holidays.service');
 const BCRYPT_ROUNDS = 10;
 const EMAIL_VERIFICATION = "email_verification";
 const PASSWORD_RESET = "password_reset";
 
 class AuthService {
 
-    async signUp({ first_name, last_name, username, email, password }) {
+    async signUp({ first_name, last_name, username, email, password, region }) {
+        if (await holidaysService.isSupportedCountry(region) === false) {
+            throw createHttpError.BadRequest("Country is not supported");
+        }
+
         const existing = await UserModel.findOne({ $or: [{ email }, { username }] })
             .select("email username")
             .lean();
@@ -30,11 +35,18 @@ class AuthService {
                 last_name,
                 username,
                 email,
+                region,
                 password_hash: await bcrypt.hash(password, BCRYPT_ROUNDS),
             });
         } catch (err) {
             if (err.code === 11000) throw createHttpError.Conflict("Email or username is already in use");
             throw err;
+        }
+
+        try {
+            await calendarsService.createMainCalendar(user._id, `${first_name} ${last_name}`);
+        } catch (err) {
+            console.error("[AuthService.signUp] failed to create main calendar:", err);
         }
 
         try {
@@ -98,6 +110,12 @@ class AuthService {
         await otpService.verify(user._id, EMAIL_VERIFICATION, otp);
         await UserModel.updateOne({ _id: user._id }, { is_verified: true });
         user.is_verified = true;
+
+        // try {
+        //     await calendarsService.claimPendingInvites(user);
+        // } catch (err) {
+        //     logger.error({ err, userId: user.id }, "failed to claim pending calendar invites");
+        // }
 
         return toUserDto(user);
     }

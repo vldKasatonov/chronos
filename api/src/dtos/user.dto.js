@@ -5,6 +5,7 @@ module.exports = function(user) {
         last_name: user.last_name,
         username: user.username,
         email: user.email,
+        region: user.region,
         is_verified: user.is_verified,
     };
 };

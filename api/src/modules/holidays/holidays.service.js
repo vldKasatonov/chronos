@@ -1,0 +1,145 @@
+const createHttpError = require("http-errors");
+const HolidayCache = require("./holiday-cache.model");
+const { HOLIDAYS_CALENDAR_ID, HOLIDAYS_COLOR } = require("../calendars/calendar.constants");
+const { createLogger } = require("../../utils/logger");
+
+const logger = createLogger("holidays");
+
+const API_URL = (process.env.HOLIDAYS_API_URL || "https://date.nager.at/api/v3").replace(/\/+$/, "");
+const REQUEST_TIMEOUT_MS = Number(process.env.HOLIDAYS_API_TIMEOUT_MS) || 5000;
+const HOLIDAYS_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const COUNTRIES_TTL_MS = 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
+
+class HolidaysService {
+    #holidaysPromises = new Map();
+    #countries = { list: null, fetchedAt: 0 };
+
+    /**
+     * Holidays of one country for one year: [{ date: "2026-01-01", local_name, name }].
+     * Order: fresh cache -> external API -> outdated cache -> empty list. Never throws because of the external API.
+     */
+    async getForYear(country, year) {
+        const code = String(country).toUpperCase();
+        const key = `${code}:${year}`;
+
+        // Parallel requests for the same country and year wait for one upstream call.
+        if (!this.#holidaysPromises.has(key)) {
+            const promise = this.#load(code, year).finally(() => this.#holidaysPromises.delete(key));
+            this.#holidaysPromises.set(key, promise);
+        }
+        return this.#holidaysPromises.get(key);
+    }
+
+    /**
+     * Holidays as calendar events (same shape as events of the events module) intersecting [from, to).
+     */
+    async getEventsInRange(country, from, to) {
+        const years = [];
+        for (let year = from.getUTCFullYear(); year <= new Date(to.getTime() - 1).getUTCFullYear(); year++) {
+            years.push(year);
+        }
+
+        const lists = await Promise.all(years.map(year => this.getForYear(country, year)));
+        return lists.flat()
+            .map(holiday => this.#toEvent(country, holiday))
+            .filter(event => event.start_at < to && event.end_at >= from);
+    }
+
+    async getCountries() {
+        const isFresh = this.#countries.list && Date.now() - this.#countries.fetchedAt < COUNTRIES_TTL_MS;
+        if (isFresh) return this.#countries.list;
+
+        try {
+            const data = await this.#request("/AvailableCountries");
+            this.#countries = {
+                list: data.map(({ countryCode, name }) => ({ code: countryCode, name })),
+                fetchedAt: Date.now(),
+            };
+        } catch (err) {
+            logger.warn({ err: err.message }, "failed to load the list of countries");
+            if (!this.#countries.list) {
+                throw createHttpError.BadGateway("Holidays service is temporarily unavailable");
+            }
+        }
+        return this.#countries.list;
+    }
+
+    // true / false, or null when it is impossible to know (external API is down): then the country is accepted.
+    async isSupportedCountry(code) {
+        try {
+            const countries = await this.getCountries();
+            return countries.some(country => country.code === String(code).toUpperCase());
+        } catch {
+            return null;
+        }
+    }
+
+    getCountryName(code) {
+        try {
+            return regionNames.of(String(code).toUpperCase()) || code;
+        } catch {
+            return code;
+        }
+    }
+
+    async #load(code, year) {
+        const cached = await HolidayCache.findOne({ country: code, year }).lean();
+        if (cached && Date.now() - cached.fetched_at.getTime() < HOLIDAYS_TTL_MS) {
+            return cached.holidays;
+        }
+
+        try {
+            const data = await this.#request(`/PublicHolidays/${year}/${code}`);
+            // Only nationwide public holidays: regional ones (counties) would be wrong for most people of the country.
+            const holidays = (data ?? [])
+                .filter(item => item.global && item.types?.includes("Public"))
+                .map(item => ({ date: item.date, local_name: item.localName, name: item.name }));
+
+            await HolidayCache.updateOne(
+                { country: code, year },
+                { holidays, fetched_at: new Date() },
+                { upsert: true },
+            );
+            logger.info({ country: code, year, count: holidays.length }, "holidays loaded from the external API");
+            return holidays;
+        } catch (err) {
+            logger.warn({ err: err.message, country: code, year, hasStaleCache: Boolean(cached) }, "failed to load holidays");
+            return cached?.holidays ?? [];
+        }
+    }
+
+    async #request(path) {
+        const response = await fetch(`${API_URL}${path}`, {
+            headers: { Accept: "application/json" },
+            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        });
+        // 204 / 404: the country is unknown for the API, there is just nothing to show.
+        if (response.status === 204 || response.status === 404) return [];
+        if (!response.ok) throw new Error(`Holidays API responded with ${response.status}`);
+        return response.json();
+    }
+
+    #toEvent(country, holiday) {
+        const start = new Date(`${holiday.date}T00:00:00.000Z`);
+        const end = new Date(start.getTime() + DAY_MS - 1);
+
+        return {
+            id: `holiday:${country}:${holiday.date}`,
+            calendar_id: HOLIDAYS_CALENDAR_ID,
+            title: holiday.local_name,
+            description: holiday.name,
+            category: "holiday",
+            start_at: start,
+            end_at: end,
+            is_all_day: true,
+            color: HOLIDAYS_COLOR,
+            is_readonly: true,
+            source: "holidays",
+        };
+    }
+}
+
+module.exports = new HolidaysService();
