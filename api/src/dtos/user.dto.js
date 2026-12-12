@@ -6,6 +6,7 @@ module.exports = function(user) {
         username: user.username,
         email: user.email,
         region: user.region,
+        email_notifications: user.email_notifications,
         is_verified: user.is_verified,
     };
 };

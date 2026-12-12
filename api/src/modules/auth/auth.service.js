@@ -8,6 +8,10 @@ const toUserDto = require('../../dtos/user.dto');
 const UserModel = require('../users/user.model');
 const calendarsService = require('../calendars/calendars.service');
 const holidaysService = require('../holidays/holidays.service');
+const { createLogger } = require('../../utils/logger');
+
+const logger = createLogger("auth");
+
 const BCRYPT_ROUNDS = 10;
 const EMAIL_VERIFICATION = "email_verification";
 const PASSWORD_RESET = "password_reset";
@@ -43,29 +47,32 @@ class AuthService {
             throw err;
         }
 
+        // The main calendar is created together with the user. If it fails, the user can still sign up:
+        // CalendarsService.list() creates a missing main calendar on the first request.
         try {
             await calendarsService.createMainCalendar(user._id, `${first_name} ${last_name}`);
         } catch (err) {
-            console.error("[AuthService.signUp] failed to create main calendar:", err);
+            logger.error({ err, userId: user.id }, "failed to create main calendar");
         }
 
         try {
             await this.#sendOtp(user, EMAIL_VERIFICATION);
         } catch (err) {
-            console.error("[AuthService.signUp] failed to send OTP email:", err);
+            logger.error({ err, userId: user.id }, "failed to send verification code");
         }
 
+        logger.info({ userId: user.id, region }, "user signed up");
         return toUserDto(user);
     }
 
-    async signIn({ username, password }) {
-        const user = await UserModel.findOne({ username }).select("+password_hash");
-        if (!user) {
-            throw createHttpError.Unauthorized("Invalid username or password");
-        }
-
-        const isValid = await bcrypt.compare(password, user.password_hash);
+    async signIn({ identifier, password }) {
+        const user = await UserModel.findOne({ $or: [{ username: identifier }, { email: identifier }] })
+            .select("+password_hash");
+        // The same message and the same warning for "no such user" and "wrong password":
+        // the client must not learn which accounts exist, but we want to see brute-force attempts.
+        const isValid = user && await bcrypt.compare(password, user.password_hash);
         if (!isValid) {
+            logger.warn({ userId: user?.id }, "failed sign in");
             throw createHttpError.Unauthorized("Invalid username or password");
         }
         
@@ -76,6 +83,7 @@ class AuthService {
         const tokens = tokenService.generateTokens(user._id);
         await tokenService.saveRefreshToken(user._id, tokens.refreshToken);
         
+        logger.info({ userId: user.id }, "user signed in");
         return { ...tokens, user: toUserDto(user) };
     }
 
@@ -89,6 +97,8 @@ class AuthService {
 
         const stored = await tokenService.consumeRefreshToken(refreshToken);
         if (!stored) {
+            // A valid but already used refresh token means it was probably stolen: close all sessions of the user.
+            logger.warn({ userId: payload.sub }, "refresh token reuse detected, all sessions revoked");
             await tokenService.revokeAllForUser(payload.sub);
             throw createHttpError.Unauthorized();
         }
@@ -110,12 +120,15 @@ class AuthService {
         await otpService.verify(user._id, EMAIL_VERIFICATION, otp);
         await UserModel.updateOne({ _id: user._id }, { is_verified: true });
         user.is_verified = true;
+        logger.info({ userId: user.id }, "email verified");
 
-        // try {
-        //     await calendarsService.claimPendingInvites(user);
-        // } catch (err) {
-        //     logger.error({ err, userId: user.id }, "failed to claim pending calendar invites");
-        // }
+        // Invitations to calendars sent to this address before registration are accepted only now,
+        // when the owner of the address has proven it.
+        try {
+            await calendarsService.claimPendingInvites(user);
+        } catch (err) {
+            logger.error({ err, userId: user.id }, "failed to claim pending calendar invites");
+        }
 
         return toUserDto(user);
     }
@@ -140,6 +153,7 @@ class AuthService {
             { password_hash: await bcrypt.hash(password, BCRYPT_ROUNDS) },
         );
         await tokenService.revokeAllForUser(user._id);
+        logger.info({ userId: user.id }, "password reset, all sessions revoked");
     }
 
     async #sendOtp(user, purpose) {
@@ -155,4 +169,4 @@ class AuthService {
     }
 }
 
-module.exports = new AuthService();
+module.exports = new AuthService();

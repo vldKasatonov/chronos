@@ -52,4 +52,4 @@ router.post(
     controller.resetPassword
 );
 
-module.exports = router;
+module.exports = router;

@@ -1,5 +1,5 @@
 // Single output shape for stored events and for virtual holiday events.
-const toEventDto = (event, { color, isReadonly, myStatus = null }) => ({
+const toEventDto = (event, { color, isReadonly, myStatus = null, shareUrl = null }) => ({
     id: event._id ?? event.id,
     calendar_id: event.calendar_id,
     // creator_id is an object only when the creator was populated.
@@ -19,6 +19,9 @@ const toEventDto = (event, { color, isReadonly, myStatus = null }) => ({
     attendees: (event.attendees ?? []).map(({ email, status, user_id }) => ({ email, status, user_id: user_id ?? null })),
     my_status: myStatus,
     is_readonly: isReadonly,
+    // The link is visible only to the people who may manage the event.
+    is_shared: Boolean(event.share_token),
+    share_url: shareUrl,
     source: event.source ?? "user",
 });
 

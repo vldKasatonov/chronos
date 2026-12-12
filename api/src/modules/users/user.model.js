@@ -7,8 +7,11 @@ const UserSchema = new Schema({
     email: { type: String, required: true, unique: true, lowercase: true },
     password_hash: { type: String, required: true, select: false },
     is_verified: { type: Boolean, default: false },
+    // ISO 3166-1 alpha-2 country code, the source of the national holidays calendar.
     region: { type: String, required: true, default: "UA", uppercase: true, match: /^[A-Z]{2}$/ },
     is_holidays_hidden: { type: Boolean, default: false },
+    // Reminder emails can be turned off, push notifications are controlled by the browser subscription.
+    email_notifications: { type: Boolean, default: true },
 });
 
 module.exports = model('User', UserSchema);

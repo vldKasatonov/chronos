@@ -14,7 +14,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
 
 class HolidaysService {
-    #holidaysPromises = new Map();
+    #inFlight = new Map();
     #countries = { list: null, fetchedAt: 0 };
 
     /**
@@ -26,11 +26,11 @@ class HolidaysService {
         const key = `${code}:${year}`;
 
         // Parallel requests for the same country and year wait for one upstream call.
-        if (!this.#holidaysPromises.has(key)) {
-            const promise = this.#load(code, year).finally(() => this.#holidaysPromises.delete(key));
-            this.#holidaysPromises.set(key, promise);
+        if (!this.#inFlight.has(key)) {
+            const promise = this.#load(code, year).finally(() => this.#inFlight.delete(key));
+            this.#inFlight.set(key, promise);
         }
-        return this.#holidaysPromises.get(key);
+        return this.#inFlight.get(key);
     }
 
     /**
