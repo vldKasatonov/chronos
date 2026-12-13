@@ -1,7 +1,8 @@
 import http from './axiosInstance';
 import { clearSession, getStoredUser, getToken, saveSession, updateStoredUser } from './session';
 
-const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
+// The real API is the default; the local mock runs only with VITE_USE_MOCK=true.
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 const USERS_KEY = 'chronos_users';
 
 const delay = (ms = 350) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -73,6 +74,20 @@ const mockApi = {
         saveSession(token, publicUser);
         return { token, user: publicUser };
     },
+
+    async logout() {},
+
+    async verifyEmail() {
+        await delay();
+    },
+
+    async resendVerificationCode() {
+        await delay();
+    },
+
+    async updateProfile() {
+        await delay();
+    },
 };
 
 const realApi = {
@@ -90,7 +105,7 @@ const realApi = {
     },
 
     async login(credentials) {
-        const { data } = await http.post('/auth/login', {
+        const { data } = await http.post('/auth/sign-in', {
             identifier: credentials.identifier,
             password: credentials.password,
         });
@@ -100,6 +115,25 @@ const realApi = {
         saveSession(token, user);
         return { ...response, token, user };
     },
+
+    async logout() {
+        // Revokes the refresh token and clears its cookie on the server.
+        await http.post('/auth/sign-out');
+    },
+
+    async verifyEmail({ email, otp }) {
+        const { data } = await http.post('/auth/verify-email', { email, otp });
+        return data;
+    },
+
+    async resendVerificationCode(email) {
+        await http.post('/auth/resend-otp', { email });
+    },
+
+    async updateProfile(updates) {
+        const { data } = await http.patch('/users/me', updates);
+        return data;
+    },
 };
 
 const api = USE_MOCK ? mockApi : realApi;
@@ -108,8 +142,22 @@ export const register = (payload) => api.register(payload);
 export const login = (payload) => api.login(payload);
 
 export async function logout() {
-    clearSession();
+    try {
+        await api.logout();
+    } catch {
+        // The user is signed out locally even if the server can't be reached.
+    } finally {
+        clearSession();
+    }
 }
+
+export const verifyEmail = (payload) => api.verifyEmail(payload);
+export const resendVerificationCode = (email) => api.resendVerificationCode(email);
+
+// The API answers 403 with this message when the account exists but the email is not confirmed yet.
+export const isEmailNotVerifiedError = (error) =>
+    error?.response?.status === 403 &&
+    /not verified/i.test(error.response.data?.error ?? error.response.data?.message ?? '');
 
 export const isAuthenticated = () => Boolean(getToken());
 export const getCurrentUser = () => {
@@ -117,9 +165,10 @@ export const getCurrentUser = () => {
     return user ? normalizeUser(user) : null;
 };
 
-export const updateRegion = (region) => {
+export const updateRegion = async (region) => {
     const user = getCurrentUser();
     if (!user) return null;
+    await api.updateProfile({ region });
     const updated = updateStoredUser({ region });
     if (user.email) {
         localStorage.setItem(`chronos_region_${normalize(user.email)}`, region);

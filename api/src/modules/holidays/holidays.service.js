@@ -11,6 +11,11 @@ const HOLIDAYS_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const COUNTRIES_TTL_MS = 24 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+// Countries the service does not offer: they are left out of the list, refused on sign-up and profile update,
+// and get no holidays.
+const EXCLUDED_COUNTRIES = new Set(["RU", "BY"]);
+const isExcluded = (code) => EXCLUDED_COUNTRIES.has(String(code).toUpperCase());
+
 const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
 
 class HolidaysService {
@@ -23,6 +28,7 @@ class HolidaysService {
      */
     async getForYear(country, year) {
         const code = String(country).toUpperCase();
+        if (isExcluded(code)) return [];
         const key = `${code}:${year}`;
 
         // Parallel requests for the same country and year wait for one upstream call.
@@ -55,7 +61,9 @@ class HolidaysService {
         try {
             const data = await this.#request("/AvailableCountries");
             this.#countries = {
-                list: data.map(({ countryCode, name }) => ({ code: countryCode, name })),
+                list: data
+                    .filter(({ countryCode }) => !isExcluded(countryCode))
+                    .map(({ countryCode, name }) => ({ code: countryCode, name })),
                 fetchedAt: Date.now(),
             };
         } catch (err) {
@@ -69,6 +77,8 @@ class HolidaysService {
 
     // true / false, or null when it is impossible to know (external API is down): then the country is accepted.
     async isSupportedCountry(code) {
+        // Refused even when the external API is down.
+        if (isExcluded(code)) return false;
         try {
             const countries = await this.getCountries();
             return countries.some(country => country.code === String(code).toUpperCase());

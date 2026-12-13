@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { login } from '../api/auth';
+import { isEmailNotVerifiedError, login } from '../api/auth';
 import { normalizeApiError, notifyApiError } from '../api/errors';
 import AuthLayout from '../components/AuthLayout';
 import Input from '../components/Input';
@@ -35,6 +35,13 @@ export default function Login() {
             await login({ ...formData, identifier: formData.identifier.trim() });
             navigate(destination, { replace: true });
         } catch (error) {
+            if (isEmailNotVerifiedError(error)) {
+                const identifier = formData.identifier.trim().toLowerCase();
+                navigate('/verify-email', {
+                    state: { email: identifier.includes('@') ? identifier : '' },
+                });
+                return;
+            }
             const normalized = normalizeApiError(error);
             notifyApiError(error);
             setErrors(normalized.fieldErrors);
@@ -53,6 +60,9 @@ export default function Login() {
             }
         >
             <form className="auth-form" onSubmit={handleSubmit} noValidate>
+                {location.state?.notice && (
+                    <p className="auth-notice" role="status">{location.state.notice}</p>
+                )}
                 <Input
                     label="Login or Email:"
                     name="identifier"

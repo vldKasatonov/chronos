@@ -13,6 +13,17 @@ export function validateLogin(formData) {
     return errors;
 }
 
+export function validateVerification(formData) {
+    const errors = {};
+    if (!EMAIL_REGEX.test(formData.email.trim())) {
+        errors.email = 'Enter a valid email address.';
+    }
+    if (!/^\d{6}$/.test(formData.otp.trim())) {
+        errors.otp = 'Enter the 6-digit code from the email.';
+    }
+    return errors;
+}
+
 export function validateRegistration(formData) {
     const errors = {};
     if (!NAME_REGEX.test(formData.firstName.trim())) {

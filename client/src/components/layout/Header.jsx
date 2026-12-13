@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.js';
 import { updateRegion } from '../../api/auth';
 import { getUnreadNotificationCount } from '../../api/calendar';
+import useRegionOptions from '../../hooks/useRegionOptions';
 import ViewSelect from './ViewSelect';
 import './Header.css';
 
@@ -20,16 +21,6 @@ function Chevron({ direction }) {
         </svg>
     );
 }
-
-const REGIONS = [
-    { value: 'UA', label: 'Ukraine' },
-    { value: 'US', label: 'United States' },
-    { value: 'GB', label: 'United Kingdom' },
-    { value: 'CA', label: 'Canada' },
-    { value: 'PL', label: 'Poland' },
-    { value: 'DE', label: 'Germany' },
-    { value: 'FR', label: 'France' },
-];
 
 const searchDateFormatter = new Intl.DateTimeFormat(undefined, {
     month: 'short',
@@ -63,6 +54,8 @@ export default function Header({
     const [profileMenuOpen, setProfileMenuOpen] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
     const [loggingOut, setLoggingOut] = useState(false);
+    const [savingRegion, setSavingRegion] = useState(false);
+    const regionOptions = useRegionOptions(user?.region ?? 'UA');
     const profileRef = useRef(null);
     const searchInputRef = useRef(null);
     const [unreadNotifications, setUnreadNotifications] = useState(getUnreadNotificationCount);
@@ -95,6 +88,18 @@ export default function Header({
             window.removeEventListener('storage', syncNotifications);
         };
     }, []);
+
+    const handleRegionChange = async (region) => {
+        setSavingRegion(true);
+        try {
+            await updateRegion(region);
+            setProfileMenuOpen(false);
+        } catch {
+            // The request error is already shown as a toast; the old region stays selected.
+        } finally {
+            setSavingRegion(false);
+        }
+    };
 
     const handleLogout = async () => {
         setLoggingOut(true);
@@ -260,12 +265,9 @@ export default function Header({
                     <div className="header-profile-menu">
                         <label className="header-region-setting">
                             <span>National holiday region</span>
-                            <select value={user?.region ?? 'UA'}
-                                onChange={(event) => {
-                                    updateRegion(event.target.value);
-                                    setProfileMenuOpen(false);
-                                }}>
-                                {REGIONS.map((region) => (
+                            <select value={user?.region ?? 'UA'} disabled={savingRegion}
+                                onChange={(event) => handleRegionChange(event.target.value)}>
+                                {regionOptions.map((region) => (
                                     <option key={region.value} value={region.value}>{region.label}</option>
                                 ))}
                             </select>
