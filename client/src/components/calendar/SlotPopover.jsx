@@ -12,6 +12,7 @@ export default function SlotPopover({ date, start = '', calendars, position, onS
     const [category, setCategory] = useState('meeting');
     const [title, setTitle] = useState('');
     const [error, setError] = useState('');
+    const [saving, setSaving] = useState(false);
 
     useEffect(() => {
         nameRef.current?.focus();
@@ -22,8 +23,9 @@ export default function SlotPopover({ date, start = '', calendars, position, onS
         return () => window.removeEventListener('keydown', handleKey);
     }, []);
 
-    const submit = (event) => {
+    const submit = async (event) => {
         event.preventDefault();
+        if (saving) return;
         if (!title.trim()) {
             setError('Enter a name');
             return;
@@ -37,18 +39,25 @@ export default function SlotPopover({ date, start = '', calendars, position, onS
         const end = start
             ? `${String((Number(start.split(':')[0]) + 1) % 24).padStart(2, '0')}:${start.split(':')[1]}`
             : '';
-        onSave({
-            title: title.trim(),
-            category,
-            date,
-            endDate: date,
-            start: category === 'meeting' ? start : '',
-            end: category === 'meeting' ? end : '',
-            reminderTime: category === 'reminder' ? start : '',
-            dueDate: category === 'task' ? date : '',
-            calendarId: calendar.id,
-            color: calendar.color ?? '',
-        });
+        setSaving(true);
+        try {
+            await onSave({
+                title: title.trim(),
+                category,
+                date,
+                endDate: date,
+                start: category === 'meeting' ? start : '',
+                end: category === 'meeting' ? end : '',
+                reminderTime: category === 'reminder' ? (start || '09:00') : '',
+                reminderText: category === 'reminder' ? title.trim() : '',
+                dueDate: category === 'task' ? date : '',
+                calendarId: calendar.id,
+                color: '',
+            });
+        } catch {
+            // The request error is shown as a toast.
+            setSaving(false);
+        }
     };
 
     const width = 330;
@@ -84,7 +93,9 @@ export default function SlotPopover({ date, start = '', calendars, position, onS
                 {error && <small className="slot-popover-error">{error}</small>}
                 <div className="slot-popover-actions">
                     <button type="button" onClick={onClose}>Cancel</button>
-                    <button type="submit" className="slot-popover-save">Create</button>
+                    <button type="submit" className="slot-popover-save" disabled={saving}>
+                        {saving ? 'Saving...' : 'Create'}
+                    </button>
                 </div>
             </form>
         </div>,

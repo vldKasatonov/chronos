@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AppLayout from '../components/layout/AppLayout';
 import WeekView from '../components/calendar/WeekView';
@@ -10,13 +10,7 @@ import SlotPopover from '../components/calendar/SlotPopover';
 import CalendarModal from '../components/layout/CalendarModal';
 import { getCurrentUser } from '../api/auth';
 import { useAuth } from '../context/AuthContext.js';
-import {
-    deleteEvent,
-    getCategoryVisibility,
-    getEvents,
-    saveEvent,
-    setCategoryVisible,
-} from '../api/calendar';
+import { getCategoryVisibility, setCategoryVisible } from '../api/calendar';
 import {
     applyParticipantChanges,
     createCalendar,
@@ -24,27 +18,38 @@ import {
     fetchCalendar,
     fetchCalendars,
     getCalendarParticipants,
-    getMainCalendar,
     leaveCalendar as leaveCalendarRequest,
     planParticipantChanges,
-    resolveCalendarId,
     setCalendarVisibility,
     updateCalendar,
 } from '../api/calendars';
+import {
+    createEvent,
+    deleteEvent,
+    fetchEvent,
+    fetchVisibleEvents,
+    searchEvents,
+    setEventColor,
+    setTaskCompleted,
+    updateEvent,
+} from '../api/events';
+import { colorNameToHex } from '../api/mappers';
 import { formatPeriodTitle, getVisibleRange, shiftDate, toKey } from '../utils/date';
-import { filterVisibleEvents, searchEvents } from '../utils/eventFilters';
-import { fetchVisibleEvents } from '../api/events';
+import { filterVisibleEvents } from '../utils/eventFilters';
 import { EVENT_CATEGORY_OPTIONS } from '../data/eventCategories';
 import './Calendar.css';
 
 const SEARCH_PAGE_SIZE = 5;
 const SYNC_INTERVAL_MS = 5000;
 
-// Events are still stored locally (until they move to the API): old ones may point to "main".
-const withCalendarIds = (events, calendars) => events.map((event) => {
-    const calendarId = resolveCalendarId(event.calendarId, calendars);
-    return calendarId === event.calendarId ? event : { ...event, calendarId };
+// A PATCH response has no author: keep the one that was loaded with the event.
+const mergeSaved = (previous, saved) => ({
+    ...saved,
+    owner: saved.owner ?? previous?.owner ?? null,
+    ownerName: saved.ownerName ?? previous?.ownerName ?? null,
 });
+
+const isNotFound = (error) => error?.response?.status === 404 || error?.response?.status === 403;
 
 export default function Calendar() {
     const { user: authUser } = useAuth();
@@ -72,14 +77,26 @@ export default function Calendar() {
     const [previewEvent, setPreviewEvent] = useState(null);
     const [slot, setSlot] = useState(null);
     const [syncNotice, setSyncNotice] = useState('');
+    const [searchMatches, setSearchMatches] = useState([]);
+    const [searchRequestLoading, setSearchRequestLoading] = useState(false);
+    const eventsRequestRef = useRef(0);
+    const previewEventRef = useRef(null);
+    const mountedRef = useRef(true);
     const currentUser = getCurrentUser();
 
+    useEffect(() => {
+        previewEventRef.current = previewEvent;
+    }, [previewEvent]);
+
+    // The server marks events the user can't change as read-only; the role check covers the editor rule in the UI.
     const canManageEvent = (event) => {
         if (!event || event.readonly || event.calendarId === 'holidays') return false;
-        const calendar = calendars.find((item) => item.id === resolveCalendarId(event.calendarId, calendars));
+        const calendar = calendars.find((item) => item.id === event.calendarId);
         const role = calendar?.role;
         return role === 'owner' || (role === 'editor' && event.owner === currentUser?.id);
     };
+
+    const withAccess = (event) => ({ ...event, readonly: event.readonly || !canManageEvent(event) });
 
     const loadCalendars = async ({ silent = false } = {}) => {
         if (!silent) setCalendarsError('');
@@ -96,26 +113,33 @@ export default function Calendar() {
         }
     };
 
-    const loadEvents = async () => {
-        setLoadingEvents(true);
-        setEventsError('');
+    // Only the latest request may update the list: switching weeks quickly must not show an older answer.
+    const loadEvents = async ({ silent = false } = {}) => {
+        const requestId = ++eventsRequestRef.current;
+        if (!silent) {
+            setLoadingEvents(true);
+            setEventsError('');
+        }
         const range = getVisibleRange(view, date);
         const activeCalendarIds = calendars
             .filter((calendar) => calendar.checked !== false)
             .map((calendar) => calendar.id);
-        const mainCalendar = getMainCalendar(calendars);
-        if (mainCalendar && activeCalendarIds.includes(mainCalendar.id)) activeCalendarIds.push('main');
         try {
             const nextEvents = await fetchVisibleEvents({
                 from: range.from,
                 to: range.to,
                 calendarIds: activeCalendarIds,
+                silent,
             });
-            setEvents(withCalendarIds(nextEvents, calendars));
+            if (requestId !== eventsRequestRef.current) return null;
+            setEvents(nextEvents);
+            setEventsError('');
+            return nextEvents;
         } catch {
-            setEventsError('Events could not be loaded');
+            if (requestId === eventsRequestRef.current && !silent) setEventsError('Events could not be loaded');
+            return null;
         } finally {
-            setLoadingEvents(false);
+            if (requestId === eventsRequestRef.current) setLoadingEvents(false);
         }
     };
 
@@ -139,43 +163,50 @@ export default function Calendar() {
         loadEvents();
     }, [view, date, calendars.map((calendar) => `${calendar.id}:${calendar.checked}`).join('|')]);
 
-    // Picks up changes of other members: removed or unshared calendars disappear here too.
     useEffect(() => {
-        let active = true;
+        mountedRef.current = true;
+        return () => {
+            mountedRef.current = false;
+        };
+    }, []);
+
+    // Picks up changes of other members: removed calendars and events disappear here too.
+    // Every pass replaces the calendars and so restarts this effect: a pass in progress checks
+    // only that the page is still open, not that its own effect is current.
+    useEffect(() => {
         const sync = async () => {
+            const active = () => mountedRef.current;
+            if (document.visibilityState === 'hidden') return;
             const nextCalendars = await loadCalendars({ silent: true });
-            if (!active || !nextCalendars) return;
+            if (!active() || !nextCalendars) return;
             const nextIds = new Set(nextCalendars.map((calendar) => calendar.id));
             const removedCalendar = calendars.find((calendar) => !calendar.fixed && !nextIds.has(calendar.id));
             if (removedCalendar) setSyncNotice(`The calendar "${removedCalendar.name}" is no longer available`);
 
-            const localEvents = withCalendarIds(getEvents(), nextCalendars);
-            setEvents((current) => current.filter((event) => !event.calendarId || nextIds.has(event.calendarId)));
-            setPreviewEvent((current) => {
-                if (!current) return null;
-                const stillExists = localEvents.some((event) => event.id === current.id) &&
-                    nextIds.has(resolveCalendarId(current.calendarId, nextCalendars));
-                if (!stillExists) {
+            const nextEvents = await loadEvents({ silent: true });
+            const opened = previewEventRef.current;
+            if (!active() || !nextEvents || !opened || opened.calendarId === 'holidays') return;
+            if (nextEvents.some((event) => event.id === opened.id)) return;
+            // The opened event may be outside the loaded days (a search result): ask for it directly.
+            try {
+                await fetchEvent(opened.id, { silent: true });
+            } catch (error) {
+                if (active() && isNotFound(error) && previewEventRef.current?.id === opened.id) {
+                    setPreviewEvent(null);
                     setSyncNotice('This event was removed');
-                    return null;
                 }
-                return current;
-            });
+            }
         };
         const interval = window.setInterval(sync, SYNC_INTERVAL_MS);
         const handleVisibility = () => {
             if (document.visibilityState === 'visible') sync();
         };
-        const handleStorage = () => sync();
         document.addEventListener('visibilitychange', handleVisibility);
-        window.addEventListener('storage', handleStorage);
         return () => {
-            active = false;
             window.clearInterval(interval);
             document.removeEventListener('visibilitychange', handleVisibility);
-            window.removeEventListener('storage', handleStorage);
         };
-    }, [calendars]);
+    }, [calendars, view, date]);
 
     useEffect(() => {
         const handleShortcut = (event) => {
@@ -203,22 +234,13 @@ export default function Calendar() {
         .filter(({ value }) => categoryVisibility[value] !== false)
         .map(({ value }) => value)
         .join('|');
+    const knownCalendarIds = new Set(calendars.map((calendar) => calendar.id));
     const visibleEvents = filterVisibleEvents(events, {
         calendarIds: activeCalendarIds,
+        knownCalendarIds,
         categoryVisibility,
     });
-    const searchLoading = Boolean(search.trim()) && search.trim() !== debouncedSearch;
-    const searchMatches = debouncedSearch && !searchLoading
-        ? searchEvents(withCalendarIds(getEvents(), calendars), debouncedSearch, {
-            calendarIds: new Set(activeCalendarKey ? activeCalendarKey.split('|') : []),
-            categoryVisibility: Object.fromEntries(
-                EVENT_CATEGORY_OPTIONS.map(({ value }) => [
-                    value,
-                    activeCategoryKey.split('|').includes(value),
-                ])
-            ),
-        })
-        : [];
+    const searchLoading = Boolean(search.trim()) && (search.trim() !== debouncedSearch || searchRequestLoading);
     const searchPageCount = Math.max(1, Math.ceil(searchMatches.length / SEARCH_PAGE_SIZE));
     const currentSearchPage = Math.min(searchPage, searchPageCount);
     const searchResults = searchMatches.slice(
@@ -228,28 +250,59 @@ export default function Calendar() {
     const hasVisibleCategory = activeCategoryKey.length > 0;
     const busy = loadingEvents || calendarsLoading;
 
+    // Search runs on the server among the checked calendars and categories.
+    useEffect(() => {
+        if (!debouncedSearch || !activeCalendarKey || !activeCategoryKey) {
+            setSearchMatches([]);
+            setSearchRequestLoading(false);
+            return undefined;
+        }
+        let active = true;
+        setSearchRequestLoading(true);
+        searchEvents(debouncedSearch, {
+            calendarIds: activeCalendarKey.split('|'),
+            categories: activeCategoryKey.split('|'),
+        })
+            .then((items) => {
+                if (active) setSearchMatches(items);
+            })
+            .catch(() => {
+                if (active) setSearchMatches([]);
+            })
+            .finally(() => {
+                if (active) setSearchRequestLoading(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, [debouncedSearch, activeCalendarKey, activeCategoryKey]);
+
     const handleSelectDate = (nextDate, nextView) => {
         setDate(nextDate);
         setView(nextView);
     };
 
-    const saveEventModal = (event) => {
-        if (event.id && !canManageEvent(event)) return;
-        const saved = saveEvent(event);
-        setEvents((current) => event.id
-            ? current.map((item) => item.id === event.id ? saved : item)
-            : [...current, saved]);
+    // Request errors are shown as toasts; a failed save throws so the form stays open.
+    const saveEventModal = async (values) => {
+        const original = eventModal?.event ?? null;
+        if (original && !canManageEvent(original)) return;
+        if (original) await updateEvent(original, values);
+        else await createEvent(values);
         setEventModal(null);
-        loadEvents();
+        await loadEvents({ silent: true });
     };
 
-    const removeEvent = (event) => {
+    const removeEvent = async (event) => {
         if (!canManageEvent(event)) return;
-        deleteEvent(event.id);
+        try {
+            await deleteEvent(event.id);
+        } catch {
+            return;
+        }
         setEvents((current) => current.filter((item) => item.id !== event.id));
         setEventModal(null);
         setPreviewEvent(null);
-        loadEvents();
+        loadEvents({ silent: true });
     };
 
     // Throws when the calendar itself can't be saved, so the form stays open.
@@ -297,7 +350,7 @@ export default function Calendar() {
 
     const openSearchResult = (event) => {
         setDate(new Date(`${event.date}T00:00:00`));
-        setPreviewEvent(event);
+        setPreviewEvent(withAccess(event));
         setSearch('');
         setSearchPage(1);
     };
@@ -346,26 +399,31 @@ export default function Calendar() {
         });
     };
 
-    const saveSlotEvent = (values) => {
-        const saved = saveEvent(values);
-        setEvents((current) => [...current, saved]);
+    const saveSlotEvent = async (values) => {
+        await createEvent(values);
         setSlot(null);
-        loadEvents();
+        await loadEvents({ silent: true });
     };
 
-    const quickChangeEventColor = (color) => {
-        if (!previewEvent) return;
-        const updated = saveEvent({ ...previewEvent, color });
-        setEvents((current) => current.map((event) => event.id === updated.id ? updated : event));
-        setPreviewEvent(updated);
-        loadEvents();
+    // Applies a change of the opened event and puts the server's answer in the view.
+    const changePreviewEvent = async (request) => {
+        const opened = previewEvent;
+        if (!opened || opened.readonly) return;
+        try {
+            const saved = mergeSaved(opened, await request(opened));
+            setEvents((current) => current.map((event) => event.id === saved.id ? saved : event));
+            setPreviewEvent(withAccess(saved));
+        } catch {
+            // The request error is shown as a toast.
+        }
     };
+
+    const quickChangeEventColor = (color) =>
+        changePreviewEvent((event) => setEventColor(event.id, colorNameToHex(color)));
 
     const changeTaskCompletion = (completed) => {
-        if (!previewEvent || previewEvent.category !== 'task' || previewEvent.readonly) return;
-        const updated = saveEvent({ ...previewEvent, completed });
-        setEvents((current) => current.map((event) => event.id === updated.id ? updated : event));
-        setPreviewEvent(updated);
+        if (previewEvent?.category !== 'task') return;
+        changePreviewEvent((event) => setTaskCompleted(event.id, completed));
     };
 
     const headerProps = {
@@ -418,7 +476,7 @@ export default function Calendar() {
             {eventsError && (
                 <div className="calendar-load-error" role="alert">
                     <span>{eventsError}</span>
-                    <button type="button" onClick={loadEvents}>Try again</button>
+                    <button type="button" onClick={() => loadEvents()}>Try again</button>
                 </div>
             )}
             {syncNotice && (
@@ -466,18 +524,14 @@ export default function Calendar() {
                 {!busy && view === 'week' && (
                     <WeekView date={date} events={visibleEvents}
                         onSelectDate={(selectedDate, position) => openSlot(selectedDate, position)}
-                        onEditEvent={(event) => setPreviewEvent({
-                            ...event,
-                            readonly: event.readonly || !canManageEvent(event),
-                        })} />
+                        onEditEvent={(event) => setPreviewEvent(withAccess(event))} />
+
                 )}
                 {!busy && view === 'month' && (
                     <MonthView date={date} events={visibleEvents}
                         onSelectDate={(selectedDate, position) => openSlot(selectedDate, position)}
-                        onEditEvent={(event) => setPreviewEvent({
-                            ...event,
-                            readonly: event.readonly || !canManageEvent(event),
-                        })} />
+                        onEditEvent={(event) => setPreviewEvent(withAccess(event))} />
+
                 )}
                 {!busy && view === 'year' && (
                     <YearView date={date} events={visibleEvents} onSelectDate={handleSelectDate} />
@@ -502,10 +556,7 @@ export default function Calendar() {
                         setPreviewEvent(null);
                         setEventModal({ date: event.date, event });
                     }}
-                    onDelete={(event) => {
-                        removeEvent(event);
-                        setPreviewEvent(null);
-                    }}
+                    onDelete={removeEvent}
                     onColorChange={quickChangeEventColor}
                     onToggleCompleted={changeTaskCompletion}
                     onClose={() => setPreviewEvent(null)}

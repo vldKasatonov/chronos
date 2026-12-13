@@ -2,8 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { EVENT_COLORS } from '../../data/sampleEvents';
 import EventCategoryIcon from './EventCategoryIcon';
-import { getEventInvitations } from '../../api/calendar';
+import { getEventCategory } from '../../data/eventCategories';
 import './EventPreview.css';
+
+const CATEGORY_NAMES = { meeting: 'Meeting', reminder: 'Reminder', task: 'Task' };
+const STATUS_NAMES = { accepted: 'accepted', declined: 'declined', pending: 'pending' };
 
 const dateFormatter = new Intl.DateTimeFormat('en-US', { dateStyle: 'full' });
 
@@ -24,8 +27,11 @@ export default function EventPreview({
     }, [onClose]);
     const [confirmDelete, setConfirmDelete] = useState(false);
     const calendar = calendars.find((item) => item.id === event.calendarId);
+    // An event the user is invited to belongs to someone else's calendar.
+    const calendarName = calendar?.name ?? (event.myStatus ? 'Invitation' : 'Calendar');
     const colors = EVENT_COLORS[event.color] ?? EVENT_COLORS.blue;
-    const invitations = getEventInvitations(event.id);
+    const attendees = event.attendees ?? [];
+    const category = getEventCategory(event);
 
     useEffect(() => {
         closeRef.current?.focus();
@@ -48,7 +54,7 @@ export default function EventPreview({
                 <header className="event-preview-header">
                     <div>
                         <span className="event-preview-category-icon" style={{ color: colors.bg }}>
-                            <EventCategoryIcon category={event.category ?? 'meeting'} completed={event.completed} />
+                            <EventCategoryIcon category={category} completed={event.completed} />
                         </span>
                         <h2 id="event-preview-title">{event.title}</h2>
                     </div>
@@ -65,31 +71,28 @@ export default function EventPreview({
                     {event.start && <div><dt>Time</dt><dd>{event.start}–{event.end}</dd></div>}
                     {event.reminderTime && <div><dt>Reminder</dt><dd>{event.reminderTime}</dd></div>}
                     {event.dueDate && <div><dt>Due date</dt><dd>{event.dueDate}</dd></div>}
-                    <div><dt>Calendar</dt><dd>{calendar?.name ?? 'Main'}</dd></div>
-                    <div><dt>Category</dt><dd>{event.category ?? 'meeting'}</dd></div>
+                    <div><dt>Calendar</dt><dd>{calendarName}</dd></div>
+                    <div><dt>Category</dt><dd>{CATEGORY_NAMES[category] ?? category}</dd></div>
                     {event.location && <div><dt>Location</dt><dd>{event.location}</dd></div>}
                     {event.description && <div><dt>Description</dt><dd>{event.description}</dd></div>}
                     {event.reminderText && <div><dt>Reminder text</dt><dd>{event.reminderText}</dd></div>}
-                    {invitations.length > 0 && (
+                    {attendees.length > 0 && (
                         <div className="event-preview-participants">
                             <dt>Participants</dt>
                             <dd>
-                                {invitations.map((invitation) => (
-                                    <span key={invitation.id}>
-                                        <span>{invitation.email}</span>
-                                        <span className={`event-preview-status is-${invitation.status}`}>
-                                            {invitation.status === 'accepted'
-                                                ? 'accepted'
-                                                : invitation.status === 'declined'
-                                                    ? 'declined'
-                                                    : 'pending'}
+                                {attendees.map((attendee) => {
+                                    const status = STATUS_NAMES[attendee.status] ?? 'pending';
+                                    return (
+                                        <span key={attendee.email}>
+                                            <span>{attendee.email}</span>
+                                            <span className={`event-preview-status is-${status}`}>{status}</span>
                                         </span>
-                                    </span>
-                                ))}
+                                    );
+                                })}
                             </dd>
                         </div>
                     )}
-                    {event.owner && <div><dt>Author</dt><dd>{event.owner}</dd></div>}
+                    {event.ownerName && <div><dt>Author</dt><dd>{event.ownerName}</dd></div>}
                 </dl>
 
                 {event.category === 'task' && !event.readonly && (

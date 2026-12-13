@@ -1,43 +1,50 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import EventForm from '../components/calendar/EventForm';
-import { getEvents, saveEvent } from '../api/calendar';
-import { fetchCalendars, resolveCalendarId } from '../api/calendars';
+import { fetchCalendars } from '../api/calendars';
+import { createEvent, fetchEvent, updateEvent } from '../api/events';
+import { toLocalDateKey } from '../api/mappers';
 import './EventEditor.css';
 
 export default function EventEditor() {
     const navigate = useNavigate();
     const { id } = useParams();
     const [searchParams] = useSearchParams();
-    const [calendars, setCalendars] = useState(null);
+    // null while loading; the event stays null for a new one.
+    const [data, setData] = useState(null);
     const [loadError, setLoadError] = useState('');
     const [attempt, setAttempt] = useState(0);
-    const date = searchParams.get('date') ?? new Date().toISOString().slice(0, 10);
+    const date = searchParams.get('date') ?? toLocalDateKey(new Date());
     const view = searchParams.get('view') ?? 'week';
     const start = searchParams.get('start') ?? '';
 
     useEffect(() => {
         let active = true;
-        fetchCalendars()
-            .then((items) => {
-                if (active) setCalendars(items);
+        Promise.all([fetchCalendars(), id ? fetchEvent(id) : null])
+            .then(([calendars, event]) => {
+                if (!active) return;
+                if (event?.readonly) setLoadError('You cannot edit this event');
+                else setData({ calendars, event });
             })
-            .catch(() => {
-                if (active) setLoadError('Calendars could not be loaded');
+            .catch((error) => {
+                if (!active) return;
+                const status = error?.response?.status;
+                setLoadError(status === 404 || status === 403
+                    ? 'This event was not found'
+                    : `${id ? 'The event' : 'Calendars'} could not be loaded`);
             });
         return () => {
             active = false;
         };
-    }, [attempt]);
+    }, [id, attempt]);
 
-    const event = useMemo(() => {
-        if (!id || !calendars) return null;
-        const found = getEvents().find((item) => String(item.id) === id);
-        return found ? { ...found, calendarId: resolveCalendarId(found.calendarId, calendars) } : null;
-    }, [id, calendars]);
+    const calendars = data?.calendars ?? null;
+    const event = data?.event ?? null;
 
-    const save = (values) => {
-        saveEvent({ ...event, ...values });
+    // A rejected promise keeps the form open: the request error is shown as a toast.
+    const save = async (values) => {
+        if (event) await updateEvent(event, values);
+        else await createEvent(values);
         navigate(`/?view=${view}`, { replace: true });
     };
 

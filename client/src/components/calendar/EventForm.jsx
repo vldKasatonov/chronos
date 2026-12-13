@@ -25,6 +25,7 @@ export default function EventForm({
     );
     const [form, setForm] = useState(() => createInitialEventForm(event, defaults, calendars));
     const [errors, setErrors] = useState({});
+    const [saving, setSaving] = useState(false);
 
     useEffect(() => {
         titleRef.current?.focus();
@@ -70,16 +71,23 @@ export default function EventForm({
         return Object.keys(nextErrors).length === 0;
     };
 
-    const submit = (submitEvent) => {
+    // A rejected onSubmit (request error, shown as a toast) leaves the form open for another try.
+    const submit = async (submitEvent) => {
         submitEvent.preventDefault();
-        if (!validate()) return;
-        onSubmit({
-            ...event,
-            ...form,
-            title: form.title.trim(),
-            description: form.description.trim(),
-            color: form.color || selectedCalendar?.color || 'blue',
-        });
+        if (saving || !validate()) return;
+        setSaving(true);
+        try {
+            await onSubmit({
+                ...event,
+                ...form,
+                title: form.title.trim(),
+                description: form.description.trim(),
+                // Empty means "use the calendar color", which follows later changes of the calendar.
+                color: form.color,
+            });
+        } catch {
+            setSaving(false);
+        }
     };
 
     return (
@@ -253,7 +261,9 @@ export default function EventForm({
                 )}
                 <div className="event-form-primary-actions">
                     {onCancel && <button type="button" className="event-form-cancel" onClick={onCancel}>Cancel</button>}
-                    <button type="submit" className="event-form-submit">{submitLabel ?? 'Save'}</button>
+                    <button type="submit" className="event-form-submit" disabled={saving}>
+                        {saving ? 'Saving...' : submitLabel ?? 'Save'}
+                    </button>
                 </div>
             </footer>
         </form>
