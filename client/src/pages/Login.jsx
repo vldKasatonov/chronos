@@ -13,7 +13,9 @@ export default function Login() {
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
     const location = useLocation();
-    const destination = location.state?.from?.pathname ?? '/';
+    // Keeps the query too: a link from an email (/calendar?event=<id>) opens that event after sign-in.
+    const from = location.state?.from;
+    const destination = from?.pathname ? `${from.pathname}${from.search ?? ''}` : '/';
 
     const handleChange = (e) => {
         const { name, value } = e.target;

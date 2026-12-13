@@ -17,8 +17,18 @@ export default function EventPreview({
     onDelete,
     onColorChange,
     onToggleCompleted,
+    onRespond,
     onClose,
 }) {
+    const [answering, setAnswering] = useState(false);
+    const respond = async (status) => {
+        setAnswering(true);
+        try {
+            await onRespond?.(status);
+        } finally {
+            setAnswering(false);
+        }
+    };
     const closeRef = useRef(null);
     const onCloseRef = useRef(onClose);
 
@@ -94,6 +104,25 @@ export default function EventPreview({
                     )}
                     {event.ownerName && <div><dt>Author</dt><dd>{event.ownerName}</dd></div>}
                 </dl>
+
+                {event.myStatus && onRespond && (
+                    <div className="event-preview-rsvp" role="group" aria-label="Your answer">
+                        <span>
+                            {event.myStatus === 'pending' ? 'Will you attend?' : `You ${event.myStatus} this invitation`}
+                        </span>
+                        {event.myStatus !== 'declined' && (
+                            <button type="button" disabled={answering} onClick={() => respond('declined')}>
+                                Decline
+                            </button>
+                        )}
+                        {event.myStatus !== 'accepted' && (
+                            <button type="button" className="is-primary" disabled={answering}
+                                onClick={() => respond('accepted')}>
+                                Accept
+                            </button>
+                        )}
+                    </div>
+                )}
 
                 {event.category === 'task' && !event.readonly && (
                     <label className="event-preview-completion">

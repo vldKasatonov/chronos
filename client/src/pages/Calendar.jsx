@@ -33,6 +33,7 @@ import {
     setTaskCompleted,
     updateEvent,
 } from '../api/events';
+import { respondToInvitation } from '../api/invitations';
 import { colorNameToHex } from '../api/mappers';
 import { formatPeriodTitle, getVisibleRange, shiftDate, toKey } from '../utils/date';
 import { filterVisibleEvents } from '../utils/eventFilters';
@@ -162,6 +163,30 @@ export default function Calendar() {
     useEffect(() => {
         loadEvents();
     }, [view, date, calendars.map((calendar) => `${calendar.id}:${calendar.checked}`).join('|')]);
+
+    // Links from emails and the notifications page: /?event=<id> opens that event.
+    useEffect(() => {
+        if (calendarsLoading) return undefined;
+        const params = new URLSearchParams(window.location.search);
+        const linkedId = params.get('event');
+        if (!linkedId) return undefined;
+        params.delete('event');
+        window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
+
+        let active = true;
+        fetchEvent(linkedId, { silent: true })
+            .then((event) => {
+                if (!active) return;
+                setDate(new Date(`${event.date}T00:00:00`));
+                setPreviewEvent(withAccess(event));
+            })
+            .catch(() => {
+                if (active) setSyncNotice('This event is not available');
+            });
+        return () => {
+            active = false;
+        };
+    }, [calendarsLoading]);
 
     useEffect(() => {
         mountedRef.current = true;
@@ -418,6 +443,21 @@ export default function Calendar() {
         }
     };
 
+    // Answer to an invitation: a declined event leaves the calendar (the API stops returning it).
+    const respondToPreviewInvitation = async (status) => {
+        const opened = previewEvent;
+        if (!opened?.myStatus) return;
+        try {
+            const saved = await respondToInvitation(opened.id, status);
+            setPreviewEvent((current) => current?.id === opened.id
+                ? { ...current, myStatus: saved.myStatus ?? status }
+                : current);
+            await loadEvents({ silent: true });
+        } catch {
+            // The request error is shown as a toast.
+        }
+    };
+
     const quickChangeEventColor = (color) =>
         changePreviewEvent((event) => setEventColor(event.id, colorNameToHex(color)));
 
@@ -559,6 +599,7 @@ export default function Calendar() {
                     onDelete={removeEvent}
                     onColorChange={quickChangeEventColor}
                     onToggleCompleted={changeTaskCompletion}
+                    onRespond={respondToPreviewInvitation}
                     onClose={() => setPreviewEvent(null)}
                 />
             )}

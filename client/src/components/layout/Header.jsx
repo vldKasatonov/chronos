@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.js';
 import { updateRegion } from '../../api/auth';
-import { getUnreadNotificationCount } from '../../api/calendar';
 import { resolveCalendarId } from '../../api/calendars';
 import useRegionOptions from '../../hooks/useRegionOptions';
+import usePendingInvitationCount from '../../hooks/usePendingInvitationCount';
 import ViewSelect from './ViewSelect';
 import './Header.css';
 
@@ -59,7 +59,7 @@ export default function Header({
     const regionOptions = useRegionOptions(user?.region ?? 'UA');
     const profileRef = useRef(null);
     const searchInputRef = useRef(null);
-    const [unreadNotifications, setUnreadNotifications] = useState(getUnreadNotificationCount);
+    const unreadNotifications = usePendingInvitationCount();
     const name = user?.fullName || 'Your Name';
     const login = user?.login || 'username';
     const initial = name.trim().charAt(0).toUpperCase();
@@ -79,16 +79,6 @@ export default function Header({
             window.removeEventListener('keydown', handleKeyDown);
         };
     }, [profileMenuOpen]);
-
-    useEffect(() => {
-        const syncNotifications = () => setUnreadNotifications(getUnreadNotificationCount());
-        const interval = window.setInterval(syncNotifications, 3000);
-        window.addEventListener('storage', syncNotifications);
-        return () => {
-            window.clearInterval(interval);
-            window.removeEventListener('storage', syncNotifications);
-        };
-    }, []);
 
     const handleRegionChange = async (region) => {
         setSavingRegion(true);
@@ -234,7 +224,7 @@ export default function Header({
                 type="button"
                 className="header-notifications-button"
                 onClick={() => navigate('/notifications')}
-                aria-label={`Notifications${unreadNotifications ? `, ${unreadNotifications} unread` : ''}`}
+                aria-label={`Notifications${unreadNotifications ? `, ${unreadNotifications} pending` : ''}`}
                 title="Notifications"
             >
                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
