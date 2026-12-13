@@ -4,6 +4,7 @@ import EventForm from '../components/calendar/EventForm';
 import { fetchCalendars } from '../api/calendars';
 import { createEvent, fetchEvent, updateEvent } from '../api/events';
 import { toLocalDateKey } from '../api/mappers';
+import { useToday } from '../hooks/useToday';
 import './EventEditor.css';
 
 export default function EventEditor() {
@@ -14,7 +15,8 @@ export default function EventEditor() {
     const [data, setData] = useState(null);
     const [loadError, setLoadError] = useState('');
     const [attempt, setAttempt] = useState(0);
-    const date = searchParams.get('date') ?? toLocalDateKey(new Date());
+    const today = useToday();
+    const date = searchParams.get('date') ?? toLocalDateKey(today);
     const view = searchParams.get('view') ?? 'week';
     const start = searchParams.get('start') ?? '';
 

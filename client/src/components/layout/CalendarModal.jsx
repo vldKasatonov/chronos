@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { EVENT_COLORS } from '../../utils/eventColors';
 import { getCalendarParticipants } from '../../api/calendars';
 import { getCurrentUser } from '../../api/auth';
+import { getFieldErrors } from '../../api/errors';
+import { FIELD_LIMITS } from '../../utils/fieldLimits';
 import './CalendarModal.css';
 
 export default function CalendarModal({ calendar = null, onSave, onClose }) {
@@ -14,6 +16,7 @@ export default function CalendarModal({ calendar = null, onSave, onClose }) {
     const [coauthorRole, setCoauthorRole] = useState('viewer');
     const [coauthorError, setCoauthorError] = useState('');
     const [saving, setSaving] = useState(false);
+    const [errors, setErrors] = useState({});
     const inputRef = useRef(null);
     const submittingRef = useRef(false);
     const onCloseRef = useRef(onClose);
@@ -33,7 +36,12 @@ export default function CalendarModal({ calendar = null, onSave, onClose }) {
 
     const submit = async (event) => {
         event.preventDefault();
-        if (!name.trim() || submittingRef.current) return;
+        if (submittingRef.current) return;
+        if (!name.trim()) {
+            setErrors({ name: 'Enter a calendar name' });
+            inputRef.current?.focus();
+            return;
+        }
         submittingRef.current = true;
         setSaving(true);
         try {
@@ -43,8 +51,11 @@ export default function CalendarModal({ calendar = null, onSave, onClose }) {
                 color,
                 coauthors: coauthors.map(({ email, role }) => ({ email, role })),
             });
-        } catch {
-            // The request error is shown as a toast; the form stays open for another try.
+        } catch (error) {
+            // The request error is shown as a toast, validation errors also under their fields;
+            // the form stays open for another try.
+            const { name: nameError, description: descriptionError } = getFieldErrors(error);
+            setErrors({ name: nameError, description: descriptionError });
             submittingRef.current = false;
             setSaving(false);
         }
@@ -71,17 +82,28 @@ export default function CalendarModal({ calendar = null, onSave, onClose }) {
 
     return createPortal(
         <div className="calendar-modal-backdrop" onMouseDown={onClose}>
-            <form className="calendar-modal" onSubmit={submit} onMouseDown={(event) => event.stopPropagation()}>
+            <form className="calendar-modal" onSubmit={submit} noValidate onMouseDown={(event) => event.stopPropagation()}>
                 <h2>{calendar ? 'Edit calendar' : 'Create calendar'}</h2>
                 <label>
                     Name
-                    <input ref={inputRef} value={name} onChange={(event) => setName(event.target.value)}
-                        required placeholder="Calendar name" />
+                    <input ref={inputRef} value={name} maxLength={FIELD_LIMITS.calendarName}
+                        onChange={(event) => {
+                            setName(event.target.value);
+                            setErrors((current) => ({ ...current, name: undefined }));
+                        }}
+                        required aria-invalid={Boolean(errors.name)} placeholder="Calendar name" />
+                    {errors.name && <small className="calendar-modal-error">{errors.name}</small>}
                 </label>
                 <label>
                     Description
-                    <textarea value={description} onChange={(event) => setDescription(event.target.value)}
+                    <textarea value={description} maxLength={FIELD_LIMITS.calendarDescription}
+                        onChange={(event) => {
+                            setDescription(event.target.value);
+                            setErrors((current) => ({ ...current, description: undefined }));
+                        }}
+                        aria-invalid={Boolean(errors.description)}
                         placeholder="Optional calendar description" rows="3" />
+                    {errors.description && <small className="calendar-modal-error">{errors.description}</small>}
                 </label>
                 <fieldset className="calendar-modal-colors">
                     <legend>Event color</legend>

@@ -55,14 +55,17 @@ class AuthService {
             logger.error({ err, userId: user.id }, "failed to create main calendar");
         }
 
+        // The account is created even when the mail is down: the user asks for a new code later.
+        let verificationSent = true;
         try {
             await this.#sendOtp(user, EMAIL_VERIFICATION);
         } catch (err) {
+            verificationSent = false;
             logger.error({ err, userId: user.id }, "failed to send verification code");
         }
 
         logger.info({ userId: user.id, region }, "user signed up");
-        return toUserDto(user);
+        return { ...toUserDto(user), verification_sent: verificationSent };
     }
 
     async signIn({ identifier, password }) {

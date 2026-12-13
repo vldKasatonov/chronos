@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
+import { useToday } from '../../hooks/useToday';
 import { createPortal } from 'react-dom';
 import Button from '../Button';
 import EventCategoryIcon from '../calendar/EventCategoryIcon';
@@ -10,7 +11,7 @@ import './Sidebar.css';
 const WEEKDAYS = getWeekdayLabels('narrow'); 
 
 function MiniCalendar() {
-    const today = useMemo(() => new Date(), []);
+    const today = useToday();
     const weeks = getMonthWeeks(today);
     const title = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(today);
 

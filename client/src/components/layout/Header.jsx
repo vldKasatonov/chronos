@@ -237,7 +237,7 @@ export default function Header({
             </button>
 
             <button type="button" className="header-create-button" onClick={onCreateEvent}
-                title="Create event (Ctrl+Alt+N)">
+                title="Create event (N or Alt+N)" aria-keyshortcuts="N Alt+N">
                 + Create event
             </button>
 

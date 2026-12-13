@@ -39,7 +39,7 @@ export default function Register() {
         try {
             setLoading(true);
             const email = formData.email.trim().toLowerCase();
-            await register({
+            const created = await register({
                 firstName: formData.firstName.trim(),
                 lastName: formData.lastName.trim(),
                 login: formData.login.trim().toLowerCase(),
@@ -48,7 +48,9 @@ export default function Register() {
                 region: formData.region,
             });
             // The API sends a confirmation code; login is refused until it is entered.
-            navigate('/verify-email', { replace: true, state: { email } });
+            // verification_sent is false when the email could not be sent.
+            const codeSent = created?.verification_sent !== false;
+            navigate('/verify-email', { replace: true, state: { email, codeSent } });
         } catch (error) {
             const normalized = normalizeApiError(error);
             notifyApiError(error);

@@ -3,10 +3,10 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import VerifyEmail from './pages/VerifyEmail'
-import Calendar from './pages/Calendar'
 import ProtectedRoute from './routes/ProtectedRoute'
 import GuestRoute from './routes/GuestRoute'
 import CalendarLinkRedirect from './routes/CalendarLinkRedirect'
+import HomeRoute from './routes/HomeRoute'
 import AuthProvider from './context/AuthProvider'
 import EventEditor from './pages/EventEditor'
 import Notifications from './pages/Notifications'
@@ -28,8 +28,10 @@ function App() {
               <Route path="/verify-email" element={<VerifyEmail />} />
             </Route>
 
+            {/* The calendar for a signed-in user, the public main page for a guest. */}
+            <Route path="/" element={<HomeRoute />} />
+
             <Route element={<ProtectedRoute />}>
-              <Route path="/" element={<Calendar />} />
               <Route path="/calendar" element={<CalendarLinkRedirect />} />
               <Route path="/events/new" element={<EventEditor />} />
               <Route path="/events/:id/edit" element={<EventEditor />} />

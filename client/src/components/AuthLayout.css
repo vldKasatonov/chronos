@@ -56,6 +56,10 @@
     overflow-wrap: anywhere;
 }
 
+.auth-notice.is-error {
+    color: var(--color-error);
+}
+
 .auth-link-button {
     align-self: center;
     padding: var(--space-xs, 4px) var(--space-s);

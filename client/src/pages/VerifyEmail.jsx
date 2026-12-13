@@ -16,11 +16,21 @@ export default function VerifyEmail() {
     const [errors, setErrors] = useState({});
     const [loading, setLoading] = useState(false);
     const [resending, setResending] = useState(false);
-    const [notice, setNotice] = useState(location.state?.email
-        ? `We sent a 6-digit code to ${location.state.email}.`
-        : 'Enter your email and the 6-digit code we sent you.');
+    const sentEmail = location.state?.email;
+    // After sign-up the code may not have gone out (the mail service failed): then say so.
+    const codeSent = Boolean(sentEmail) && location.state?.codeSent !== false;
+    const [notice, setNotice] = useState(() => {
+        if (!sentEmail) return { text: 'Enter your email and the 6-digit code we sent you.' };
+        if (!codeSent) {
+            return {
+                text: `Your account is created, but we could not send a code to ${sentEmail}. Please send a new code.`,
+                failed: true,
+            };
+        }
+        return { text: `We sent a 6-digit code to ${sentEmail}.` };
+    });
     // A code was just sent on sign-up, so the first resend waits too.
-    const [cooldown, setCooldown] = useState(location.state?.email ? RESEND_COOLDOWN_SECONDS : 0);
+    const [cooldown, setCooldown] = useState(codeSent ? RESEND_COOLDOWN_SECONDS : 0);
 
     useEffect(() => {
         if (cooldown <= 0) return undefined;
@@ -74,10 +84,17 @@ export default function VerifyEmail() {
         try {
             setResending(true);
             await resendVerificationCode(email);
-            setNotice(`If ${email} is waiting for confirmation, a new code is on its way.`);
+            setNotice({ text: `If ${email} is waiting for confirmation, a new code is on its way.` });
             setCooldown(RESEND_COOLDOWN_SECONDS);
         } catch (error) {
             notifyApiError(error);
+            const { status, fieldErrors } = normalizeApiError(error);
+            if (fieldErrors.email) {
+                setErrors((current) => ({ ...current, email: fieldErrors.email }));
+            } else if (!status || status >= 500) {
+                // The old text would still promise a code: replace it.
+                setNotice({ text: 'We could not send a new code right now. Please try again in a minute.', failed: true });
+            }
         } finally {
             setResending(false);
         }
@@ -89,7 +106,7 @@ export default function VerifyEmail() {
             footer={<>Already confirmed? <Link to="/login">Login</Link></>}
         >
             <form className="auth-form" onSubmit={handleSubmit} noValidate>
-                <p className="auth-notice" role="status">{notice}</p>
+                <p className={`auth-notice ${notice.failed ? 'is-error' : ''}`} role="status">{notice.text}</p>
                 <Input label="Email:" name="email" type="email" value={formData.email}
                     onChange={handleChange} error={errors.email} autoComplete="email"
                     placeholder="email@example.com" />

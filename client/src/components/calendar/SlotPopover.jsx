@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { getFieldErrors } from '../../api/errors';
+import { FIELD_LIMITS } from '../../utils/fieldLimits';
 import './SlotPopover.css';
 
 export default function SlotPopover({ date, start = '', calendars, position, onSave, onClose }) {
@@ -54,8 +56,10 @@ export default function SlotPopover({ date, start = '', calendars, position, onS
                 calendarId: calendar.id,
                 color: '',
             });
-        } catch {
-            // The request error is shown as a toast.
+        } catch (error) {
+            // The request error is shown as a toast; a title error of the API also goes under the field.
+            const titleError = getFieldErrors(error).title;
+            if (titleError) setError(titleError);
             setSaving(false);
         }
     };
@@ -86,7 +90,7 @@ export default function SlotPopover({ date, start = '', calendars, position, onS
                         </button>
                     ))}
                 </div>
-                <input ref={nameRef} value={title} onChange={(event) => {
+                <input ref={nameRef} value={title} maxLength={FIELD_LIMITS.eventTitle} onChange={(event) => {
                     setTitle(event.target.value);
                     setError('');
                 }} placeholder="Event name" aria-invalid={Boolean(error)} />

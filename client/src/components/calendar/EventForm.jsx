@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { EVENT_COLORS } from '../../utils/eventColors';
-import { createInitialEventForm } from './EventFormUtils';
+import { getFieldErrors } from '../../api/errors';
+import { FIELD_LIMITS } from '../../utils/fieldLimits';
+import { createInitialEventForm, eventFormErrorsFromApi } from './EventFormUtils';
 import './EventForm.css';
 
 const CATEGORY_LABELS = {
@@ -85,7 +87,9 @@ export default function EventForm({
                 // Empty means "use the calendar color", which follows later changes of the calendar.
                 color: form.color,
             });
-        } catch {
+        } catch (error) {
+            // Validation errors of the API go under their fields; the toast shows the rest.
+            setErrors((current) => ({ ...current, ...eventFormErrorsFromApi(getFieldErrors(error), form.category) }));
             setSaving(false);
         }
     };
@@ -105,7 +109,7 @@ export default function EventForm({
 
             <label className="event-form-field">
                 <span>Name</span>
-                <input ref={titleRef} value={form.title}
+                <input ref={titleRef} value={form.title} maxLength={FIELD_LIMITS.eventTitle}
                     onChange={(event) => change('title', event.target.value)}
                     aria-invalid={Boolean(errors.title)} placeholder="Event name" />
                 {errors.title && <small className="event-form-error">{errors.title}</small>}
@@ -145,15 +149,18 @@ export default function EventForm({
                     </div>
                     <label className="event-form-field">
                         <span>Location</span>
-                        <input value={form.location}
+                        <input value={form.location} maxLength={FIELD_LIMITS.eventLocation}
                             onChange={(event) => change('location', event.target.value)}
-                            placeholder="Room or address" />
+                            aria-invalid={Boolean(errors.location)} placeholder="Room or address" />
+                        {errors.location && <small className="event-form-error">{errors.location}</small>}
                     </label>
                     <label className="event-form-field">
                         <span>Description</span>
                         <textarea value={form.description}
                             onChange={(event) => change('description', event.target.value)}
-                            rows="3" placeholder="Meeting details" />
+                            rows="3" maxLength={FIELD_LIMITS.eventDescription}
+                            aria-invalid={Boolean(errors.description)} placeholder="Meeting details" />
+                        {errors.description && <small className="event-form-error">{errors.description}</small>}
                     </label>
                     <label className="event-form-field">
                         <span>Invite participants</span>
@@ -191,7 +198,8 @@ export default function EventForm({
                         <span>Reminder text</span>
                         <textarea value={form.reminderText}
                             onChange={(event) => change('reminderText', event.target.value)}
-                            rows="3" aria-invalid={Boolean(errors.reminderText)} />
+                            rows="3" maxLength={FIELD_LIMITS.eventDescription}
+                            aria-invalid={Boolean(errors.reminderText)} />
                         {errors.reminderText && <small className="event-form-error">{errors.reminderText}</small>}
                     </label>
                 </>
@@ -203,7 +211,9 @@ export default function EventForm({
                         <span>Description</span>
                         <textarea value={form.description}
                             onChange={(event) => change('description', event.target.value)}
-                            rows="3" placeholder="Task details" />
+                            rows="3" maxLength={FIELD_LIMITS.eventDescription}
+                            aria-invalid={Boolean(errors.description)} placeholder="Task details" />
+                        {errors.description && <small className="event-form-error">{errors.description}</small>}
                     </label>
                     <label className="event-form-field">
                         <span>Due date</span>

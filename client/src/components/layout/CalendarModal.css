@@ -202,3 +202,11 @@
     cursor: pointer;
 }
 .calendar-modal-save { color: #fff; background: var(--color-primary-dark); }
+
+.calendar-modal label .calendar-modal-error {
+    font-weight: 400;
+}
+
+.calendar-modal [aria-invalid='true'] {
+    border-color: var(--color-error);
+}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AppLayout from '../components/layout/AppLayout';
 import WeekView from '../components/calendar/WeekView';
@@ -73,13 +73,13 @@ export default function Calendar() {
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [searchPage, setSearchPage] = useState(1);
     const [categoryVisibility, setCategoryVisibility] = useState(getCategoryVisibility);
-    const [loadingEvents, setLoadingEvents] = useState(true);
-    const [eventsError, setEventsError] = useState('');
+    // The key of the last finished events request and its error.
+    const [eventsLoad, setEventsLoad] = useState({ key: null, error: '' });
     const [previewEvent, setPreviewEvent] = useState(null);
     const [slot, setSlot] = useState(null);
     const [syncNotice, setSyncNotice] = useState('');
-    const [searchMatches, setSearchMatches] = useState([]);
-    const [searchRequestLoading, setSearchRequestLoading] = useState(false);
+    // The answer of the last search, with the query it belongs to.
+    const [searchResult, setSearchResult] = useState({ key: '', matches: [] });
     const eventsRequestRef = useRef(0);
     const previewEventRef = useRef(null);
     const mountedRef = useRef(true);
@@ -100,7 +100,6 @@ export default function Calendar() {
     const withAccess = (event) => ({ ...event, readonly: event.readonly || !canManageEvent(event) });
 
     const loadCalendars = async ({ silent = false } = {}) => {
-        if (!silent) setCalendarsError('');
         try {
             const nextCalendars = await fetchCalendars({ silent });
             setCalendars(nextCalendars);
@@ -114,13 +113,17 @@ export default function Calendar() {
         }
     };
 
+    // The events shown depend on the period and the checked calendars. They are loading until
+    // a request for this key has finished (derived, so nothing is set at the start of a request).
+    const checkedCalendarsKey = calendars.map((calendar) => `${calendar.id}:${calendar.checked}`).join('|');
+    const eventsKey = `${view}|${toKey(date)}|${checkedCalendarsKey}`;
+    const loadingEvents = eventsLoad.key !== eventsKey;
+    const eventsError = loadingEvents ? '' : eventsLoad.error;
+
     // Only the latest request may update the list: switching weeks quickly must not show an older answer.
     const loadEvents = async ({ silent = false } = {}) => {
         const requestId = ++eventsRequestRef.current;
-        if (!silent) {
-            setLoadingEvents(true);
-            setEventsError('');
-        }
+        const key = eventsKey;
         const range = getVisibleRange(view, date);
         const activeCalendarIds = calendars
             .filter((calendar) => calendar.checked !== false)
@@ -134,14 +137,27 @@ export default function Calendar() {
             });
             if (requestId !== eventsRequestRef.current) return null;
             setEvents(nextEvents);
-            setEventsError('');
+            setEventsLoad({ key, error: '' });
             return nextEvents;
         } catch {
-            if (requestId === eventsRequestRef.current && !silent) setEventsError('Events could not be loaded');
+            // A failed background refresh keeps what is shown; any other failure is reported.
+            if (requestId === eventsRequestRef.current) {
+                setEventsLoad((current) => (silent && current.key === key
+                    ? current
+                    : { key, error: 'Events could not be loaded' }));
+            }
             return null;
-        } finally {
-            if (requestId === eventsRequestRef.current) setLoadingEvents(false);
         }
+    };
+
+    const retryEvents = () => {
+        setEventsLoad({ key: null, error: '' });
+        loadEvents();
+    };
+
+    const retryCalendars = () => {
+        setCalendarsError('');
+        loadCalendars();
     };
 
     useEffect(() => {
@@ -155,14 +171,26 @@ export default function Calendar() {
         return () => window.clearTimeout(timeout);
     }, [search]);
 
-    // On the first render and after a region change (the holidays calendar depends on it).
-    useEffect(() => {
-        loadCalendars();
-    }, [authUser?.region]);
+    // Effect events read the latest state without restarting the effects that call them.
+    const reloadCalendars = useEffectEvent(() => loadCalendars());
+    const reloadEvents = useEffectEvent((options) => loadEvents(options));
+    const openWithAccess = useEffectEvent((event) => setPreviewEvent(withAccess(event)));
 
+    // Both loaders set state only after their request (after await), not while the effect runs;
+    // the rule cannot see that, so it is turned off for these two calls.
+
+    // On the first render and after a region change (the holidays calendar depends on it).
+    const region = authUser?.region;
     useEffect(() => {
-        loadEvents();
-    }, [view, date, calendars.map((calendar) => `${calendar.id}:${calendar.checked}`).join('|')]);
+        // oxlint-disable-next-line react/set-state-in-effect
+        reloadCalendars();
+    }, [region]);
+
+    // The events of another period or another set of checked calendars.
+    useEffect(() => {
+        // oxlint-disable-next-line react/set-state-in-effect
+        reloadEvents();
+    }, [eventsKey]);
 
     // Links from emails and the notifications page: /?event=<id> opens that event.
     useEffect(() => {
@@ -178,7 +206,7 @@ export default function Calendar() {
             .then((event) => {
                 if (!active) return;
                 setDate(new Date(`${event.date}T00:00:00`));
-                setPreviewEvent(withAccess(event));
+                openWithAccess(event);
             })
             .catch(() => {
                 if (active) setSyncNotice('This event is not available');
@@ -208,7 +236,7 @@ export default function Calendar() {
             const removedCalendar = calendars.find((calendar) => !calendar.fixed && !nextIds.has(calendar.id));
             if (removedCalendar) setSyncNotice(`The calendar "${removedCalendar.name}" is no longer available`);
 
-            const nextEvents = await loadEvents({ silent: true });
+            const nextEvents = await reloadEvents({ silent: true });
             const opened = previewEventRef.current;
             if (!active() || !nextEvents || !opened || opened.calendarId === 'holidays') return;
             if (nextEvents.some((event) => event.id === opened.id)) return;
@@ -234,16 +262,18 @@ export default function Calendar() {
     }, [calendars, view, date]);
 
     useEffect(() => {
+        // N (outside text fields) or Alt+N anywhere. event.code is the physical key,
+        // so the shortcut works in any keyboard layout (in the Ukrainian one N types "т").
         const handleShortcut = (event) => {
-            if (event.altKey && event.key.toLowerCase() === 'n') {
-                event.preventDefault();
-                navigate(`/events/new?date=${toKey(date)}&view=${view}`);
-            }
-            if (event.key.toLower?.() === 'n' && !(event.ctrlKey || event.metaKey || event.altKey) &&
-                !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
-                event.preventDefault();
-                navigate(`/events/new?date=${toKey(date)}&view=${view}`);
-            }
+            if (event.code !== 'KeyN' || event.repeat || event.metaKey) return;
+            const target = event.target;
+            const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName) || target?.isContentEditable;
+            const plain = !event.ctrlKey && !event.altKey && !event.shiftKey && !typing;
+            // Ctrl+Alt is AltGr on Windows: in a text field it types a letter (Polish "ń").
+            const withAlt = event.altKey && !(event.ctrlKey && typing);
+            if (!plain && !withAlt) return;
+            event.preventDefault();
+            navigate(`/events/new?date=${toKey(date)}&view=${view}`);
         };
         window.addEventListener('keydown', handleShortcut);
         return () => window.removeEventListener('keydown', handleShortcut);
@@ -265,6 +295,13 @@ export default function Calendar() {
         knownCalendarIds,
         categoryVisibility,
     });
+    // Search runs on the server among the checked calendars and categories; until the answer
+    // for the current query arrives the results are loading (derived, not set in an effect).
+    const searchKey = debouncedSearch && activeCalendarKey && activeCategoryKey
+        ? [debouncedSearch, activeCalendarKey, activeCategoryKey].join('\n')
+        : '';
+    const searchMatches = searchKey && searchResult.key === searchKey ? searchResult.matches : [];
+    const searchRequestLoading = Boolean(searchKey) && searchResult.key !== searchKey;
     const searchLoading = Boolean(search.trim()) && (search.trim() !== debouncedSearch || searchRequestLoading);
     const searchPageCount = Math.max(1, Math.ceil(searchMatches.length / SEARCH_PAGE_SIZE));
     const currentSearchPage = Math.min(searchPage, searchPageCount);
@@ -275,32 +312,23 @@ export default function Calendar() {
     const hasVisibleCategory = activeCategoryKey.length > 0;
     const busy = loadingEvents || calendarsLoading;
 
-    // Search runs on the server among the checked calendars and categories.
     useEffect(() => {
-        if (!debouncedSearch || !activeCalendarKey || !activeCategoryKey) {
-            setSearchMatches([]);
-            setSearchRequestLoading(false);
-            return undefined;
-        }
+        if (!searchKey) return undefined;
         let active = true;
-        setSearchRequestLoading(true);
         searchEvents(debouncedSearch, {
             calendarIds: activeCalendarKey.split('|'),
             categories: activeCategoryKey.split('|'),
         })
             .then((items) => {
-                if (active) setSearchMatches(items);
+                if (active) setSearchResult({ key: searchKey, matches: items });
             })
             .catch(() => {
-                if (active) setSearchMatches([]);
-            })
-            .finally(() => {
-                if (active) setSearchRequestLoading(false);
+                if (active) setSearchResult({ key: searchKey, matches: [] });
             });
         return () => {
             active = false;
         };
-    }, [debouncedSearch, activeCalendarKey, activeCategoryKey]);
+    }, [searchKey, debouncedSearch, activeCalendarKey, activeCategoryKey]);
 
     const handleSelectDate = (nextDate, nextView) => {
         setDate(nextDate);
@@ -510,13 +538,13 @@ export default function Calendar() {
             {calendarsError && (
                 <div className="calendar-load-error" role="alert">
                     <span>{calendarsError}</span>
-                    <button type="button" onClick={() => loadCalendars()}>Try again</button>
+                    <button type="button" onClick={retryCalendars}>Try again</button>
                 </div>
             )}
             {eventsError && (
                 <div className="calendar-load-error" role="alert">
                     <span>{eventsError}</span>
-                    <button type="button" onClick={() => loadEvents()}>Try again</button>
+                    <button type="button" onClick={retryEvents}>Try again</button>
                 </div>
             )}
             {syncNotice && (
