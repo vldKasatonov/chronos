@@ -28,8 +28,12 @@ export default function SlotPopover({ date, start = '', calendars, position, onS
             setError('Enter a name');
             return;
         }
-        const calendar = calendars.find((item) => item.checked !== false && item.readonly !== true)
-            ?? calendars[0];
+        const editable = calendars.filter((item) => item.checked !== false && item.readonly !== true);
+        const calendar = editable.find((item) => item.type === 'main') ?? editable[0];
+        if (!calendar) {
+            setError('No calendar you can add events to');
+            return;
+        }
         const end = start
             ? `${String((Number(start.split(':')[0]) + 1) % 24).padStart(2, '0')}:${start.split(':')[1]}`
             : '';
@@ -42,8 +46,8 @@ export default function SlotPopover({ date, start = '', calendars, position, onS
             end: category === 'meeting' ? end : '',
             reminderTime: category === 'reminder' ? start : '',
             dueDate: category === 'task' ? date : '',
-            calendarId: calendar?.id ?? 'main',
-            color: calendar?.color ?? '',
+            calendarId: calendar.id,
+            color: calendar.color ?? '',
         });
     };
 

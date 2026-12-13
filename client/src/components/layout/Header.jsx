@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.js';
 import { updateRegion } from '../../api/auth';
 import { getUnreadNotificationCount } from '../../api/calendar';
+import { resolveCalendarId } from '../../api/calendars';
 import useRegionOptions from '../../hooks/useRegionOptions';
 import ViewSelect from './ViewSelect';
 import './Header.css';
@@ -192,9 +193,8 @@ export default function Header({
                             <>
                                 <ul>
                                     {searchResults.map((event) => {
-                                        const calendar = calendars.find((item) =>
-                                            item.id === (event.calendarId ?? 'main')
-                                        );
+                                        const calendarId = resolveCalendarId(event.calendarId, calendars);
+                                        const calendar = calendars.find((item) => item.id === calendarId);
                                         return (
                                             <li key={event.id}>
                                                 <button type="button" onClick={() => onSearchResult?.(event)}>

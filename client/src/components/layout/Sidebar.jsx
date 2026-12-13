@@ -3,12 +3,9 @@ import { createPortal } from 'react-dom';
 import Button from '../Button';
 import EventCategoryIcon from '../calendar/EventCategoryIcon';
 import { EVENT_CATEGORY_OPTIONS } from '../../data/eventCategories';
+import { EVENT_COLORS } from '../../data/sampleEvents';
 import { getMonthWeeks, getWeekdayLabels, isSameDay } from '../../utils/date';
 import './Sidebar.css';
-
-const MY_CALENDARS = [
-    { id: 'main', name: 'Main', checked: true, fixed: true },
-];
 
 const WEEKDAYS = getWeekdayLabels('narrow'); 
 
@@ -56,21 +53,23 @@ function CalendarList({ id, title, items, onToggle, onDelete, onEdit, onLeave, e
                 {items.length === 0 && emptyText && (
                     <li className="sidebar-calendar-empty">{emptyText}</li>
                 )}
-                {items.map((item) => (
+                {items.map((item) => {
+                    const isMain = item.type === 'main';
+                    return (
                     <li key={item.id}>
                         <label className="sidebar-check" title={item.fixed
-                            ? (item.id === 'main' ? 'Main calendar: always visible' : 'Read-only national holidays')
+                            ? (isMain ? 'Main calendar: always visible' : 'Read-only national holidays')
                             : item.description}>
                             <input type="checkbox" checked={item.checked !== false}
                                 onChange={(event) => onToggle?.(item.id, event.target.checked)}
-                                disabled={item.id === 'main'} />
+                                disabled={item.canBeHidden === false} />
                             <span className="sidebar-calendar-dot"
-                                style={{ background: item.color === 'red' ? '#F3000E' : item.color === 'green' ? '#83B366' : item.color === 'purple' ? '#D3A4EA' : '#3A6FD8' }} />
+                                style={{ background: item.colorHex ?? (EVENT_COLORS[item.color] ?? EVENT_COLORS.blue).bg }} />
                             <span className="sidebar-check-name">{item.name}</span>
                         </label>
                         {item.fixed && (
                             <span className="sidebar-calendar-status">
-                                {item.id === 'main' ? 'Main calendar' : 'Read-only'}
+                                {isMain ? 'Main calendar' : 'Read-only'}
                             </span>
                         )}
                         {!item.fixed && item.type === 'custom' && (
@@ -92,7 +91,7 @@ function CalendarList({ id, title, items, onToggle, onDelete, onEdit, onLeave, e
                                 </svg>
                             </button>
                         )}
-                        {onDelete && item.role === 'owner' && item.id !== 'main' && (
+                        {onDelete && item.canBeDeleted && (
                             <button type="button" className="sidebar-calendar-delete"
                                 onClick={() => onDelete(item.id)} aria-label={`Delete ${item.name}`}>
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
@@ -113,7 +112,8 @@ function CalendarList({ id, title, items, onToggle, onDelete, onEdit, onLeave, e
                             </button>
                         )}
                     </li>
-                ))}
+                    );
+                })}
             </ul>
         </section>
     );
@@ -122,7 +122,7 @@ function CalendarList({ id, title, items, onToggle, onDelete, onEdit, onLeave, e
 export default function Sidebar({
     isOpen,
     onClose,
-    calendars = MY_CALENDARS,
+    calendars = [],
     onCreateCalendar,
     onToggleCalendar,
     onDeleteCalendar,

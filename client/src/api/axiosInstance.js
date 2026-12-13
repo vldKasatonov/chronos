@@ -59,7 +59,8 @@ instance.interceptors.response.use(
             clearSession();
         }
 
-        if (!AUTH_FORM_PATH.test(requestPath) && !/\/auth\/(?:refresh|sign-out)/i.test(requestPath)) {
+        // Background requests (polling) pass { silent: true }: their failures are not shown as toasts.
+        if (!config.silent && !AUTH_FORM_PATH.test(requestPath) && !/\/auth\/(?:refresh|sign-out)/i.test(requestPath)) {
             notifyApiError(error);
         }
         return Promise.reject(error);

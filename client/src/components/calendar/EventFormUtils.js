@@ -18,7 +18,8 @@ export function createInitialEventForm(event = null, defaults = {}, calendars = 
     const editableCalendars = calendars.filter((calendar) =>
         calendar.checked !== false && calendar.readonly !== true
     );
-    const fallbackCalendar = editableCalendars.find((calendar) => calendar.fixed !== true)
+    // New events go to the main calendar unless another one is chosen.
+    const fallbackCalendar = editableCalendars.find((calendar) => calendar.type === 'main')
         ?? editableCalendars[0];
     const initialCategory = event?.category ?? defaults.category ?? 'meeting';
     const initialStart = event?.start ?? defaults.start ?? '';
@@ -34,7 +35,7 @@ export function createInitialEventForm(event = null, defaults = {}, calendars = 
         start: initialStart,
         end: event?.end ?? defaults.end ?? defaultMeetingEnd?.end ?? '',
         category: initialCategory,
-        calendarId: event?.calendarId ?? defaults.calendarId ?? fallbackCalendar?.id ?? 'main',
+        calendarId: event?.calendarId ?? defaults.calendarId ?? fallbackCalendar?.id ?? '',
         location: event?.location ?? '',
         inviteEmail: event?.inviteEmail ?? '',
         reminderTime: event?.reminderTime ?? defaults.start ?? '',

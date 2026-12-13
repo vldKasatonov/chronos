@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { EVENT_COLORS } from '../../data/sampleEvents';
+import { getCalendarParticipants } from '../../api/calendars';
+import { getCurrentUser } from '../../api/auth';
 import './CalendarModal.css';
 
 export default function CalendarModal({ calendar = null, onSave, onClose }) {
@@ -8,15 +10,10 @@ export default function CalendarModal({ calendar = null, onSave, onClose }) {
     const [description, setDescription] = useState(calendar?.description ?? '');
     const [color, setColor] = useState(calendar?.color ?? 'blue');
     const [coauthorEmail, setCoauthorEmail] = useState('');
-    const [coauthors, setCoauthors] = useState(
-        calendar?.coauthors?.map((coauthor) =>
-            typeof coauthor === 'string'
-                ? { email: coauthor, role: 'viewer' }
-                : coauthor
-        ) ?? []
-    );
+    const [coauthors, setCoauthors] = useState(() => getCalendarParticipants(calendar));
     const [coauthorRole, setCoauthorRole] = useState('viewer');
     const [coauthorError, setCoauthorError] = useState('');
+    const [saving, setSaving] = useState(false);
     const inputRef = useRef(null);
     const submittingRef = useRef(false);
     const onCloseRef = useRef(onClose);
@@ -34,21 +31,22 @@ export default function CalendarModal({ calendar = null, onSave, onClose }) {
         return () => window.removeEventListener('keydown', handleKey);
     }, []);
 
-    const submit = (event) => {
+    const submit = async (event) => {
         event.preventDefault();
         if (!name.trim() || submittingRef.current) return;
         submittingRef.current = true;
+        setSaving(true);
         try {
-            onSave({
+            await onSave({
                 name: name.trim(),
                 description: description.trim(),
                 color,
-                coauthorEmails: coauthors.map((coauthor) => coauthor.email),
-                coauthors,
+                coauthors: coauthors.map(({ email, role }) => ({ email, role })),
             });
-        } catch (error) {
+        } catch {
+            // The request error is shown as a toast; the form stays open for another try.
             submittingRef.current = false;
-            throw error;
+            setSaving(false);
         }
     };
 
@@ -56,6 +54,10 @@ export default function CalendarModal({ calendar = null, onSave, onClose }) {
         const email = coauthorEmail.trim().toLowerCase();
         if (!/^\S+@\S+\.\S+$/.test(email)) {
             setCoauthorError('Enter a valid email address');
+            return;
+        }
+        if (email === getCurrentUser()?.email?.trim().toLowerCase()) {
+            setCoauthorError('You are the owner of this calendar');
             return;
         }
         if (coauthors.some((coauthor) => coauthor.email === email)) {
@@ -116,7 +118,10 @@ export default function CalendarModal({ calendar = null, onSave, onClose }) {
                             {coauthors.map((coauthor) => (
                                 <li key={coauthor.email}>
                                     <div>
-                                        <span>{coauthor.email}</span>
+                                        <span>
+                                            {coauthor.email}
+                                            {coauthor.status === 'pending' && ' (invited)'}
+                                        </span>
                                         <select value={coauthor.role ?? 'viewer'}
                                             onChange={(event) => setCoauthors((current) =>
                                                 current.map((item) => item.email === coauthor.email
@@ -141,7 +146,9 @@ export default function CalendarModal({ calendar = null, onSave, onClose }) {
                 </div>
                 <div className="calendar-modal-actions">
                     <button type="button" onClick={onClose}>Cancel</button>
-                    <button type="submit" className="calendar-modal-save">{calendar ? 'Save' : 'Create'}</button>
+                    <button type="submit" className="calendar-modal-save" disabled={saving}>
+                        {saving ? 'Saving...' : calendar ? 'Save' : 'Create'}
+                    </button>
                 </div>
             </form>
         </div>,

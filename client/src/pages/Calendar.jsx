@@ -11,20 +11,26 @@ import CalendarModal from '../components/layout/CalendarModal';
 import { getCurrentUser } from '../api/auth';
 import { useAuth } from '../context/AuthContext.js';
 import {
-    createCalendar,
-    deleteCalendar,
     deleteEvent,
-    getCalendarRole,
     getCategoryVisibility,
-    getCalendars,
     getEvents,
-    inviteCalendarMember,
-    leaveSharedCalendar,
     saveEvent,
     setCategoryVisible,
-    setCalendarVisible,
-    updateCalendar,
 } from '../api/calendar';
+import {
+    applyParticipantChanges,
+    createCalendar,
+    deleteCalendar,
+    fetchCalendar,
+    fetchCalendars,
+    getCalendarParticipants,
+    getMainCalendar,
+    leaveCalendar as leaveCalendarRequest,
+    planParticipantChanges,
+    resolveCalendarId,
+    setCalendarVisibility,
+    updateCalendar,
+} from '../api/calendars';
 import { formatPeriodTitle, getVisibleRange, shiftDate, toKey } from '../utils/date';
 import { filterVisibleEvents, searchEvents } from '../utils/eventFilters';
 import { fetchVisibleEvents } from '../api/events';
@@ -32,6 +38,13 @@ import { EVENT_CATEGORY_OPTIONS } from '../data/eventCategories';
 import './Calendar.css';
 
 const SEARCH_PAGE_SIZE = 5;
+const SYNC_INTERVAL_MS = 5000;
+
+// Events are still stored locally (until they move to the API): old ones may point to "main".
+const withCalendarIds = (events, calendars) => events.map((event) => {
+    const calendarId = resolveCalendarId(event.calendarId, calendars);
+    return calendarId === event.calendarId ? event : { ...event, calendarId };
+});
 
 export default function Calendar() {
     const { user: authUser } = useAuth();
@@ -43,8 +56,10 @@ export default function Calendar() {
 
     const [view, setView] = useState(getInitialView);
     const [date, setDate] = useState(() => new Date());
-    const [events, setEvents] = useState(getEvents);
-    const [calendars, setCalendars] = useState(getCalendars);
+    const [events, setEvents] = useState([]);
+    const [calendars, setCalendars] = useState([]);
+    const [calendarsLoading, setCalendarsLoading] = useState(true);
+    const [calendarsError, setCalendarsError] = useState('');
     const [eventModal, setEventModal] = useState(null);
     const [calendarModal, setCalendarModal] = useState(false);
     const [editingCalendar, setEditingCalendar] = useState(null);
@@ -61,9 +76,24 @@ export default function Calendar() {
 
     const canManageEvent = (event) => {
         if (!event || event.readonly || event.calendarId === 'holidays') return false;
-        const calendar = calendars.find((item) => item.id === (event.calendarId ?? 'main'));
-        const role = getCalendarRole(calendar);
+        const calendar = calendars.find((item) => item.id === resolveCalendarId(event.calendarId, calendars));
+        const role = calendar?.role;
         return role === 'owner' || (role === 'editor' && event.owner === currentUser?.id);
+    };
+
+    const loadCalendars = async ({ silent = false } = {}) => {
+        if (!silent) setCalendarsError('');
+        try {
+            const nextCalendars = await fetchCalendars({ silent });
+            setCalendars(nextCalendars);
+            setCalendarsError('');
+            return nextCalendars;
+        } catch {
+            if (!silent) setCalendarsError('Calendars could not be loaded');
+            return null;
+        } finally {
+            setCalendarsLoading(false);
+        }
     };
 
     const loadEvents = async () => {
@@ -73,13 +103,15 @@ export default function Calendar() {
         const activeCalendarIds = calendars
             .filter((calendar) => calendar.checked !== false)
             .map((calendar) => calendar.id);
+        const mainCalendar = getMainCalendar(calendars);
+        if (mainCalendar && activeCalendarIds.includes(mainCalendar.id)) activeCalendarIds.push('main');
         try {
             const nextEvents = await fetchVisibleEvents({
                 from: range.from,
                 to: range.to,
                 calendarIds: activeCalendarIds,
             });
-            setEvents(nextEvents);
+            setEvents(withCalendarIds(nextEvents, calendars));
         } catch {
             setEventsError('Events could not be loaded');
         } finally {
@@ -98,28 +130,31 @@ export default function Calendar() {
         return () => window.clearTimeout(timeout);
     }, [search]);
 
+    // On the first render and after a region change (the holidays calendar depends on it).
     useEffect(() => {
-        setCalendars(getCalendars());
-        loadEvents();
+        loadCalendars();
     }, [authUser?.region]);
 
     useEffect(() => {
         loadEvents();
     }, [view, date, calendars.map((calendar) => `${calendar.id}:${calendar.checked}`).join('|')]);
 
+    // Picks up changes of other members: removed or unshared calendars disappear here too.
     useEffect(() => {
-        const sync = () => {
-            const nextCalendars = getCalendars();
-            const previousIds = new Set(calendars.map((calendar) => calendar.id));
+        let active = true;
+        const sync = async () => {
+            const nextCalendars = await loadCalendars({ silent: true });
+            if (!active || !nextCalendars) return;
             const nextIds = new Set(nextCalendars.map((calendar) => calendar.id));
-            const removedCalendar = [...previousIds].find((id) => id !== 'main' && id !== 'holidays' && !nextIds.has(id));
-            if (removedCalendar) setSyncNotice('A shared calendar was removed');
-            setCalendars(nextCalendars);
-            setEvents(getEvents());
+            const removedCalendar = calendars.find((calendar) => !calendar.fixed && !nextIds.has(calendar.id));
+            if (removedCalendar) setSyncNotice(`The calendar "${removedCalendar.name}" is no longer available`);
 
+            const localEvents = withCalendarIds(getEvents(), nextCalendars);
+            setEvents((current) => current.filter((event) => !event.calendarId || nextIds.has(event.calendarId)));
             setPreviewEvent((current) => {
                 if (!current) return null;
-                const stillExists = getEvents().some((event) => event.id === current.id);
+                const stillExists = localEvents.some((event) => event.id === current.id) &&
+                    nextIds.has(resolveCalendarId(current.calendarId, nextCalendars));
                 if (!stillExists) {
                     setSyncNotice('This event was removed');
                     return null;
@@ -127,7 +162,7 @@ export default function Calendar() {
                 return current;
             });
         };
-        const interval = window.setInterval(sync, 5000);
+        const interval = window.setInterval(sync, SYNC_INTERVAL_MS);
         const handleVisibility = () => {
             if (document.visibilityState === 'visible') sync();
         };
@@ -135,6 +170,7 @@ export default function Calendar() {
         document.addEventListener('visibilitychange', handleVisibility);
         window.addEventListener('storage', handleStorage);
         return () => {
+            active = false;
             window.clearInterval(interval);
             document.removeEventListener('visibilitychange', handleVisibility);
             window.removeEventListener('storage', handleStorage);
@@ -173,7 +209,7 @@ export default function Calendar() {
     });
     const searchLoading = Boolean(search.trim()) && search.trim() !== debouncedSearch;
     const searchMatches = debouncedSearch && !searchLoading
-        ? searchEvents(getEvents(), debouncedSearch, {
+        ? searchEvents(withCalendarIds(getEvents(), calendars), debouncedSearch, {
             calendarIds: new Set(activeCalendarKey ? activeCalendarKey.split('|') : []),
             categoryVisibility: Object.fromEntries(
                 EVENT_CATEGORY_OPTIONS.map(({ value }) => [
@@ -190,6 +226,7 @@ export default function Calendar() {
         currentSearchPage * SEARCH_PAGE_SIZE
     );
     const hasVisibleCategory = activeCategoryKey.length > 0;
+    const busy = loadingEvents || calendarsLoading;
 
     const handleSelectDate = (nextDate, nextView) => {
         setDate(nextDate);
@@ -215,32 +252,36 @@ export default function Calendar() {
         loadEvents();
     };
 
-    const saveCalendar = (values) => {
-        if (editingCalendar) {
-            const updated = updateCalendar(editingCalendar.id, values);
-            values.coauthors?.forEach((member) =>
-                inviteCalendarMember(editingCalendar.id, member.email, member.role)
-            );
-            setCalendars((current) => current.map((calendar) =>
-                calendar.id === updated.id ? { ...calendar, ...updated } : calendar
-            ));
-        } else {
-            const created = createCalendar(values);
-            values.coauthors?.forEach((member) =>
-                inviteCalendarMember(created.id, member.email, member.role)
-            );
-            setCalendars((current) => [...current, created]);
+    // Throws when the calendar itself can't be saved, so the form stays open.
+    const saveCalendar = async (values) => {
+        const fields = { name: values.name, description: values.description, color: values.color };
+        const saved = editingCalendar
+            ? await updateCalendar(editingCalendar.id, fields)
+            : await createCalendar(fields);
+        const changes = planParticipantChanges(
+            editingCalendar ? getCalendarParticipants(editingCalendar) : [],
+            values.coauthors ?? []
+        );
+        const failed = await applyParticipantChanges(saved.id, changes);
+        if (failed.length) {
+            setSyncNotice(`Access was not updated for: ${failed.map((change) => change.email).join(', ')}`);
         }
         setCalendarModal(false);
         setEditingCalendar(null);
+        await loadCalendars();
     };
 
-    const toggleCalendar = (id, checked) => {
-        setCalendarVisible(id, checked);
-        setCalendars((current) => current.map((calendar) =>
-            calendar.id === id ? { ...calendar, checked } : calendar
+    const toggleCalendar = async (id, checked) => {
+        const update = (value) => setCalendars((current) => current.map((calendar) =>
+            calendar.id === id ? { ...calendar, checked: value } : calendar
         ));
+        update(checked);
         setSearchPage(1);
+        try {
+            await setCalendarVisibility(id, checked);
+        } catch {
+            update(!checked);
+        }
     };
 
     const toggleCategory = (category, checked) => {
@@ -261,19 +302,40 @@ export default function Calendar() {
         setSearchPage(1);
     };
 
-    const removeCalendar = (id) => {
-        deleteCalendar(id);
-        setCalendars((current) => current.filter((calendar) => calendar.id !== id));
+    const removeCalendar = async (id) => {
+        try {
+            await deleteCalendar(id);
+            setCalendars((current) => current.filter((calendar) => calendar.id !== id));
+            setEvents((current) => current.filter((event) => event.calendarId !== id));
+        } catch {
+            // The request error is shown as a toast.
+        }
     };
 
-    const leaveCalendar = (id) => {
-        leaveSharedCalendar(id);
-        setCalendars((current) => current.filter((calendar) => calendar.id !== id));
+    const leaveCalendar = async (id) => {
+        if (!currentUser?.id) return;
+        try {
+            await leaveCalendarRequest(id, currentUser.id);
+            setCalendars((current) => current.filter((calendar) => calendar.id !== id));
+            setEvents((current) => current.filter((event) => event.calendarId !== id));
+        } catch {
+            // The request error is shown as a toast.
+        }
     };
 
-    const openCalendarModal = (calendar = null) => {
-        setEditingCalendar(calendar);
-        setCalendarModal(true);
+    // Editing needs the members, which only the calendar details contain.
+    const openCalendarModal = async (calendar = null) => {
+        if (!calendar) {
+            setEditingCalendar(null);
+            setCalendarModal(true);
+            return;
+        }
+        try {
+            setEditingCalendar(await fetchCalendar(calendar.id));
+            setCalendarModal(true);
+        } catch {
+            // The request error is shown as a toast.
+        }
     };
 
     const openSlot = (selectedDate, position) => {
@@ -347,6 +409,12 @@ export default function Calendar() {
                 </span>
             </div>
 
+            {calendarsError && (
+                <div className="calendar-load-error" role="alert">
+                    <span>{calendarsError}</span>
+                    <button type="button" onClick={() => loadCalendars()}>Try again</button>
+                </div>
+            )}
             {eventsError && (
                 <div className="calendar-load-error" role="alert">
                     <span>{eventsError}</span>
@@ -364,8 +432,8 @@ export default function Calendar() {
                 </div>
             )}
 
-            <div className="calendar-view-area" aria-busy={loadingEvents}>
-                {loadingEvents && (
+            <div className="calendar-view-area" aria-busy={busy}>
+                {(busy) && (
                     <div className="calendar-skeleton" role="status" aria-label="Loading calendar events">
                         <span className="calendar-skeleton-label">Loading events…</span>
                         <div className="calendar-loading" aria-hidden="true" />
@@ -384,7 +452,7 @@ export default function Calendar() {
                         Choose at least one category
                     </div>
                 )}
-                {!loadingEvents && !eventsError && hasVisibleCategory && visibleEvents.length === 0 && (
+                {!busy && !eventsError && hasVisibleCategory && visibleEvents.length === 0 && (
                     <div className="calendar-empty-state" role="status">
                         <div>
                             <strong>Nothing scheduled this {view}.</strong>
@@ -395,7 +463,7 @@ export default function Calendar() {
                         </button>
                     </div>
                 )}
-                {!loadingEvents && view === 'week' && (
+                {!busy && view === 'week' && (
                     <WeekView date={date} events={visibleEvents}
                         onSelectDate={(selectedDate, position) => openSlot(selectedDate, position)}
                         onEditEvent={(event) => setPreviewEvent({
@@ -403,7 +471,7 @@ export default function Calendar() {
                             readonly: event.readonly || !canManageEvent(event),
                         })} />
                 )}
-                {!loadingEvents && view === 'month' && (
+                {!busy && view === 'month' && (
                     <MonthView date={date} events={visibleEvents}
                         onSelectDate={(selectedDate, position) => openSlot(selectedDate, position)}
                         onEditEvent={(event) => setPreviewEvent({
@@ -411,7 +479,7 @@ export default function Calendar() {
                             readonly: event.readonly || !canManageEvent(event),
                         })} />
                 )}
-                {!loadingEvents && view === 'year' && (
+                {!busy && view === 'year' && (
                     <YearView date={date} events={visibleEvents} onSelectDate={handleSelectDate} />
                 )}
             </div>
