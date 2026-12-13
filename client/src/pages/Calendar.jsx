@@ -530,6 +530,16 @@ export default function Calendar() {
                 </div>
             )}
 
+            {/* A one-line note above the grid: the grid keeps the full width. */}
+            {!busy && !eventsError && hasVisibleCategory && visibleEvents.length === 0 && (
+                <div className="calendar-empty-state" role="status">
+                    <span>Nothing scheduled this {view}.</span>
+                    <button type="button" onClick={() => navigate(`/events/new?date=${toKey(date)}&view=${view}`)}>
+                        Add event
+                    </button>
+                </div>
+            )}
+
             <div className="calendar-view-area" aria-busy={busy}>
                 {(busy) && (
                     <div className="calendar-skeleton" role="status" aria-label="Loading calendar events">
@@ -548,17 +558,6 @@ export default function Calendar() {
                 {!hasVisibleCategory && (
                     <div className="calendar-category-empty" role="status">
                         Choose at least one category
-                    </div>
-                )}
-                {!busy && !eventsError && hasVisibleCategory && visibleEvents.length === 0 && (
-                    <div className="calendar-empty-state" role="status">
-                        <div>
-                            <strong>Nothing scheduled this {view}.</strong>
-                            <span>Try another date or add something new.</span>
-                        </div>
-                        <button type="button" onClick={() => navigate(`/events/new?date=${toKey(date)}&view=${view}`)}>
-                            Create event
-                        </button>
                     </div>
                 )}
                 {!busy && view === 'week' && (
