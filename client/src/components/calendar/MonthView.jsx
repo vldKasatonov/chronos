@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getMonthWeeks, getWeekdayLabels, isSameDay, toKey } from '../../utils/date';
-import { groupEventsByDate } from '../../data/sampleEvents';
+import { groupEventsByDate } from '../../utils/groupEventsByDate';
 import EventChip from './EventChip';
 import DayActionModal from './DayActionModal';
 import DayDetails from './DayDetails';

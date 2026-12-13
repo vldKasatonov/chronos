@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { EVENT_COLORS } from '../../data/sampleEvents';
+import { EVENT_COLORS } from '../../utils/eventColors';
 import { getCalendarParticipants } from '../../api/calendars';
 import { getCurrentUser } from '../../api/auth';
 import './CalendarModal.css';

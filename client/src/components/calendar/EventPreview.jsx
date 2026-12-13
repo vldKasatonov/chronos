@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { EVENT_COLORS } from '../../data/sampleEvents';
+import { EVENT_COLORS } from '../../utils/eventColors';
 import EventCategoryIcon from './EventCategoryIcon';
 import { getEventCategory } from '../../data/eventCategories';
 import './EventPreview.css';

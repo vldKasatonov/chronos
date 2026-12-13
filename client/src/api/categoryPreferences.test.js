@@ -5,7 +5,7 @@ vi.mock('./auth', () => ({
 }));
 
 import { getCurrentUser } from './auth';
-import { getCategoryVisibility, setCategoryVisible } from './calendar';
+import { getCategoryVisibility, setCategoryVisible } from './categoryPreferences';
 
 const storage = new Map();
 const localStorageMock = {
@@ -13,7 +13,7 @@ const localStorageMock = {
     setItem: (key, value) => storage.set(key, String(value)),
 };
 
-describe('calendar category preferences', () => {
+describe('category preferences', () => {
     beforeEach(() => {
         storage.clear();
         Object.defineProperty(globalThis, 'localStorage', {

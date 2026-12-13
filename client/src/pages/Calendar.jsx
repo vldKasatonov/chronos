@@ -10,7 +10,7 @@ import SlotPopover from '../components/calendar/SlotPopover';
 import CalendarModal from '../components/layout/CalendarModal';
 import { getCurrentUser } from '../api/auth';
 import { useAuth } from '../context/AuthContext.js';
-import { getCategoryVisibility, setCategoryVisible } from '../api/calendar';
+import { getCategoryVisibility, setCategoryVisible } from '../api/categoryPreferences';
 import {
     applyParticipantChanges,
     createCalendar,

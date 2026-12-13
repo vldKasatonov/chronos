@@ -11,8 +11,6 @@ export const FALLBACK_REGIONS = [
     { value: 'US', label: 'United States' },
 ];
 
-const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
-
 let regionsPromise = null;
 
 export function toRegionOptions(countries) {
@@ -25,7 +23,6 @@ export function toRegionOptions(countries) {
 
 // Countries with national holidays, loaded once per page load.
 export function fetchRegions() {
-    if (USE_MOCK) return Promise.resolve(FALLBACK_REGIONS);
     regionsPromise ??= http.get('/holidays/countries')
         .then(({ data }) => {
             const options = toRegionOptions(data);

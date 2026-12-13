@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import Button from '../Button';
 import EventCategoryIcon from '../calendar/EventCategoryIcon';
 import { EVENT_CATEGORY_OPTIONS } from '../../data/eventCategories';
-import { EVENT_COLORS } from '../../data/sampleEvents';
+import { EVENT_COLORS } from '../../utils/eventColors';
 import { getMonthWeeks, getWeekdayLabels, isSameDay } from '../../utils/date';
 import './Sidebar.css';
 

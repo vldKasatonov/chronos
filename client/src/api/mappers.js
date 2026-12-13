@@ -1,6 +1,6 @@
 // Conversion between the API format (snake_case, UTC ISO dates, #rrggbb colors)
 // and the format the calendar UI works with (camelCase, local dates and "HH:MM" times, named colors).
-import { EVENT_COLORS } from '../data/sampleEvents';
+import { EVENT_COLORS } from '../utils/eventColors';
 
 const DEFAULT_COLOR = 'blue';
 

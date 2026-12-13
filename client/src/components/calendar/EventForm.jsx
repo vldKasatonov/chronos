@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { EVENT_COLORS } from '../../data/sampleEvents';
+import { EVENT_COLORS } from '../../utils/eventColors';
 import { createInitialEventForm } from './EventFormUtils';
 import './EventForm.css';
 

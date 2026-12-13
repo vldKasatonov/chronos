@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { getMonthWeeks, getWeekdayLabels, isSameDay, toKey } from '../../utils/date';
-import { EVENT_COLORS, groupEventsByDate } from '../../data/sampleEvents';
+import { EVENT_COLORS } from '../../utils/eventColors';
+import { groupEventsByDate } from '../../utils/groupEventsByDate';
 import './YearView.css';
 
 const MONTHS = Array.from({ length: 12 }, (_, month) => month);

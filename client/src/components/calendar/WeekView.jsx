@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getISOWeekNumber, getWeekDays, isSameDay, toKey } from '../../utils/date';
-import { EVENT_COLORS, groupEventsByDate } from '../../data/sampleEvents';
+import { EVENT_COLORS } from '../../utils/eventColors';
+import { groupEventsByDate } from '../../utils/groupEventsByDate';
 import { layoutOverlappingEvents } from '../../utils/calendarLayout';
 import EventChip from './EventChip';
 import EventCategoryIcon from './EventCategoryIcon';
