@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.js';
 import { updateRegion } from '../../api/auth';
-import { getUnreadNotificationCount } from '../../api/calendar';
+import { resolveCalendarId } from '../../api/calendars';
+import useRegionOptions from '../../hooks/useRegionOptions';
+import usePendingInvitationCount from '../../hooks/usePendingInvitationCount';
 import ViewSelect from './ViewSelect';
 import './Header.css';
 
@@ -20,16 +22,6 @@ function Chevron({ direction }) {
         </svg>
     );
 }
-
-const REGIONS = [
-    { value: 'UA', label: 'Ukraine' },
-    { value: 'US', label: 'United States' },
-    { value: 'GB', label: 'United Kingdom' },
-    { value: 'CA', label: 'Canada' },
-    { value: 'PL', label: 'Poland' },
-    { value: 'DE', label: 'Germany' },
-    { value: 'FR', label: 'France' },
-];
 
 const searchDateFormatter = new Intl.DateTimeFormat(undefined, {
     month: 'short',
@@ -63,9 +55,11 @@ export default function Header({
     const [profileMenuOpen, setProfileMenuOpen] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
     const [loggingOut, setLoggingOut] = useState(false);
+    const [savingRegion, setSavingRegion] = useState(false);
+    const regionOptions = useRegionOptions(user?.region ?? 'UA');
     const profileRef = useRef(null);
     const searchInputRef = useRef(null);
-    const [unreadNotifications, setUnreadNotifications] = useState(getUnreadNotificationCount);
+    const unreadNotifications = usePendingInvitationCount();
     const name = user?.fullName || 'Your Name';
     const login = user?.login || 'username';
     const initial = name.trim().charAt(0).toUpperCase();
@@ -86,15 +80,17 @@ export default function Header({
         };
     }, [profileMenuOpen]);
 
-    useEffect(() => {
-        const syncNotifications = () => setUnreadNotifications(getUnreadNotificationCount());
-        const interval = window.setInterval(syncNotifications, 3000);
-        window.addEventListener('storage', syncNotifications);
-        return () => {
-            window.clearInterval(interval);
-            window.removeEventListener('storage', syncNotifications);
-        };
-    }, []);
+    const handleRegionChange = async (region) => {
+        setSavingRegion(true);
+        try {
+            await updateRegion(region);
+            setProfileMenuOpen(false);
+        } catch {
+            // The request error is already shown as a toast; the old region stays selected.
+        } finally {
+            setSavingRegion(false);
+        }
+    };
 
     const handleLogout = async () => {
         setLoggingOut(true);
@@ -187,9 +183,8 @@ export default function Header({
                             <>
                                 <ul>
                                     {searchResults.map((event) => {
-                                        const calendar = calendars.find((item) =>
-                                            item.id === (event.calendarId ?? 'main')
-                                        );
+                                        const calendarId = resolveCalendarId(event.calendarId, calendars);
+                                        const calendar = calendars.find((item) => item.id === calendarId);
                                         return (
                                             <li key={event.id}>
                                                 <button type="button" onClick={() => onSearchResult?.(event)}>
@@ -229,7 +224,7 @@ export default function Header({
                 type="button"
                 className="header-notifications-button"
                 onClick={() => navigate('/notifications')}
-                aria-label={`Notifications${unreadNotifications ? `, ${unreadNotifications} unread` : ''}`}
+                aria-label={`Notifications${unreadNotifications ? `, ${unreadNotifications} pending` : ''}`}
                 title="Notifications"
             >
                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -242,7 +237,7 @@ export default function Header({
             </button>
 
             <button type="button" className="header-create-button" onClick={onCreateEvent}
-                title="Create event (Ctrl+Alt+N)">
+                title="Create event (N or Alt+N)" aria-keyshortcuts="N Alt+N">
                 + Create event
             </button>
 
@@ -260,12 +255,9 @@ export default function Header({
                     <div className="header-profile-menu">
                         <label className="header-region-setting">
                             <span>National holiday region</span>
-                            <select value={user?.region ?? 'UA'}
-                                onChange={(event) => {
-                                    updateRegion(event.target.value);
-                                    setProfileMenuOpen(false);
-                                }}>
-                                {REGIONS.map((region) => (
+                            <select value={user?.region ?? 'UA'} disabled={savingRegion}
+                                onChange={(event) => handleRegionChange(event.target.value)}>
+                                {regionOptions.map((region) => (
                                     <option key={region.value} value={region.value}>{region.label}</option>
                                 ))}
                             </select>

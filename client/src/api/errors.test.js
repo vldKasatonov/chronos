@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getApiToastMessage, normalizeApiError } from './errors';
+import { getApiToastMessage, getFieldErrors, normalizeApiError } from './errors';
 
 describe('normalizeApiError', () => {
     it('maps server validation paths to registration fields', () => {
@@ -23,6 +23,25 @@ describe('normalizeApiError', () => {
             },
             status: 422,
         });
+    });
+
+    it('names a field by the last name in the path and shows the first issue of a 400', () => {
+        const error = {
+            response: {
+                status: 400,
+                data: {
+                    errors: [
+                        { path: ['attendees', 2], message: 'Invalid email' },
+                        { path: ['title'], message: 'Title is required' },
+                        { path: ['title'], message: 'Second title issue' },
+                    ],
+                },
+            },
+        };
+
+        expect(normalizeApiError(error).message).toBe('Invalid email');
+        expect(getFieldErrors(error)).toEqual({ attendees: 'Invalid email', title: 'Title is required' });
+        expect(getFieldErrors({ response: { status: 500, data: {} } })).toEqual({});
     });
 
     it('provides useful messages for network and authentication errors', () => {

@@ -1,4 +1,3 @@
-const createHttpError = require("http-errors");
 const authService = require('./auth.service');
 
 class AuthController {
@@ -7,7 +6,6 @@ class AuthController {
             const user = await authService.signUp(req.body);
             res.status(201).json(user);
         } catch (err) {
-            console.error(err);
             next(err);
         }
     }
@@ -18,7 +16,6 @@ class AuthController {
             res.cookie('refreshToken', refreshToken, { maxAge: 15 * 24 * 60 * 60 * 1000, httpOnly: true });
             return res.json(userData);
         } catch (err) {
-            console.log(err);
             next(err);
         }
     }
@@ -30,7 +27,6 @@ class AuthController {
             res.clearCookie('refreshToken');
             return res.json({ message: "Signed out" });
         } catch (err) {
-            console.log(err);
             next(err);
         }
     }
@@ -52,7 +48,6 @@ class AuthController {
         try {
             res.json(await authService.verifyEmail(req.body));
         } catch (err) {
-            console.log(err);
             next(err);
         }
     }
@@ -62,7 +57,6 @@ class AuthController {
             await authService.resendOtp(req.body);
             res.json({ message: "If the account exists and is not verified, a new code has been sent" });
         } catch (err) {
-            console.log(err);
             next(err);
         }
     }
@@ -72,7 +66,6 @@ class AuthController {
             await authService.forgotPassword(req.body);
             res.json({ message: "If the account exists, a reset code has been sent" });
         } catch (err) {
-            console.log(err);
             next(err);
         }
     }
@@ -82,10 +75,9 @@ class AuthController {
             await authService.resetPassword(req.body);
             res.json({ message: "Password has been changed" });
         } catch (err) {
-            console.log(err);
             next(err);
         }
     }
 }
 
-module.exports = new AuthController();
+module.exports = new AuthController();

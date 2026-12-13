@@ -13,7 +13,9 @@ function normalizeFieldErrors(errors) {
 
     if (Array.isArray(errors)) {
         return errors.reduce((result, error) => {
-            const field = error.path?.at?.(-1) ?? error.field;
+            // ['attendees', 2] is about the attendees field: take the last name, not the index.
+            const field = error.path?.findLast?.((part) => typeof part === 'string') ?? error.field;
+            if (field && result[FIELD_LABELS[field] ?? field]) return result;
             if (field) result[FIELD_LABELS[field] ?? field] = error.message ?? 'Invalid value';
             return result;
         }, {});
@@ -46,6 +48,10 @@ export function normalizeApiError(error) {
         message = 'An account with these details already exists.';
     } else if (status === 422 && !data?.message) {
         message = 'Please check the information you entered.';
+    } else if (status === 400 && !data?.message && !data?.error) {
+        // A validation error of the API (zod issues): the first issue says more than "status code 400".
+        const firstIssue = Array.isArray(data?.errors) ? data.errors[0]?.message : null;
+        message = firstIssue ?? 'Please check the information you entered.';
     }
 
     return {
@@ -53,6 +59,11 @@ export function normalizeApiError(error) {
         fieldErrors: normalizeFieldErrors(data?.errors ?? data?.details),
         status: status ?? null,
     };
+}
+
+// Field errors of a failed request ({ title: 'Title is required' }), empty for other errors.
+export function getFieldErrors(error) {
+    return error?.response?.status === 400 ? normalizeApiError(error).fieldErrors : {};
 }
 
 export function getApiToastMessage(error) {

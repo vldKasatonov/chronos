@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useToday } from '../../hooks/useToday';
 import { getMonthWeeks, getWeekdayLabels, isSameDay, toKey } from '../../utils/date';
-import { groupEventsByDate } from '../../data/sampleEvents';
+import { groupEventsByDate } from '../../utils/groupEventsByDate';
 import EventChip from './EventChip';
 import DayActionModal from './DayActionModal';
 import DayDetails from './DayDetails';
@@ -51,7 +52,7 @@ export default function MonthView({ date, events, onSelectDate, onEditEvent }) {
     const weeks = getMonthWeeks(date);
     const weekdays = getWeekdayLabels('short');
     const byDate = groupEventsByDate(events);
-    const today = useMemo(() => new Date(), []);
+    const today = useToday();
     const maxVisible = useMaxVisible(gridRef, weeks.length);
 
     return (

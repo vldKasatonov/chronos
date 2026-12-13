@@ -14,11 +14,40 @@ function addMeetingHour(time, date) {
     };
 }
 
+const API_FIELDS = {
+    title: 'title',
+    description: 'description',
+    location: 'location',
+    calendar_id: 'calendarId',
+    start_at: 'start',
+    end_at: 'end',
+    attendees: 'inviteEmail',
+    emails: 'inviteEmail',
+};
+// Reminders and tasks keep the same API fields in other form fields.
+const CATEGORY_FIELDS = {
+    reminder: { description: 'reminderText', start: 'reminderTime', end: 'reminderTime' },
+    task: { start: 'dueDate', end: 'dueDate' },
+};
+
+// API field errors ({ start_at: '...' }) -> errors of the event form fields of this category.
+export function eventFormErrorsFromApi(fieldErrors = {}, category = 'meeting') {
+    const result = {};
+    for (const [apiField, message] of Object.entries(fieldErrors)) {
+        const field = API_FIELDS[apiField];
+        if (!field) continue;
+        const formField = CATEGORY_FIELDS[category]?.[field] ?? field;
+        result[formField] ??= message;
+    }
+    return result;
+}
+
 export function createInitialEventForm(event = null, defaults = {}, calendars = []) {
     const editableCalendars = calendars.filter((calendar) =>
         calendar.checked !== false && calendar.readonly !== true
     );
-    const fallbackCalendar = editableCalendars.find((calendar) => calendar.fixed !== true)
+    // New events go to the main calendar unless another one is chosen.
+    const fallbackCalendar = editableCalendars.find((calendar) => calendar.type === 'main')
         ?? editableCalendars[0];
     const initialCategory = event?.category ?? defaults.category ?? 'meeting';
     const initialStart = event?.start ?? defaults.start ?? '';
@@ -34,7 +63,7 @@ export function createInitialEventForm(event = null, defaults = {}, calendars = 
         start: initialStart,
         end: event?.end ?? defaults.end ?? defaultMeetingEnd?.end ?? '',
         category: initialCategory,
-        calendarId: event?.calendarId ?? defaults.calendarId ?? fallbackCalendar?.id ?? 'main',
+        calendarId: event?.calendarId ?? defaults.calendarId ?? fallbackCalendar?.id ?? '',
         location: event?.location ?? '',
         inviteEmail: event?.inviteEmail ?? '',
         reminderTime: event?.reminderTime ?? defaults.start ?? '',
