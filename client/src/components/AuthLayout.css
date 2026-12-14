@@ -48,6 +48,37 @@
     overflow-wrap: anywhere;
 }
 
+.auth-notice {
+    margin: 0;
+    font-size: 0.875rem;
+    text-align: center;
+    color: var(--color-text-dark);
+    overflow-wrap: anywhere;
+}
+
+.auth-notice.is-error {
+    color: var(--color-error);
+}
+
+.auth-link-button {
+    align-self: center;
+    padding: var(--space-xs, 4px) var(--space-s);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--color-primary-dark);
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.auth-link-button:disabled {
+    cursor: default;
+    opacity: 0.6;
+    text-decoration: none;
+}
+
 .auth-footer {
     margin: var(--space-m) 0 0;
     font-size: 0.875rem;

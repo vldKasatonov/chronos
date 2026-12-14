@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { validateLogin, validateRegistration } from './authValidation';
+import { validateLogin, validateRegistration, validateVerification } from './authValidation';
+
+describe('email verification validation', () => {
+    it('requires a valid email and a 6-digit code', () => {
+        expect(validateVerification({ email: 'nope', otp: '12a' })).toEqual({
+            email: 'Enter a valid email address.',
+            otp: 'Enter the 6-digit code from the email.',
+        });
+    });
+
+    it('accepts a valid email and code', () => {
+        expect(validateVerification({ email: ' ada@example.com ', otp: ' 012345 ' })).toEqual({});
+    });
+});
 
 describe('login validation', () => {
     it('requires an identifier and password', () => {

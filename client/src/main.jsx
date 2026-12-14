@@ -6,6 +6,9 @@ import '@fontsource/poppins/600.css'
 import '@fontsource/poppins/700.css'
 import './index.css'
 import App from './App.jsx'
+import { removeLegacyStorage } from './api/session'
+
+removeLegacyStorage()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

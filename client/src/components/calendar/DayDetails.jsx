@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { EVENT_COLORS } from '../../data/sampleEvents';
+import { EVENT_COLORS } from '../../utils/eventColors';
 import './DayDetails.css';
 
 const dateFormatter = new Intl.DateTimeFormat('en-US', { dateStyle: 'full' });

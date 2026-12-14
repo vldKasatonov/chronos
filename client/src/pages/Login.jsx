@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { login } from '../api/auth';
+import { isEmailNotVerifiedError, login } from '../api/auth';
 import { normalizeApiError, notifyApiError } from '../api/errors';
 import AuthLayout from '../components/AuthLayout';
 import Input from '../components/Input';
@@ -13,7 +13,9 @@ export default function Login() {
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
     const location = useLocation();
-    const destination = location.state?.from?.pathname ?? '/';
+    // Keeps the query too: a link from an email (/calendar?event=<id>) opens that event after sign-in.
+    const from = location.state?.from;
+    const destination = from?.pathname ? `${from.pathname}${from.search ?? ''}` : '/';
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -35,6 +37,13 @@ export default function Login() {
             await login({ ...formData, identifier: formData.identifier.trim() });
             navigate(destination, { replace: true });
         } catch (error) {
+            if (isEmailNotVerifiedError(error)) {
+                const identifier = formData.identifier.trim().toLowerCase();
+                navigate('/verify-email', {
+                    state: { email: identifier.includes('@') ? identifier : '' },
+                });
+                return;
+            }
             const normalized = normalizeApiError(error);
             notifyApiError(error);
             setErrors(normalized.fieldErrors);
@@ -53,6 +62,9 @@ export default function Login() {
             }
         >
             <form className="auth-form" onSubmit={handleSubmit} noValidate>
+                {location.state?.notice && (
+                    <p className="auth-notice" role="status">{location.state.notice}</p>
+                )}
                 <Input
                     label="Login or Email:"
                     name="identifier"
