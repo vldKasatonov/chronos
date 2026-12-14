@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.js';
+import { updateRegion } from '../../api/auth';
 import { resolveCalendarId } from '../../api/calendars';
+import useRegionOptions from '../../hooks/useRegionOptions';
 import usePendingInvitationCount from '../../hooks/usePendingInvitationCount';
+import SearchSelect from '../SearchSelect';
 import ViewSelect from './ViewSelect';
 import './Header.css';
 
@@ -48,14 +51,58 @@ export default function Header({
     isMenuOpen = false,
     onMenuClick,
 }) {
-    const { user } = useAuth();
+    const { logout, user } = useAuth();
     const navigate = useNavigate();
+    const [profileMenuOpen, setProfileMenuOpen] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
+    const [loggingOut, setLoggingOut] = useState(false);
+    const [savingRegion, setSavingRegion] = useState(false);
+    const regionOptions = useRegionOptions(user?.region ?? 'UA');
+    const profileRef = useRef(null);
     const searchInputRef = useRef(null);
     const unreadNotifications = usePendingInvitationCount();
     const name = user?.fullName || 'Your Name';
     const login = user?.login || 'username';
     const initial = name.trim().charAt(0).toUpperCase();
+
+    useEffect(() => {
+        if (!profileMenuOpen) return undefined;
+        const handlePointerDown = (event) => {
+            if (!profileRef.current?.contains(event.target)) setProfileMenuOpen(false);
+        };
+        const handleKeyDown = (event) => {
+            if (event.key === 'Escape') setProfileMenuOpen(false);
+        };
+        document.addEventListener('mousedown', handlePointerDown);
+        window.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.removeEventListener('mousedown', handlePointerDown);
+            window.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [profileMenuOpen]);
+
+    const handleRegionChange = async (region) => {
+        setSavingRegion(true);
+        try {
+            await updateRegion(region);
+            setProfileMenuOpen(false);
+        } catch {
+            // The request error is already shown as a toast; the old region stays selected.
+        } finally {
+            setSavingRegion(false);
+        }
+    };
+
+    const handleLogout = async () => {
+        setLoggingOut(true);
+        try {
+            await logout();
+            navigate('/sign-in', { replace: true });
+        } finally {
+            setLoggingOut(false);
+            setProfileMenuOpen(false);
+        }
+    };
 
     return (
         <header className="header">
@@ -195,16 +242,33 @@ export default function Header({
                 + Create event
             </button>
 
-            <div className="header-profile">
+            <div className="header-profile" ref={profileRef}>
                 <button type="button" className="header-profile-trigger"
-                    aria-label={`Open profile for ${name}`}
-                    onClick={() => navigate('/profile')}>
+                    aria-label={`Account menu for ${name}`} aria-expanded={profileMenuOpen}
+                    onClick={() => setProfileMenuOpen((open) => !open)}>
                     <span className="header-profile-text">
                         <span className="header-profile-name" title={name}>{name}</span>
                         <span className="header-profile-login" title={`@${login}`}>@{login}</span>
                     </span>
                     <span className="header-avatar" title={`${name} (@${login})`} aria-hidden="true">{initial}</span>
                 </button>
+                {profileMenuOpen && (
+                    <div className="header-profile-menu">
+                        <div className="header-region-setting">
+                            <SearchSelect compact label="Country" name="profile-region"
+                                value={user?.region ?? 'UA'} options={regionOptions} disabled={savingRegion}
+                                emptyText="No countries found" onChange={handleRegionChange} />
+                        </div>
+                        <button type="button" onClick={handleLogout} disabled={loggingOut}>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+                                aria-hidden="true">
+                                <path d="M10 17l5-5-5-5M15 12H3M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
+                            </svg>
+                            {loggingOut ? 'Signing out...' : 'Sign out'}
+                        </button>
+                    </div>
+                )}
             </div>
         </header>
     );

@@ -17,7 +17,6 @@ describe('legacy storage cleanup', () => {
     it('removes data of the local-only version and keeps the session and preferences', () => {
         const storage = createStorage({
             chronos_users: '[]',
-            chronos_profile_overrides: '{}',
             chronos_events: '[]',
             chronos_notifications: '[]',
             'chronos_region_one@example.com': 'UA',

@@ -2,4 +2,4 @@ const getISODate = () => {
     return new Date().toISOString();
 };
 
-module.exports = getISODate;
+module.exports = getISODate;

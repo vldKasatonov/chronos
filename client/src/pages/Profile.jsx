@@ -45,7 +45,7 @@ export default function Profile() {
         setLoggingOut(true);
         try {
             await logout();
-            navigate('/login', { replace: true });
+            navigate('/sign-in', { replace: true });
         } finally {
             setLoggingOut(false);
         }

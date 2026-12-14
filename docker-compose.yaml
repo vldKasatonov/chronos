@@ -6,6 +6,7 @@ services:
       context: api
       target: runner
     profiles: [prod]
+    env_file: ./api/.env
     restart: unless-stopped
     ports:
       - "3000:3000"
@@ -51,6 +52,7 @@ services:
       context: api
       dockerfile: Dockerfile.dev
     profiles: [dev]
+    env_file: ./api/.env
     restart: unless-stopped
     ports:
       - "3000:3000"

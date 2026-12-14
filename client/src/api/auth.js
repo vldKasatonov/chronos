@@ -48,13 +48,24 @@ export async function logout() {
     }
 }
 
-export async function verifyEmail({ email, otp }) {
-    const { data } = await http.post('/auth/verify-email', { email, otp });
+// The account being confirmed is known to the API from an httpOnly cookie set on sign-up or sign-in,
+// so none of these sends the email. A 401 means that confirmation session is over.
+
+/** { email, resend_in: seconds until a new code may be sent } */
+export async function getVerificationStatus() {
+    const { data } = await http.get('/auth/verification');
     return data;
 }
 
-export async function resendVerificationCode(email) {
-    await http.post('/auth/resend-otp', { email });
+export async function verifyEmail(otp) {
+    const { data } = await http.post('/auth/verify-email', { otp });
+    return data;
+}
+
+/** { sent, resend_in } */
+export async function resendVerificationCode() {
+    const { data } = await http.post('/auth/resend-otp');
+    return data;
 }
 
 // The API answers 403 with this message when the account exists but the email is not confirmed yet.

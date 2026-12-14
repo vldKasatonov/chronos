@@ -3,8 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { register } from '../api/auth';
 import { normalizeApiError, notifyApiError } from '../api/errors';
 import AuthLayout from '../components/AuthLayout';
-import FormSelect from '../components/FormSelect';
 import Input from '../components/Input';
+import SearchSelect from '../components/SearchSelect';
 import Button from '../components/Button';
 import useRegionOptions from '../hooks/useRegionOptions';
 import { validateRegistration } from './authValidation';
@@ -17,7 +17,8 @@ export default function Register() {
         email: '',
         password: '',
         confirmPassword: '',
-        region: 'UA',
+        // No country is preselected: the user has to choose one.
+        region: '',
     });
     const [errors, setErrors] = useState({});
     const [loading, setLoading] = useState(false);
@@ -50,11 +51,16 @@ export default function Register() {
             // The API sends a confirmation code; login is refused until it is entered.
             // verification_sent is false when the email could not be sent.
             const codeSent = created?.verification_sent !== false;
-            navigate('/verify-email', { replace: true, state: { email, codeSent } });
+            // The email itself is not passed: the API knows the account from its confirmation cookie.
+            navigate('/verify-email', { replace: true, state: { codeSent } });
         } catch (error) {
             const normalized = normalizeApiError(error);
-            notifyApiError(error);
-            setErrors((current) => ({ ...current, ...normalized.fieldErrors }));
+            // Errors about fields are shown under them; a toast only for the rest (taken username, no connection).
+            if (Object.keys(normalized.fieldErrors).length) {
+                setErrors((current) => ({ ...current, ...normalized.fieldErrors }));
+            } else {
+                notifyApiError(error);
+            }
         } finally {
             setLoading(false);
         }
@@ -62,32 +68,37 @@ export default function Register() {
 
     return (
         <AuthLayout
-            title="Registration"
-            footer={<>Have an account? <Link to="/login">Login</Link></>}
+            title="Create an account"
+            footer={<>Already have an account? <Link to="/sign-in">Sign in</Link></>}
         >
             <form className="auth-form" onSubmit={handleSubmit} noValidate>
-                <Input label="First name:" name="firstName" value={formData.firstName}
-                    onChange={handleChange} error={errors.firstName} autoComplete="given-name"
-                    placeholder="First name" />
-                <Input label="Last name:" name="lastName" value={formData.lastName}
-                    onChange={handleChange} error={errors.lastName} autoComplete="family-name"
-                    placeholder="Last name" />
-                <Input label="Username:" name="login" value={formData.login}
+                <Input label="Username" name="login" value={formData.login}
                     onChange={handleChange} error={errors.login} autoComplete="username"
                     placeholder="username" />
-                <Input label="Email:" name="email" type="email" value={formData.email}
+                <div className="auth-form-row">
+                    <Input label="First name" name="firstName" value={formData.firstName}
+                        onChange={handleChange} error={errors.firstName} autoComplete="given-name"
+                        placeholder="First name" />
+                    <Input label="Last name" name="lastName" value={formData.lastName}
+                        onChange={handleChange} error={errors.lastName} autoComplete="family-name"
+                        placeholder="Last name" />
+                </div>
+                <Input label="Email" name="email" type="email" value={formData.email}
                     onChange={handleChange} error={errors.email} autoComplete="email"
                     placeholder="email@example.com" />
-                <FormSelect label="Country/region for national holidays:" name="region"
-                    value={formData.region} onChange={handleChange} error={errors.region} options={regionOptions} />
-                <Input label="Password:" name="password" type="password" value={formData.password}
+                <SearchSelect label="Country" name="region"
+                    hint="Used to show national holidays in your calendar."
+                    value={formData.region} options={regionOptions} error={errors.region}
+                    emptyText="No countries found" placeholder="Select your country"
+                    onChange={(region) => handleChange({ target: { name: 'region', value: region } })} />
+                <Input label="Password" name="password" type="password" value={formData.password}
                     onChange={handleChange} error={errors.password} autoComplete="new-password"
                     placeholder="At least 8 characters" />
-                <Input label="Password confirmation:" name="confirmPassword" type="password"
+                <Input label="Confirm password" name="confirmPassword" type="password"
                     value={formData.confirmPassword} onChange={handleChange}
                     error={errors.confirmPassword} autoComplete="new-password"
                     placeholder="Repeat your password" />
-                <Button loading={loading} loadingText="Registering...">Sign up</Button>
+                <Button loading={loading} loadingText="Signing up...">Sign up</Button>
             </form>
         </AuthLayout>
     );

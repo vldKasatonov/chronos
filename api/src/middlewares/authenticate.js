@@ -21,4 +21,4 @@ module.exports = (req, res, next) => {
         }
         return next(createHttpError.Unauthorized("Invalid or expired token"));
     }
-};
+};

@@ -5,7 +5,7 @@ const NAME_REGEX = /^[A-Za-z]{1,32}$/;
 export function validateLogin(formData) {
     const errors = {};
     if (!formData.identifier.trim()) {
-        errors.identifier = 'Login or email is required';
+        errors.identifier = 'Username or email is required';
     }
     if (!formData.password) {
         errors.password = 'Password is required';
@@ -15,9 +15,6 @@ export function validateLogin(formData) {
 
 export function validateVerification(formData) {
     const errors = {};
-    if (!EMAIL_REGEX.test(formData.email.trim())) {
-        errors.email = 'Enter a valid email address.';
-    }
     if (!/^\d{6}$/.test(formData.otp.trim())) {
         errors.otp = 'Enter the 6-digit code from the email.';
     }
@@ -39,6 +36,9 @@ export function validateRegistration(formData) {
         errors.email = 'Email is required.';
     } else if (!EMAIL_REGEX.test(formData.email.trim())) {
         errors.email = 'Enter a valid email address.';
+    }
+    if (!formData.region) {
+        errors.region = 'Please choose your country.';
     }
     if (formData.password.length < 8 || formData.password.length > 64 ||
         !/[A-Z]/.test(formData.password) || !/[a-z]/.test(formData.password) ||

@@ -36,7 +36,7 @@ export default function DayDetails({ date, events, onClose, onEditEvent }) {
     return createPortal(
         <div className="day-details-backdrop" onClick={onClose}>
             <div
-                className="day-details themed-scrollbar"
+                className="day-details"
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="day-details-title"

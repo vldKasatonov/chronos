@@ -13,9 +13,11 @@ const instance = axios.create({
 });
 
 // Auth form requests show their errors inside the form, not as a toast.
-const AUTH_FORM_PATH = /\/auth\/(?:sign-in|sign-up|verify-email|resend-otp|forgot-password|reset-password)(?:[?#]|$)/i;
+const AUTH_FORM_PATH = /\/auth\/(?:sign-in|sign-up|verification|verify-email|resend-otp|forgot-password|reset-password)(?:[?#]|$)/i;
 // A 401 from these must not start another refresh.
 const NO_REFRESH_PATH = /\/auth\/(?:sign-in|sign-up|refresh|sign-out)(?:[?#]|$)/i;
+// A 401 from these is about the email confirmation session, not the signed-in session.
+const CONFIRMATION_PATH = /\/auth\/(?:verification|verify-email|resend-otp)(?:[?#]|$)/i;
 
 let refreshPromise = null;
 
@@ -46,7 +48,9 @@ instance.interceptors.response.use(
         const config = error.config ?? {};
         const requestPath = config.url ?? '';
 
-        if (error.response?.status === 401 && getToken() && !config._retried && !NO_REFRESH_PATH.test(requestPath)) {
+        if (CONFIRMATION_PATH.test(requestPath)) {
+            // Handled by the confirmation page itself.
+        } else if (error.response?.status === 401 && getToken() && !config._retried && !NO_REFRESH_PATH.test(requestPath)) {
             config._retried = true;
             try {
                 const token = await refreshSession();

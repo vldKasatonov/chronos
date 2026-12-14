@@ -3,6 +3,7 @@ const { Router } = require("express");
 const validate = require("../../middlewares/validate");
 const schemas = require("./auth.schemas");
 const controller = require("./auth.controller");
+const pendingVerification = require("./pendingVerification");
 
 const router = Router();
 
@@ -28,15 +29,23 @@ router.post(
     controller.refresh
 );
 
+// The account being confirmed comes from the confirmation cookie set on sign-up or sign-in, never from the body.
+router.get(
+    '/verification',
+    pendingVerification.require,
+    controller.verificationStatus
+);
+
 router.post(
     '/verify-email',
+    pendingVerification.require,
     validate(schemas.verifyEmail),
     controller.verifyEmail
 );
 
 router.post(
     '/resend-otp',
-    validate(schemas.resendOtp),
+    pendingVerification.require,
     controller.resendOtp
 );
 
@@ -52,4 +61,4 @@ router.post(
     controller.resetPassword
 );
 
-module.exports = router;
+module.exports = router;

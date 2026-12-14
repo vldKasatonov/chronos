@@ -8,7 +8,7 @@ import { EVENT_COLORS } from '../../utils/eventColors';
 import { getMonthWeeks, getWeekdayLabels, isSameDay } from '../../utils/date';
 import './Sidebar.css';
 
-const WEEKDAYS = getWeekdayLabels('narrow');
+const WEEKDAYS = getWeekdayLabels('narrow'); 
 
 function MiniCalendar() {
     const today = useToday();

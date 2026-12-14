@@ -4,7 +4,9 @@
     gap: var(--space-xs);
 }
 
+/* Indented like the text inside the rounded field and the hint and error lines under it. */
 .form-label {
+    padding-left: var(--space-m);
     font-size: 0.9375rem;
     font-weight: 500;
     color: var(--color-primary-dark);
@@ -12,12 +14,63 @@
 
 .form-input {
     width: 100%;
-    padding: 10px var(--space-m);
+    height: 44px;
+    padding: 0 var(--space-m);
     font-size: 1rem;
     color: var(--color-text-dark);
     background: var(--color-surface);
     border: 2px solid var(--color-primary);
     border-radius: var(--radius-pill);
+}
+
+.form-input-control {
+    position: relative;
+}
+
+.form-input-with-toggle {
+    padding-right: 48px;
+}
+
+.form-password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    color: var(--color-primary-dark);
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    transform: translateY(-50%);
+    cursor: pointer;
+    /* A long press on a phone must not select text or open the system menu. */
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.form-password-toggle:hover,
+.form-password-toggle:focus-visible {
+    background: var(--color-grid-bg);
+    outline: none;
+}
+
+.form-password-toggle svg {
+    width: 20px;
+    height: 20px;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Hides the browser's own reveal button (Edge), so there is only one eye. */
+.form-input::-ms-reveal {
+    display: none;
 }
 
 .form-input::placeholder {

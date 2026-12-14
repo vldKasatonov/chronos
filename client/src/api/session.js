@@ -48,7 +48,6 @@ export function clearSession() {
 // Everything lives on the server now, so these keys are only left over in old browsers.
 const LEGACY_KEYS = [
     'chronos_users',
-    'chronos_profile_overrides',
     'chronos_calendars',
     'chronos_events',
     'chronos_calendar_visibility',

@@ -1,0 +1,127 @@
+.search-select-control {
+    position: relative;
+}
+
+.search-select-input {
+    width: 100%;
+    height: 44px;
+    padding: 0 40px 0 var(--space-m);
+    color: var(--color-text-dark);
+    background: var(--color-surface);
+    border: 2px solid var(--color-primary);
+    border-radius: var(--radius-pill);
+    font: inherit;
+    cursor: pointer;
+}
+
+.search-select-input:focus {
+    outline: 2px solid transparent;
+    box-shadow: 0 0 0 3px rgba(101, 150, 243, 0.25);
+    cursor: text;
+}
+
+.search-select-input::placeholder {
+    color: var(--color-placeholder);
+}
+
+/* Same size as the placeholders of the other form fields (Input.css); the compact variant keeps its own size. */
+.form-field .search-select-input::placeholder {
+    font-size: 0.875rem;
+}
+
+.search-select-input:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.form-field-error .search-select-input {
+    border-color: var(--color-error);
+}
+
+.search-select-chevron {
+    position: absolute;
+    top: 50%;
+    right: 16px;
+    width: 16px;
+    height: 16px;
+    stroke: var(--color-primary-dark);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.search-select-list {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    left: 0;
+    z-index: 30;
+    max-height: 240px;
+    margin: 0;
+    padding: 4px;
+    overflow-y: auto;
+    list-style: none;
+    background: var(--color-surface);
+    border: 1px solid var(--color-grid-line-soft);
+    border-radius: 16px;
+    box-shadow: 0 12px 28px rgba(43, 43, 43, 0.16);
+}
+
+.search-select-option,
+.search-select-empty {
+    padding: 8px 12px;
+    color: var(--color-text-dark);
+    border-radius: 10px;
+}
+
+.search-select-option {
+    cursor: pointer;
+}
+
+.search-select-option-active {
+    background: var(--color-grid-bg);
+}
+
+.search-select-option[aria-selected="true"] {
+    color: var(--color-primary-dark);
+    font-weight: 600;
+}
+
+.search-select-empty {
+    color: var(--color-placeholder);
+}
+
+.form-hint-text {
+    padding-left: var(--space-m);
+    font-size: 0.8125rem;
+    color: var(--color-placeholder);
+}
+
+/* Compact variant: smaller field, for menus. */
+.search-select-compact {
+    display: grid;
+    gap: 6px;
+}
+
+.search-select-compact .search-select-input {
+    min-height: 38px;
+    padding: 6px 34px 6px 10px;
+    border-width: 1.5px;
+    border-radius: 10px;
+}
+
+.search-select-compact .search-select-chevron {
+    right: 10px;
+}
+
+.search-select-compact .search-select-list {
+    max-height: 200px;
+    border-radius: 12px;
+}
+
+.search-select-compact .search-select-option,
+.search-select-compact .search-select-empty {
+    padding: 6px 10px;
+}

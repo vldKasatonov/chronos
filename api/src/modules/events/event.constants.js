@@ -1,0 +1,25 @@
+const CATEGORIES = { ARRANGEMENT: "arrangement", REMINDER: "reminder", TASK: "task" };
+const ATTENDEE_STATUSES = { PENDING: "pending", ACCEPTED: "accepted", DECLINED: "declined" };
+
+// Same as the default in Google Calendar.
+const DEFAULT_ARRANGEMENT_DURATION_MS = 60 * 60 * 1000;
+const MAX_RANGE_DAYS = 400;
+const MAX_ATTENDEES = 50;
+const MAX_ATTENDEES_PER_REQUEST = 20;
+const MAX_REMINDERS = 5;
+const MAX_REMINDER_MINUTES = 28 * 24 * 60;
+const LIST_LIMIT = 500;
+const SEARCH_LIMIT = 100;
+
+module.exports = {
+    CATEGORIES,
+    ATTENDEE_STATUSES,
+    DEFAULT_ARRANGEMENT_DURATION_MS,
+    MAX_RANGE_DAYS,
+    MAX_ATTENDEES,
+    MAX_ATTENDEES_PER_REQUEST,
+    MAX_REMINDERS,
+    MAX_REMINDER_MINUTES,
+    LIST_LIMIT,
+    SEARCH_LIMIT,
+};
