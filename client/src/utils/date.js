@@ -1,4 +1,4 @@
-export const WEEK_START = 0; 
+export const WEEK_START = 0;
 
 const monthYearFormatter = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' });
 const shortMonthFormatter = new Intl.DateTimeFormat('en-US', { month: 'short' });

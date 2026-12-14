@@ -11,7 +11,7 @@ const shortMonthFormatter = new Intl.DateTimeFormat('en-US', { month: 'short' })
 const fullDateFormatter = new Intl.DateTimeFormat('en-US', { dateStyle: 'full' });
 
 const MIN_ROW_HEIGHT = 96;
-const CELL_CHROME = 42; 
+const CELL_CHROME = 42;
 const CHIP_HEIGHT = 22;
 const CHIP_GAP = 3;
 const MOBILE_QUERY = '(max-width: 600px)';
