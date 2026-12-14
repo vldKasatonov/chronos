@@ -5,10 +5,21 @@ const NAME_REGEX = /^[A-Za-z]{1,32}$/;
 export function validateLogin(formData) {
     const errors = {};
     if (!formData.identifier.trim()) {
-        errors.identifier = 'Username or email is required.';
+        errors.identifier = 'Login or email is required';
     }
     if (!formData.password) {
-        errors.password = 'Password is required.';
+        errors.password = 'Password is required';
+    }
+    return errors;
+}
+
+export function validateVerification(formData) {
+    const errors = {};
+    if (!EMAIL_REGEX.test(formData.email.trim())) {
+        errors.email = 'Enter a valid email address.';
+    }
+    if (!/^\d{6}$/.test(formData.otp.trim())) {
+        errors.otp = 'Enter the 6-digit code from the email.';
     }
     return errors;
 }

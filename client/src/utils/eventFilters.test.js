@@ -1,46 +1,42 @@
 import { describe, expect, it } from 'vitest';
-import { filterVisibleEvents, getEventAuthorIds, searchEvents } from './eventFilters';
+import { filterVisibleEvents } from './eventFilters';
 
 const events = [
-    { id: 1, title: 'Planning', date: '2026-03-02', calendarId: 'main' },
-    { id: 2, title: 'Dentist', date: '2026-03-01', calendarId: 'main', category: 'reminder', description: 'Annual checkup' },
-    { id: 3, title: 'Planning review', date: '2026-03-03', calendarId: 'shared', category: 'task' },
+    { id: 1, title: 'Planning', date: '2026-03-02', calendarId: 'main-id' },
+    { id: 2, title: 'Dentist', date: '2026-03-01', calendarId: 'main-id', category: 'reminder' },
+    { id: 3, title: 'Planning review', date: '2026-03-03', calendarId: 'shared-id', category: 'task' },
+    { id: 4, title: 'Invitation', date: '2026-03-04', calendarId: 'foreign-id', category: 'meeting' },
 ];
 
+const allCategories = { meeting: true, reminder: true, task: true };
+
 describe('event filters', () => {
-    it('gets distinct authors only from enabled calendars, regardless of the current date view', () => {
-        const allEvents = [
-            ...events,
-            { id: 4, title: 'Older shared event', date: '2025-01-01', calendarId: 'shared', owner: 'guest-1' },
-            { id: 5, title: 'Private event', date: '2026-03-02', calendarId: 'private', owner: 'private-1' },
-        ];
-
-        expect(getEventAuthorIds(allEvents, new Set(['main', 'shared'])))
-            .toEqual(['guest-1']);
-    });
-
     it('filters by visible calendar and category, treating missing category as meeting', () => {
         const visible = filterVisibleEvents(events, {
-            calendarIds: new Set(['main', 'shared']),
+            calendarIds: new Set(['main-id', 'shared-id']),
             categoryVisibility: { meeting: false, reminder: true, task: true },
         });
 
         expect(visible.map((event) => event.id)).toEqual([2, 3]);
     });
 
-    it('searches title and description, applies visibility filters, and sorts by date', () => {
-        const results = searchEvents(events, 'checkup', {
-            calendarIds: new Set(['main']),
-            categoryVisibility: { meeting: true, reminder: true, task: true },
+    it('hides events of unchecked calendars', () => {
+        const visible = filterVisibleEvents(events, {
+            calendarIds: new Set(['main-id']),
+            knownCalendarIds: new Set(['main-id', 'shared-id']),
+            categoryVisibility: allCategories,
         });
 
-        expect(results.map((event) => event.id)).toEqual([2]);
+        expect(visible.map((event) => event.id)).toEqual([1, 2, 4]);
     });
 
-    it('returns no results for a blank query', () => {
-        expect(searchEvents(events, '   ', {
-            calendarIds: new Set(['main', 'shared']),
-            categoryVisibility: { meeting: true, reminder: true, task: true },
-        })).toEqual([]);
+    it('keeps invitations from calendars the user is not a member of', () => {
+        const visible = filterVisibleEvents(events, {
+            calendarIds: new Set(),
+            knownCalendarIds: new Set(['main-id', 'shared-id']),
+            categoryVisibility: allCategories,
+        });
+
+        expect(visible.map((event) => event.id)).toEqual([4]);
     });
 });

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getISOWeekNumber, getWeekDays, isSameDay, toKey } from '../../utils/date';
-import { EVENT_COLORS, groupEventsByDate } from '../../data/sampleEvents';
+import { EVENT_COLORS } from '../../utils/eventColors';
+import { groupEventsByDate } from '../../utils/groupEventsByDate';
 import { layoutOverlappingEvents } from '../../utils/calendarLayout';
 import EventChip from './EventChip';
 import EventCategoryIcon from './EventCategoryIcon';
@@ -28,19 +29,8 @@ function useNow() {
 export default function WeekView({ date, events, onSelectDate, onEditEvent }) {
     const scrollRef = useRef(null);
     const now = useNow();
-    const days = getWeekDays(date);
-    const weekKey = toKey(days[0]);
-    const selectedDayIndex = days.findIndex((day) => isSameDay(day, date));
-    const initialDayOffset = Math.max(0, Math.min(4, selectedDayIndex - 1));
-    const [daySelection, setDaySelection] = useState({
-        week: weekKey,
-        offset: initialDayOffset,
-    });
-    const dayOffset = daySelection.week === weekKey ? daySelection.offset : 0;
-    const [isMobile, setIsMobile] = useState(() =>
-        typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches
-    );
-    const visibleDays = isMobile ? days.slice(dayOffset, dayOffset + 3) : days;
+    // All seven days on every screen: narrow screens get narrow columns, not pages of days.
+    const visibleDays = getWeekDays(date);
     const byDate = groupEventsByDate(events);
     const nowMinutes = now.getHours() * 60 + now.getMinutes();
     const weekNumber = getISOWeekNumber(date);
@@ -52,30 +42,8 @@ export default function WeekView({ date, events, onSelectDate, onEditEvent }) {
         element.scrollTop = hourHeight * 7;
     }, []);
 
-    useEffect(() => {
-        const media = window.matchMedia('(max-width: 640px)');
-        const updateViewport = () => setIsMobile(media.matches);
-        media.addEventListener?.('change', updateViewport);
-        return () => media.removeEventListener?.('change', updateViewport);
-    }, []);
-
-    const firstVisibleDay = days[dayOffset];
-    const lastVisibleDay = days[Math.min(dayOffset + 2, days.length - 1)];
-    const rangeLabel = `${weekdayFormatter.format(firstVisibleDay)}–${weekdayFormatter.format(lastVisibleDay)}, days ${dayOffset + 1}–${Math.min(dayOffset + 3, 7)} of 7`;
-
     return (
         <section className="week-view" aria-label="Week view">
-            <nav className="week-mobile-nav" aria-label="Days in the selected week">
-                <button type="button" aria-label="Show previous days" disabled={dayOffset === 0}
-                    onClick={() => setDaySelection({ week: weekKey, offset: Math.max(0, dayOffset - 1) })}>
-                    <span aria-hidden="true">‹</span> Previous
-                </button>
-                <span aria-live="polite">{rangeLabel}</span>
-                <button type="button" aria-label="Show next days" disabled={dayOffset >= 4}
-                    onClick={() => setDaySelection({ week: weekKey, offset: Math.min(4, dayOffset + 1) })}>
-                    Next <span aria-hidden="true">›</span>
-                </button>
-            </nav>
             <div className="week-scroll themed-scrollbar" ref={scrollRef}>
                 <div className="week-grid">
                     <div className="week-top">

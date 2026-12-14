@@ -108,27 +108,6 @@
     overflow-wrap: anywhere;
 }
 
-.event-preview-profile-link {
-    padding: 0;
-    color: var(--color-primary-dark);
-    font: inherit;
-    font-weight: 600;
-    text-align: left;
-    background: none;
-    border: 0;
-    cursor: pointer;
-}
-
-.event-preview-profile-link:hover {
-    text-decoration: underline;
-}
-
-.event-preview-profile-link:focus-visible {
-    border-radius: 2px;
-    outline: 2px solid var(--color-primary-dark);
-    outline-offset: 2px;
-}
-
 .event-preview-participants dd {
     display: grid;
     gap: 6px;
@@ -282,4 +261,44 @@
 
 .event-delete-confirm p {
     line-height: 1.6;
+}
+
+.event-preview-rsvp {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    color: var(--color-text-dark);
+    background: var(--color-grid-bg);
+    border: 1px solid var(--color-grid-line-soft);
+    border-radius: 12px;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.event-preview-rsvp span {
+    flex: 1 1 auto;
+}
+
+.event-preview-rsvp button {
+    min-height: 34px;
+    padding: 0 14px;
+    color: var(--color-text-dark);
+    background: #ffffff;
+    border: 1px solid var(--color-grid-line-soft);
+    border-radius: 999px;
+    font: inherit;
+    cursor: pointer;
+}
+
+.event-preview-rsvp button.is-primary {
+    color: #ffffff;
+    background: var(--color-primary-dark);
+    border-color: var(--color-primary-dark);
+}
+
+.event-preview-rsvp button:disabled {
+    opacity: 0.6;
+    cursor: wait;
 }

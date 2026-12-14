@@ -1,20 +1,17 @@
 import { useState } from 'react';
+import { useToday } from '../../hooks/useToday';
 import { createPortal } from 'react-dom';
-import { getPublicUserProfile } from '../../api/auth';
 import Button from '../Button';
 import EventCategoryIcon from '../calendar/EventCategoryIcon';
 import { EVENT_CATEGORY_OPTIONS } from '../../data/eventCategories';
+import { EVENT_COLORS } from '../../utils/eventColors';
 import { getMonthWeeks, getWeekdayLabels, isSameDay } from '../../utils/date';
 import './Sidebar.css';
-
-const MY_CALENDARS = [
-    { id: 'main', name: 'Main', checked: true, fixed: true },
-];
 
 const WEEKDAYS = getWeekdayLabels('narrow');
 
 function MiniCalendar() {
-    const [today] = useState(() => new Date());
+    const today = useToday();
     const weeks = getMonthWeeks(today);
     const title = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(today);
 
@@ -49,17 +46,7 @@ function MiniCalendar() {
     );
 }
 
-function CalendarList({
-    id,
-    title,
-    items,
-    onToggle,
-    onDelete,
-    onEdit,
-    onLeave,
-    onOpenProfile,
-    emptyText,
-}) {
+function CalendarList({ id, title, items, onToggle, onDelete, onEdit, onLeave, emptyText }) {
     return (
         <section aria-labelledby={`${id}-title`}>
             <h2 id={`${id}-title`} className="sidebar-heading">{title}</h2>
@@ -68,24 +55,22 @@ function CalendarList({
                     <li className="sidebar-calendar-empty">{emptyText}</li>
                 )}
                 {items.map((item) => {
-                    const owner = item.role !== 'owner' && item.owner
-                        ? getPublicUserProfile(item.owner)
-                        : null;
+                    const isMain = item.type === 'main';
                     return (
                     <li key={item.id}>
                         <label className="sidebar-check" title={item.fixed
-                            ? (item.id === 'main' ? 'Main calendar: always visible' : 'Read-only national holidays')
+                            ? (isMain ? 'Main calendar: always visible' : 'Read-only national holidays')
                             : item.description}>
                             <input type="checkbox" checked={item.checked !== false}
                                 onChange={(event) => onToggle?.(item.id, event.target.checked)}
-                                disabled={item.id === 'main'} />
+                                disabled={item.canBeHidden === false} />
                             <span className="sidebar-calendar-dot"
-                                style={{ background: item.color === 'red' ? '#F3000E' : item.color === 'green' ? '#83B366' : item.color === 'purple' ? '#D3A4EA' : '#3A6FD8' }} />
+                                style={{ background: item.colorHex ?? (EVENT_COLORS[item.color] ?? EVENT_COLORS.blue).bg }} />
                             <span className="sidebar-check-name">{item.name}</span>
                         </label>
                         {item.fixed && (
                             <span className="sidebar-calendar-status">
-                                {item.id === 'main' ? 'Main calendar' : 'Read-only'}
+                                {isMain ? 'Main calendar' : 'Read-only'}
                             </span>
                         )}
                         {!item.fixed && item.type === 'custom' && (
@@ -97,16 +82,6 @@ function CalendarList({
                                         : 'Viewer'}
                             </span>
                         )}
-                        {owner && onOpenProfile && (
-                            <button type="button" className="sidebar-calendar-owner"
-                                onClick={() => onOpenProfile(owner.login)}
-                                aria-label={`View ${owner.fullName || owner.login}'s profile`}
-                                title={`View ${owner.fullName || owner.login}'s profile`}>
-                                {owner.avatar
-                                    ? <img src={owner.avatar} alt="" />
-                                    : (owner.fullName || owner.login).trim().charAt(0).toUpperCase()}
-                            </button>
-                        )}
                         {onEdit && item.type === 'custom' && item.role === 'owner' && (
                             <button type="button" className="sidebar-calendar-edit"
                                 onClick={() => onEdit(item)} aria-label={`Edit ${item.name}`}>
@@ -117,7 +92,7 @@ function CalendarList({
                                 </svg>
                             </button>
                         )}
-                        {onDelete && item.role === 'owner' && item.id !== 'main' && (
+                        {onDelete && item.canBeDeleted && (
                             <button type="button" className="sidebar-calendar-delete"
                                 onClick={() => onDelete(item.id)} aria-label={`Delete ${item.name}`}>
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
@@ -148,13 +123,12 @@ function CalendarList({
 export default function Sidebar({
     isOpen,
     onClose,
-    calendars = MY_CALENDARS,
+    calendars = [],
     onCreateCalendar,
     onToggleCalendar,
     onDeleteCalendar,
     onEditCalendar,
     onLeaveCalendar,
-    onOpenProfile,
     categoryVisibility = {},
     onToggleCategory,
 }) {
@@ -211,7 +185,6 @@ export default function Sidebar({
                 )}
                 onToggle={onToggleCalendar}
                 onLeave={(calendar) => setCalendarToLeave(calendar)}
-                onOpenProfile={onOpenProfile}
                 emptyText="No shared calendars"
             />
 

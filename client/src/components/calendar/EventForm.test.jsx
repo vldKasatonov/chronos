@@ -2,7 +2,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import EventForm from './EventForm';
-import { createInitialEventForm } from './EventFormUtils';
+import { createInitialEventForm, eventFormErrorsFromApi } from './EventFormUtils';
 
 const calendars = [{ id: 'main', name: 'Main', color: 'blue' }];
 const renderForm = (category) => renderToStaticMarkup(
@@ -45,5 +45,18 @@ describe('meeting defaults', () => {
     it('keeps the one-hour duration across midnight', () => {
         expect(createInitialEventForm(null, { date: '2026-12-10', start: '23:30' }, calendars))
             .toMatchObject({ end: '00:30', endDate: '2026-12-11' });
+    });
+});
+
+describe('eventFormErrorsFromApi', () => {
+    it('puts API field errors under the fields of the chosen category', () => {
+        const apiErrors = { title: 'Title is required', start_at: 'Invalid date', description: 'Too long', extra: 'x' };
+
+        expect(eventFormErrorsFromApi(apiErrors, 'meeting'))
+            .toEqual({ title: 'Title is required', start: 'Invalid date', description: 'Too long' });
+        expect(eventFormErrorsFromApi(apiErrors, 'reminder'))
+            .toEqual({ title: 'Title is required', reminderTime: 'Invalid date', reminderText: 'Too long' });
+        expect(eventFormErrorsFromApi({ end_at: 'Invalid date' }, 'task')).toEqual({ dueDate: 'Invalid date' });
+        expect(eventFormErrorsFromApi({ attendees: 'Invalid email' })).toEqual({ inviteEmail: 'Invalid email' });
     });
 });

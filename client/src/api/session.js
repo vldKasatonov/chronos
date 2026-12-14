@@ -44,6 +44,34 @@ export function clearSession() {
     notifyAuthChange();
 }
 
+// Data of the former local-only version (mock users, calendars, events, invitations).
+// Everything lives on the server now, so these keys are only left over in old browsers.
+const LEGACY_KEYS = [
+    'chronos_users',
+    'chronos_profile_overrides',
+    'chronos_calendars',
+    'chronos_events',
+    'chronos_calendar_visibility',
+    'chronos_calendar_invitations',
+    'chronos_event_invitations',
+    'chronos_notifications',
+];
+const LEGACY_PREFIXES = ['chronos_region_'];
+
+export function removeLegacyStorage(storage = globalThis.localStorage) {
+    if (!storage) return;
+    try {
+        const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index));
+        for (const key of keys) {
+            if (LEGACY_KEYS.includes(key) || LEGACY_PREFIXES.some((prefix) => key?.startsWith(prefix))) {
+                storage.removeItem(key);
+            }
+        }
+    } catch {
+        // Storage can be unavailable (private mode); there is nothing to clean then.
+    }
+}
+
 export function hasSession() {
     return Boolean(getToken());
 }

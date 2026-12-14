@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { useToday } from '../../hooks/useToday';
 import { getMonthWeeks, getWeekdayLabels, isSameDay, toKey } from '../../utils/date';
-import { groupEventsByDate } from '../../data/sampleEvents';
+import { groupEventsByDate } from '../../utils/groupEventsByDate';
 import EventChip from './EventChip';
 import DayActionModal from './DayActionModal';
 import DayDetails from './DayDetails';
@@ -51,7 +52,7 @@ export default function MonthView({ date, events, onSelectDate, onEditEvent }) {
     const weeks = getMonthWeeks(date);
     const weekdays = getWeekdayLabels('short');
     const byDate = groupEventsByDate(events);
-    const [today] = useState(() => new Date());
+    const today = useToday();
     const maxVisible = useMaxVisible(gridRef, weeks.length);
 
     return (
@@ -88,9 +89,7 @@ export default function MonthView({ date, events, onSelectDate, onEditEvent }) {
                             role="button"
                             tabIndex={0}
                             aria-label={`${fullDateFormatter.format(day)}${
-                                dayEvents.length
-                                    ? `, ${dayEvents.length} ${dayEvents.length === 1 ? 'event' : 'events'}`
-                                    : ''
+                                dayEvents.length ? `, ${dayEvents.length} event(s)` : ''
                             }. Choose to create an event or view all events`}
                             onClick={(event) => {
                                 if (event.target.closest('.event-chip')) return;

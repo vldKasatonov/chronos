@@ -1,4 +1,4 @@
-import { EVENT_COLORS } from '../../data/sampleEvents';
+import { EVENT_COLORS } from '../../utils/eventColors';
 import EventCategoryIcon from './EventCategoryIcon';
 import './EventChip.css';
 

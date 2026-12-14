@@ -196,27 +196,6 @@
     color: var(--color-placeholder);
 }
 
-.notification-profile-link {
-    padding: 0;
-    color: var(--color-primary-dark);
-    font: inherit;
-    font-weight: 600;
-    text-align: left;
-    background: none;
-    border: 0;
-    cursor: pointer;
-}
-
-.notification-profile-link:hover {
-    text-decoration: underline;
-}
-
-.notification-profile-link:focus-visible {
-    border-radius: 2px;
-    outline: 2px solid var(--color-primary-dark);
-    outline-offset: 2px;
-}
-
 .notification-message {
     margin: 8px 0;
     color: var(--color-text-dark);

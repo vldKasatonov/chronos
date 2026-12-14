@@ -34,7 +34,7 @@
 }
 
 @media (max-width: 600px) {
-    .floating-dot:nth-child(n + 33) {
+    .floating-dot:nth-child(n + 21) {
         display: none;
     }
 }

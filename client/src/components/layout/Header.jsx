@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.js';
-import { getUnreadNotificationCount } from '../../api/calendar';
+import { resolveCalendarId } from '../../api/calendars';
+import usePendingInvitationCount from '../../hooks/usePendingInvitationCount';
 import ViewSelect from './ViewSelect';
 import './Header.css';
 
@@ -51,20 +52,10 @@ export default function Header({
     const navigate = useNavigate();
     const [searchOpen, setSearchOpen] = useState(false);
     const searchInputRef = useRef(null);
-    const [unreadNotifications, setUnreadNotifications] = useState(getUnreadNotificationCount);
+    const unreadNotifications = usePendingInvitationCount();
     const name = user?.fullName || 'Your Name';
     const login = user?.login || 'username';
     const initial = name.trim().charAt(0).toUpperCase();
-
-    useEffect(() => {
-        const syncNotifications = () => setUnreadNotifications(getUnreadNotificationCount());
-        const interval = window.setInterval(syncNotifications, 3000);
-        window.addEventListener('storage', syncNotifications);
-        return () => {
-            window.clearInterval(interval);
-            window.removeEventListener('storage', syncNotifications);
-        };
-    }, []);
 
     return (
         <header className="header">
@@ -146,9 +137,8 @@ export default function Header({
                             <>
                                 <ul>
                                     {searchResults.map((event) => {
-                                        const calendar = calendars.find((item) =>
-                                            item.id === (event.calendarId ?? 'main')
-                                        );
+                                        const calendarId = resolveCalendarId(event.calendarId, calendars);
+                                        const calendar = calendars.find((item) => item.id === calendarId);
                                         return (
                                             <li key={event.id}>
                                                 <button type="button" onClick={() => onSearchResult?.(event)}>
@@ -188,7 +178,7 @@ export default function Header({
                 type="button"
                 className="header-notifications-button"
                 onClick={() => navigate('/notifications')}
-                aria-label={`Notifications${unreadNotifications ? `, ${unreadNotifications} unread` : ''}`}
+                aria-label={`Notifications${unreadNotifications ? `, ${unreadNotifications} pending` : ''}`}
                 title="Notifications"
             >
                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -201,22 +191,19 @@ export default function Header({
             </button>
 
             <button type="button" className="header-create-button" onClick={onCreateEvent}
-                title="Create event (Ctrl+Alt+N)">
+                title="Create event (N or Alt+N)" aria-keyshortcuts="N Alt+N">
                 + Create event
             </button>
 
             <div className="header-profile">
                 <button type="button" className="header-profile-trigger"
-                    aria-label={`Edit profile for ${name}`}
-                    title="Edit profile"
+                    aria-label={`Open profile for ${name}`}
                     onClick={() => navigate('/profile')}>
                     <span className="header-profile-text">
                         <span className="header-profile-name" title={name}>{name}</span>
                         <span className="header-profile-login" title={`@${login}`}>@{login}</span>
                     </span>
-                    <span className="header-avatar" title={`${name} (@${login})`} aria-hidden="true">
-                        {user?.avatar ? <img src={user.avatar} alt="" /> : initial}
-                    </span>
+                    <span className="header-avatar" title={`${name} (@${login})`} aria-hidden="true">{initial}</span>
                 </button>
             </div>
         </header>

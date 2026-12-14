@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
-import { EVENT_COLORS } from '../../data/sampleEvents';
+import { EVENT_COLORS } from '../../utils/eventColors';
 import EventCategoryIcon from './EventCategoryIcon';
-import { getPublicUserProfile } from '../../api/auth';
-import { getEventInvitations } from '../../api/calendar';
+import { getEventCategory } from '../../data/eventCategories';
 import './EventPreview.css';
+
+const CATEGORY_NAMES = { meeting: 'Meeting', reminder: 'Reminder', task: 'Task' };
+const STATUS_NAMES = { accepted: 'accepted', declined: 'declined', pending: 'pending' };
 
 const dateFormatter = new Intl.DateTimeFormat('en-US', { dateStyle: 'full' });
 
@@ -16,9 +17,18 @@ export default function EventPreview({
     onDelete,
     onColorChange,
     onToggleCompleted,
+    onRespond,
     onClose,
 }) {
-    const navigate = useNavigate();
+    const [answering, setAnswering] = useState(false);
+    const respond = async (status) => {
+        setAnswering(true);
+        try {
+            await onRespond?.(status);
+        } finally {
+            setAnswering(false);
+        }
+    };
     const closeRef = useRef(null);
     const onCloseRef = useRef(onClose);
 
@@ -27,9 +37,11 @@ export default function EventPreview({
     }, [onClose]);
     const [confirmDelete, setConfirmDelete] = useState(false);
     const calendar = calendars.find((item) => item.id === event.calendarId);
+    // An event the user is invited to belongs to someone else's calendar.
+    const calendarName = calendar?.name ?? (event.myStatus ? 'Invitation' : 'Calendar');
     const colors = EVENT_COLORS[event.color] ?? EVENT_COLORS.blue;
-    const invitations = getEventInvitations(event.id);
-    const owner = event.owner ? getPublicUserProfile(event.owner) : null;
+    const attendees = event.attendees ?? [];
+    const category = getEventCategory(event);
 
     useEffect(() => {
         closeRef.current?.focus();
@@ -52,7 +64,7 @@ export default function EventPreview({
                 <header className="event-preview-header">
                     <div>
                         <span className="event-preview-category-icon" style={{ color: colors.bg }}>
-                            <EventCategoryIcon category={event.category ?? 'meeting'} completed={event.completed} />
+                            <EventCategoryIcon category={category} completed={event.completed} />
                         </span>
                         <h2 id="event-preview-title">{event.title}</h2>
                     </div>
@@ -69,50 +81,48 @@ export default function EventPreview({
                     {event.start && <div><dt>Time</dt><dd>{event.start}–{event.end}</dd></div>}
                     {event.reminderTime && <div><dt>Reminder</dt><dd>{event.reminderTime}</dd></div>}
                     {event.dueDate && <div><dt>Due date</dt><dd>{event.dueDate}</dd></div>}
-                    <div><dt>Calendar</dt><dd>{calendar?.name ?? 'Main'}</dd></div>
-                    <div><dt>Category</dt><dd>{event.category ?? 'meeting'}</dd></div>
+                    <div><dt>Calendar</dt><dd>{calendarName}</dd></div>
+                    <div><dt>Category</dt><dd>{CATEGORY_NAMES[category] ?? category}</dd></div>
                     {event.location && <div><dt>Location</dt><dd>{event.location}</dd></div>}
                     {event.description && <div><dt>Description</dt><dd>{event.description}</dd></div>}
                     {event.reminderText && <div><dt>Reminder text</dt><dd>{event.reminderText}</dd></div>}
-                    {invitations.length > 0 && (
+                    {attendees.length > 0 && (
                         <div className="event-preview-participants">
                             <dt>Participants</dt>
                             <dd>
-                                {invitations.map((invitation) => {
-                                    const participant = getPublicUserProfile(invitation.email);
+                                {attendees.map((attendee) => {
+                                    const status = STATUS_NAMES[attendee.status] ?? 'pending';
                                     return (
-                                        <span key={invitation.id}>
-                                            {participant ? (
-                                                <button type="button" className="event-preview-profile-link"
-                                                    onClick={() => navigate(`/people/${encodeURIComponent(participant.login)}`)}>
-                                                    {participant.fullName || participant.login}
-                                                </button>
-                                            ) : <span>{invitation.email}</span>}
-                                            <span className={`event-preview-status is-${invitation.status}`}>
-                                                {invitation.status === 'accepted'
-                                                    ? 'accepted'
-                                                    : invitation.status === 'declined'
-                                                        ? 'declined'
-                                                        : 'pending'}
-                                            </span>
+                                        <span key={attendee.email}>
+                                            <span>{attendee.email}</span>
+                                            <span className={`event-preview-status is-${status}`}>{status}</span>
                                         </span>
                                     );
                                 })}
                             </dd>
                         </div>
                     )}
-                    {event.owner && (
-                        <div>
-                            <dt>Author</dt>
-                            <dd>{owner ? (
-                                <button type="button" className="event-preview-profile-link"
-                                    onClick={() => navigate(`/people/${encodeURIComponent(owner.login)}`)}>
-                                    {owner.fullName || owner.login}
-                                </button>
-                            ) : event.owner}</dd>
-                        </div>
-                    )}
+                    {event.ownerName && <div><dt>Author</dt><dd>{event.ownerName}</dd></div>}
                 </dl>
+
+                {event.myStatus && onRespond && (
+                    <div className="event-preview-rsvp" role="group" aria-label="Your answer">
+                        <span>
+                            {event.myStatus === 'pending' ? 'Will you attend?' : `You ${event.myStatus} this invitation`}
+                        </span>
+                        {event.myStatus !== 'declined' && (
+                            <button type="button" disabled={answering} onClick={() => respond('declined')}>
+                                Decline
+                            </button>
+                        )}
+                        {event.myStatus !== 'accepted' && (
+                            <button type="button" className="is-primary" disabled={answering}
+                                onClick={() => respond('accepted')}>
+                                Accept
+                            </button>
+                        )}
+                    </div>
+                )}
 
                 {event.category === 'task' && !event.readonly && (
                     <label className="event-preview-completion">

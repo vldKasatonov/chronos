@@ -10,10 +10,6 @@
     box-shadow: 0 6px 24px rgba(101, 150, 243, 0.14);
 }
 
-.week-mobile-nav {
-    display: none;
-}
-
 .week-scroll {
     flex: 1;
     min-height: 0;
@@ -21,9 +17,10 @@
     overflow-x: auto;
 }
 
+/* About 70px a day: all seven days fit next to the open sidebar; narrower screens shrink the columns. */
 .week-grid {
     --gutter: 56px;
-    min-width: 760px;
+    min-width: 560px;
 }
 
 .week-row {
@@ -219,63 +216,21 @@
         border-radius: 18px;
     }
 
-    .week-mobile-nav {
-        display: flex;
-        flex: 0 0 auto;
-        align-items: center;
-        justify-content: space-between;
-        gap: 4px;
-        padding: 6px 8px;
-        background: var(--color-grid-head);
-        border-bottom: 1px solid var(--color-grid-line-soft);
-    }
-
-    .week-mobile-nav button {
-        display: inline-flex;
-        min-width: 44px;
-        min-height: 44px;
-        align-items: center;
-        justify-content: center;
-        gap: 4px;
-        padding: 0 6px;
-        color: var(--color-primary-dark);
-        background: var(--color-surface);
-        border: 1px solid var(--color-grid-line-soft);
-        border-radius: var(--radius-pill);
-        font-size: 0.6875rem;
-        font-weight: 600;
-        white-space: nowrap;
-    }
-
-    .week-mobile-nav button:disabled {
-        opacity: 0.45;
-        cursor: not-allowed;
-    }
-
-    .week-mobile-nav > span {
-        color: var(--color-text-dark);
-        font-size: 0.6875rem;
-        font-weight: 600;
-        text-align: center;
-    }
-
+    /* Seven narrow columns (about 45px on a phone) instead of pages of three days. */
     .week-grid {
-        --gutter: 42px;
+        --gutter: 34px;
         width: 100%;
         min-width: 0;
     }
 
-    .week-row {
-        grid-template-columns: var(--gutter) repeat(3, minmax(0, 1fr));
-    }
-
     .week-head-cell {
-        padding: 6px 2px;
+        padding: 6px 1px;
     }
 
     .week-day-pill {
-        min-height: 48px;
-        padding: 5px 2px;
+        min-height: 44px;
+        padding: 4px 0;
+        border-radius: 14px;
     }
 
     .week-day-name {
@@ -283,7 +238,7 @@
     }
 
     .week-day-num {
-        font-size: 1.125rem;
+        font-size: 1rem;
     }
 
     .week-allday-label {
@@ -292,15 +247,17 @@
     }
 
     .week-allday-cell {
-        padding-inline: 2px;
+        padding-inline: 1px;
+    }
+
+    .week-hour-label span {
+        font-size: 0.5625rem;
     }
 
     .week-event {
-        right: 2px;
-        left: 2px;
-        min-height: 44px;
-        padding: 2px 4px;
-        font-size: 0.625rem;
+        min-height: 32px;
+        padding: 2px 3px;
+        font-size: 0.5625rem;
     }
 
     .week-event .event-category-icon {

@@ -6,16 +6,8 @@ import AuthLayout from '../components/AuthLayout';
 import FormSelect from '../components/FormSelect';
 import Input from '../components/Input';
 import Button from '../components/Button';
+import useRegionOptions from '../hooks/useRegionOptions';
 import { validateRegistration } from './authValidation';
-const REGIONS = [
-    { value: 'UA', label: 'Ukraine' },
-    { value: 'US', label: 'United States' },
-    { value: 'GB', label: 'United Kingdom' },
-    { value: 'CA', label: 'Canada' },
-    { value: 'PL', label: 'Poland' },
-    { value: 'DE', label: 'Germany' },
-    { value: 'FR', label: 'France' },
-];
 
 export default function Register() {
     const [formData, setFormData] = useState({
@@ -30,6 +22,7 @@ export default function Register() {
     const [errors, setErrors] = useState({});
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
+    const regionOptions = useRegionOptions(formData.region);
 
     const handleChange = (event) => {
         const { name, value } = event.target;
@@ -45,15 +38,19 @@ export default function Register() {
 
         try {
             setLoading(true);
-            await register({
+            const email = formData.email.trim().toLowerCase();
+            const created = await register({
                 firstName: formData.firstName.trim(),
                 lastName: formData.lastName.trim(),
                 login: formData.login.trim().toLowerCase(),
-                email: formData.email.trim().toLowerCase(),
+                email,
                 password: formData.password,
                 region: formData.region,
             });
-            navigate('/login', { replace: true });
+            // The API sends a confirmation code; login is refused until it is entered.
+            // verification_sent is false when the email could not be sent.
+            const codeSent = created?.verification_sent !== false;
+            navigate('/verify-email', { replace: true, state: { email, codeSent } });
         } catch (error) {
             const normalized = normalizeApiError(error);
             notifyApiError(error);
@@ -66,7 +63,7 @@ export default function Register() {
     return (
         <AuthLayout
             title="Registration"
-            footer={<>Already have an account? <Link to="/login">Log in</Link></>}
+            footer={<>Have an account? <Link to="/login">Login</Link></>}
         >
             <form className="auth-form" onSubmit={handleSubmit} noValidate>
                 <Input label="First name:" name="firstName" value={formData.firstName}
@@ -82,7 +79,7 @@ export default function Register() {
                     onChange={handleChange} error={errors.email} autoComplete="email"
                     placeholder="email@example.com" />
                 <FormSelect label="Country/region for national holidays:" name="region"
-                    value={formData.region} onChange={handleChange} error={errors.region} options={REGIONS} />
+                    value={formData.region} onChange={handleChange} error={errors.region} options={regionOptions} />
                 <Input label="Password:" name="password" type="password" value={formData.password}
                     onChange={handleChange} error={errors.password} autoComplete="new-password"
                     placeholder="At least 8 characters" />

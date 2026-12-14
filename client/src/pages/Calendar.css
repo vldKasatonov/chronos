@@ -1,6 +1,5 @@
 .calendar-authors {
     display: flex;
-    flex-wrap: wrap;
     margin: var(--space-s) 0 12px;
     align-items: center;
     gap: var(--space-s);
@@ -9,58 +8,16 @@
 }
 
 .calendar-author {
-    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 28px;
     height: 28px;
-    flex-shrink: 0;
-    overflow: hidden;
-    padding: 0;
     font-size: 0.8125rem;
     font-weight: 700;
     color: #ffffff;
     background: var(--color-primary-dark);
-    border: 0;
     border-radius: 50%;
-}
-
-.calendar-author-initial {
-    position: relative;
-    z-index: 1;
-    opacity: 0;
-    transition: opacity 0.12s ease;
-}
-
-.calendar-author-initial:not(.is-hidden) {
-    opacity: 1;
-}
-
-button.calendar-author {
-    cursor: pointer;
-}
-
-button.calendar-author:hover,
-button.calendar-author:focus-visible {
-    outline: 2px solid var(--color-primary-dark);
-    outline-offset: 2px;
-}
-
-.calendar-author img {
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    border-radius: inherit;
-    opacity: 0;
-    transition: opacity 0.12s ease;
-}
-
-.calendar-author img.is-loaded {
-    opacity: 1;
 }
 
 .calendar-view-area {
@@ -152,6 +109,39 @@ button.calendar-author:focus-visible {
 .calendar-skeleton-day i {
     width: 78%;
     height: 24px;
+}
+
+.calendar-empty-state {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    margin: 0 0 8px;
+    padding: 6px 8px 6px 12px;
+    color: var(--color-primary-dark);
+    background: var(--color-surface);
+    border: 1px solid var(--color-grid-line-soft);
+    border-radius: 12px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.calendar-empty-state button {
+    min-height: 30px;
+    margin-left: auto;
+    padding: 0 12px;
+    color: var(--color-primary-dark);
+    background: var(--color-grid-head);
+    border: 1px solid var(--color-grid-line-soft);
+    border-radius: var(--radius-pill);
+    font: inherit;
+    cursor: pointer;
+}
+
+.calendar-empty-state button:hover {
+    color: #fff;
+    background: var(--color-primary-dark);
 }
 
 .calendar-category-empty {
@@ -263,10 +253,10 @@ button.calendar-author:focus-visible {
 }
 
 @media (max-width: 640px) {
+    /* Seven columns like the week itself. */
     .calendar-skeleton-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        grid-template-rows: repeat(7, minmax(42px, 1fr));
-        gap: 5px;
+        grid-template-rows: repeat(3, minmax(42px, 1fr));
+        gap: 4px;
     }
 
     .calendar-skeleton-day {
@@ -277,5 +267,4 @@ button.calendar-author:focus-visible {
     .calendar-skeleton-day i {
         height: 16px;
     }
-
 }
