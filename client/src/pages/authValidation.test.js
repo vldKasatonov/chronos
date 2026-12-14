@@ -2,22 +2,24 @@ import { describe, expect, it } from 'vitest';
 import { validateLogin, validateRegistration, validateVerification } from './authValidation';
 
 describe('email verification validation', () => {
-    it('requires a valid email and a 6-digit code', () => {
-        expect(validateVerification({ email: 'nope', otp: '12a' })).toEqual({
-            email: 'Enter a valid email address.',
+    it('requires a 6-digit code', () => {
+        expect(validateVerification({ otp: '12a' })).toEqual({
+            otp: 'Enter the 6-digit code from the email.',
+        });
+        expect(validateVerification({ otp: '12345' })).toEqual({
             otp: 'Enter the 6-digit code from the email.',
         });
     });
 
-    it('accepts a valid email and code', () => {
-        expect(validateVerification({ email: ' ada@example.com ', otp: ' 012345 ' })).toEqual({});
+    it('accepts a 6-digit code', () => {
+        expect(validateVerification({ otp: ' 012345 ' })).toEqual({});
     });
 });
 
 describe('login validation', () => {
     it('requires an identifier and password', () => {
         expect(validateLogin({ identifier: '  ', password: '' })).toEqual({
-            identifier: 'Login or email is required',
+            identifier: 'Username or email is required',
             password: 'Password is required',
         });
     });
@@ -35,10 +37,17 @@ describe('registration validation', () => {
         email: 'ada@example.com',
         password: 'Chronos123',
         confirmPassword: 'Chronos123',
+        region: 'PL',
     };
 
     it('accepts valid details', () => {
         expect(validateRegistration(validForm)).toEqual({});
+    });
+
+    it('requires a country', () => {
+        expect(validateRegistration({ ...validForm, region: '' })).toEqual({
+            region: 'Please choose your country.',
+        });
     });
 
     it('reports invalid identity, email, password, and confirmation fields', () => {

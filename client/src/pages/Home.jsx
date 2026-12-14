@@ -29,8 +29,8 @@ export default function Home() {
                     A web calendar for you and your team: invite people by email, share calendars and keep everyone on the same schedule.
                 </p>
                 <div className="home-actions">
-                    <Link className="home-button is-primary" to="/register">Sign up</Link>
-                    <Link className="home-button" to="/login">Sign in</Link>
+                    <Link className="home-button is-primary" to="/sign-up">Sign up</Link>
+                    <Link className="home-button" to="/sign-in">Sign in</Link>
                 </div>
             </section>
 

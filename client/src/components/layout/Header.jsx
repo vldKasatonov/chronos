@@ -5,6 +5,7 @@ import { updateRegion } from '../../api/auth';
 import { resolveCalendarId } from '../../api/calendars';
 import useRegionOptions from '../../hooks/useRegionOptions';
 import usePendingInvitationCount from '../../hooks/usePendingInvitationCount';
+import SearchSelect from '../SearchSelect';
 import ViewSelect from './ViewSelect';
 import './Header.css';
 
@@ -96,7 +97,7 @@ export default function Header({
         setLoggingOut(true);
         try {
             await logout();
-            navigate('/login', { replace: true });
+            navigate('/sign-in', { replace: true });
         } finally {
             setLoggingOut(false);
             setProfileMenuOpen(false);
@@ -253,22 +254,18 @@ export default function Header({
                 </button>
                 {profileMenuOpen && (
                     <div className="header-profile-menu">
-                        <label className="header-region-setting">
-                            <span>National holiday region</span>
-                            <select value={user?.region ?? 'UA'} disabled={savingRegion}
-                                onChange={(event) => handleRegionChange(event.target.value)}>
-                                {regionOptions.map((region) => (
-                                    <option key={region.value} value={region.value}>{region.label}</option>
-                                ))}
-                            </select>
-                        </label>
+                        <div className="header-region-setting">
+                            <SearchSelect compact label="Country" name="profile-region"
+                                value={user?.region ?? 'UA'} options={regionOptions} disabled={savingRegion}
+                                emptyText="No countries found" onChange={handleRegionChange} />
+                        </div>
                         <button type="button" onClick={handleLogout} disabled={loggingOut}>
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
                                 stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
                                 aria-hidden="true">
                                 <path d="M10 17l5-5-5-5M15 12H3M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
                             </svg>
-                            {loggingOut ? 'Logging out...' : 'Log out'}
+                            {loggingOut ? 'Signing out...' : 'Sign out'}
                         </button>
                     </div>
                 )}

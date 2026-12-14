@@ -434,16 +434,6 @@
     font-weight: 600;
 }
 
-.header-region-setting select {
-    min-height: 38px;
-    padding: 6px 10px;
-    color: var(--color-text-dark);
-    background: var(--color-surface);
-    border: 1.5px solid var(--color-primary);
-    border-radius: 10px;
-    font: inherit;
-}
-
 @media (min-width: 901px) {
     .header {
         flex-wrap: nowrap;

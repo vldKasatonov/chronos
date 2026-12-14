@@ -38,10 +38,8 @@ export default function Login() {
             navigate(destination, { replace: true });
         } catch (error) {
             if (isEmailNotVerifiedError(error)) {
-                const identifier = formData.identifier.trim().toLowerCase();
-                navigate('/verify-email', {
-                    state: { email: identifier.includes('@') ? identifier : '' },
-                });
+                // The API has set the confirmation cookie for this account and sent a code if none is valid.
+                navigate('/verify-email');
                 return;
             }
             const normalized = normalizeApiError(error);
@@ -54,10 +52,10 @@ export default function Login() {
 
     return (
         <AuthLayout
-            title="Login"
+            title="Welcome back"
             footer={
                 <>
-                    Don&apos;t have an account? <Link to="/register">Sign up</Link>
+                    Don&apos;t have an account? <Link to="/sign-up">Sign up</Link>
                 </>
             }
         >
@@ -66,16 +64,16 @@ export default function Login() {
                     <p className="auth-notice" role="status">{location.state.notice}</p>
                 )}
                 <Input
-                    label="Login or Email:"
+                    label="Username or email"
                     name="identifier"
                     value={formData.identifier}
                     onChange={handleChange}
                     error={errors.identifier}
                     autoComplete="username"
-                    placeholder="your login or email"
+                    placeholder="Your username or email"
                 />
                 <Input
-                    label="Password:"
+                    label="Password"
                     name="password"
                     type="password"
                     value={formData.password}
@@ -85,7 +83,7 @@ export default function Login() {
                     placeholder="Enter your password"
                 />
 
-                <Button loading={loading} loadingText="Logging in...">Login</Button>
+                <Button loading={loading} loadingText="Signing in...">Sign in</Button>
             </form>
         </AuthLayout>
     );
