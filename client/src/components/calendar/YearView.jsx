@@ -15,7 +15,7 @@ export default function YearView({ date, events, onSelectDate }) {
     const today = useToday();
 
     return (
-        <section className="year-view themed-scrollbar" aria-label="Year view">
+        <section className="year-view" aria-label="Year view">
             <div className="year-grid">
                 {MONTHS.map((month) => {
                     const monthDate = new Date(year, month, 1);

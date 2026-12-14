@@ -21,21 +21,6 @@
     box-shadow: 0 20px 60px rgba(43, 43, 43, 0.25);
 }
 
-.event-modal::-webkit-scrollbar {
-    width: 8px;
-}
-
-.event-modal::-webkit-scrollbar-track {
-    margin: 12px 4px 12px 0;
-    background: transparent;
-}
-
-.event-modal::-webkit-scrollbar-thumb {
-    border: 2px solid var(--color-surface);
-    background: var(--color-primary);
-    border-radius: var(--radius-pill);
-}
-
 .event-modal-header,
 .event-modal-actions {
     display: flex;

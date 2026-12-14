@@ -17,7 +17,7 @@ describe('email verification validation', () => {
 describe('login validation', () => {
     it('requires an identifier and password', () => {
         expect(validateLogin({ identifier: '  ', password: '' })).toEqual({
-            identifier: 'Login or email is required',
+            identifier: 'Username or email is required',
             password: 'Password is required',
         });
     });
@@ -35,10 +35,17 @@ describe('registration validation', () => {
         email: 'ada@example.com',
         password: 'Chronos123',
         confirmPassword: 'Chronos123',
+        region: 'PL',
     };
 
     it('accepts valid details', () => {
         expect(validateRegistration(validForm)).toEqual({});
+    });
+
+    it('requires a country', () => {
+        expect(validateRegistration({ ...validForm, region: '' })).toEqual({
+            region: 'Please choose your country.',
+        });
     });
 
     it('reports invalid identity, email, password, and confirmation fields', () => {

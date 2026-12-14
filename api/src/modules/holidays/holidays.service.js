@@ -16,6 +16,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const EXCLUDED_COUNTRIES = new Set(["RU", "BY"]);
 const isExcluded = (code) => EXCLUDED_COUNTRIES.has(String(code).toUpperCase());
 
+// Dependent territories and self-governing areas the holidays API lists next to countries.
+// They are left out of the list so only sovereign countries can be picked; users who already have one keep its holidays.
+const TERRITORIES = new Set([
+    "AI", "AW", "AX", "BL", "BM", "BQ", "CC", "CK", "CW", "CX", "FK", "FO", "GF", "GG", "GI", "GL", "GP",
+    "HK", "IM", "JE", "KY", "MF", "MO", "MP", "MQ", "MS", "NC", "NF", "NU", "PF", "PM", "PN", "PR", "RE",
+    "SH", "SJ", "SX", "TC", "TK", "VG", "VI", "WF", "YT",
+]);
+
 const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
 
 class HolidaysService {
@@ -62,7 +70,7 @@ class HolidaysService {
             const data = await this.#request("/AvailableCountries");
             this.#countries = {
                 list: data
-                    .filter(({ countryCode }) => !isExcluded(countryCode))
+                    .filter(({ countryCode }) => !isExcluded(countryCode) && !TERRITORIES.has(countryCode))
                     .map(({ countryCode, name }) => ({ code: countryCode, name })),
                 fetchedAt: Date.now(),
             };

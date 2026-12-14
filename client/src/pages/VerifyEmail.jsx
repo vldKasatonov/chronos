@@ -44,7 +44,7 @@ export default function VerifyEmail() {
         setErrors((current) => ({ ...current, [name]: undefined }));
     };
 
-    const goToLogin = (message) => navigate('/login', { replace: true, state: { notice: message } });
+    const goToLogin = (message) => navigate('/sign-in', { replace: true, state: { notice: message } });
 
     const handleSubmit = async (event) => {
         event.preventDefault();
@@ -55,11 +55,11 @@ export default function VerifyEmail() {
         try {
             setLoading(true);
             await verifyEmail({ email: formData.email.trim().toLowerCase(), otp: formData.otp.trim() });
-            goToLogin('Your email is confirmed. You can log in now.');
+            goToLogin('Your email is confirmed. You can sign in now.');
         } catch (error) {
             const normalized = normalizeApiError(error);
             if (normalized.status === 409) {
-                goToLogin('This email is already confirmed. Please log in.');
+                goToLogin('This email is already confirmed. Please sign in.');
                 return;
             }
             notifyApiError(error);
@@ -103,14 +103,14 @@ export default function VerifyEmail() {
     return (
         <AuthLayout
             title="Confirm email"
-            footer={<>Already confirmed? <Link to="/login">Login</Link></>}
+            footer={<>Already confirmed? <Link to="/sign-in">Sign in</Link></>}
         >
             <form className="auth-form" onSubmit={handleSubmit} noValidate>
                 <p className={`auth-notice ${notice.failed ? 'is-error' : ''}`} role="status">{notice.text}</p>
-                <Input label="Email:" name="email" type="email" value={formData.email}
+                <Input label="Email" name="email" type="email" value={formData.email}
                     onChange={handleChange} error={errors.email} autoComplete="email"
                     placeholder="email@example.com" />
-                <Input label="Code:" name="otp" value={formData.otp}
+                <Input label="Code" name="otp" value={formData.otp}
                     onChange={handleChange} error={errors.otp} autoComplete="one-time-code"
                     placeholder="123456" />
                 <Button loading={loading} loadingText="Confirming...">Confirm</Button>
