@@ -9,11 +9,12 @@ export default function EventEditor() {
     const { id } = useParams();
     const [searchParams] = useSearchParams();
     const [calendars] = useState(getCalendars);
+    const [today] = useState(() => new Date().toISOString().slice(0, 10));
     const event = useMemo(
         () => id ? getEvents().find((item) => item.id === id) ?? null : null,
         [id]
     );
-    const date = searchParams.get('date') ?? new Date().toISOString().slice(0, 10);
+    const date = searchParams.get('date') ?? today;
     const view = searchParams.get('view') ?? 'week';
     const start = searchParams.get('start') ?? '';
 

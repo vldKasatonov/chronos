@@ -1,5 +1,6 @@
 .calendar-authors {
     display: flex;
+    flex-wrap: wrap;
     margin: var(--space-s) 0 12px;
     align-items: center;
     gap: var(--space-s);
@@ -8,16 +9,58 @@
 }
 
 .calendar-author {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 28px;
     height: 28px;
+    flex-shrink: 0;
+    overflow: hidden;
+    padding: 0;
     font-size: 0.8125rem;
     font-weight: 700;
     color: #ffffff;
     background: var(--color-primary-dark);
+    border: 0;
     border-radius: 50%;
+}
+
+.calendar-author-initial {
+    position: relative;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 0.12s ease;
+}
+
+.calendar-author-initial:not(.is-hidden) {
+    opacity: 1;
+}
+
+button.calendar-author {
+    cursor: pointer;
+}
+
+button.calendar-author:hover,
+button.calendar-author:focus-visible {
+    outline: 2px solid var(--color-primary-dark);
+    outline-offset: 2px;
+}
+
+.calendar-author img {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity 0.12s ease;
+}
+
+.calendar-author img.is-loaded {
+    opacity: 1;
 }
 
 .calendar-view-area {
@@ -109,48 +152,6 @@
 .calendar-skeleton-day i {
     width: 78%;
     height: 24px;
-}
-
-.calendar-empty-state {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-m);
-    margin-bottom: var(--space-s);
-    padding: 12px 16px;
-    color: var(--color-text-dark);
-    background: var(--color-grid-head);
-    border: 1px solid var(--color-grid-line-soft);
-    border-radius: 14px;
-}
-
-.calendar-empty-state > div {
-    display: grid;
-    gap: 2px;
-}
-
-.calendar-empty-state strong {
-    color: var(--color-primary-dark);
-    font-size: 0.875rem;
-}
-
-.calendar-empty-state span {
-    color: var(--color-placeholder);
-    font-size: 0.75rem;
-}
-
-.calendar-empty-state button {
-    min-height: 44px;
-    flex: 0 0 auto;
-    padding: 0 16px;
-    color: #fff;
-    background: var(--color-primary-dark);
-    border: 0;
-    border-radius: var(--radius-pill);
-    font-size: 0.8125rem;
-    font-weight: 600;
-    cursor: pointer;
 }
 
 .calendar-category-empty {
@@ -277,14 +278,4 @@
         height: 16px;
     }
 
-    .calendar-empty-state {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 8px;
-        padding: 10px 12px;
-    }
-
-    .calendar-empty-state button {
-        align-self: flex-end;
-    }
 }

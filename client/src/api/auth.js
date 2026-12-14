@@ -3,9 +3,13 @@ import { clearSession, getStoredUser, getToken, saveSession, updateStoredUser } 
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
 const USERS_KEY = 'chronos_users';
+const PROFILE_OVERRIDES_KEY = 'chronos_profile_overrides';
 
 const delay = (ms = 350) => new Promise((resolve) => setTimeout(resolve, ms));
 const normalize = (value) => String(value ?? '').trim().toLowerCase();
+const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
+const USERNAME_REGEX = /^[a-z0-9_]{5,32}$/i;
+const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,64}$/;
 
 function createMockError(message, status, fieldErrors = {}) {
     return Object.assign(new Error(message), {
@@ -21,17 +25,30 @@ function readMockUsers() {
     }
 }
 
-function normalizeUser(user = {}) {
-    const fullName = user.fullName
+function readProfileOverrides() {
+    try {
+        return JSON.parse(localStorage.getItem(PROFILE_OVERRIDES_KEY)) ?? {};
+    } catch {
+        return {};
+    }
+}
+
+function normalizeUser(user = {}, profileOverrides = readProfileOverrides()) {
+    const baseFullName = user.fullName
         ?? [user.first_name, user.last_name].filter(Boolean).join(' ')
         ?? '';
     const email = user.email ?? '';
+    const profile = profileOverrides[normalize(email)] ?? {};
     return {
         id: user.id ?? user._id,
-        fullName,
-        login: user.login ?? user.username ?? '',
-        email,
-        region: user.region ?? localStorage.getItem(`chronos_region_${normalize(email)}`) ?? 'UA',
+        fullName: profile.fullName ?? baseFullName,
+        login: profile.login ?? user.login ?? user.username ?? '',
+        email: profile.email ?? email,
+        region: profile.region
+            ?? user.region
+            ?? localStorage.getItem(`chronos_region_${normalize(email)}`)
+            ?? 'UA',
+        avatar: profile.avatar ?? user.avatar ?? '',
     };
 }
 
@@ -117,12 +134,146 @@ export const getCurrentUser = () => {
     return user ? normalizeUser(user) : null;
 };
 
+export const getPublicUserProfiles = (identifiers) => {
+    if (!Array.isArray(identifiers) || identifiers.length === 0) return [];
+    const profileOverrides = readProfileOverrides();
+    const candidates = [...readMockUsers(), getCurrentUser()].filter(Boolean);
+    const profiles = candidates.map((candidate) => {
+        const user = normalizeUser(candidate, profileOverrides);
+        return {
+            id: user.id,
+            fullName: user.fullName,
+            login: user.login,
+            email: user.email,
+            avatar: user.avatar,
+        };
+    });
+
+    return identifiers.map((identifier) => {
+        const lookup = normalize(identifier);
+        if (!lookup) return null;
+        const index = profiles.findIndex((profile) =>
+            String(profile.id ?? '') === String(identifier) ||
+            normalize(profile.login) === lookup ||
+            normalize(profile.email) === lookup
+        );
+        return index === -1 ? null : profiles[index];
+    });
+};
+
+export const getPublicUserProfile = (identifier) =>
+    getPublicUserProfiles([identifier])[0] ?? null;
+
 export const updateRegion = (region) => {
     const user = getCurrentUser();
     if (!user) return null;
-    const updated = updateStoredUser({ region });
-    if (user.email) {
-        localStorage.setItem(`chronos_region_${normalize(user.email)}`, region);
+    return updateProfile({ fullName: user.fullName, region });
+};
+
+export const updateProfile = ({
+    avatar,
+    currentPassword,
+    email,
+    fullName,
+    login,
+    newPassword,
+    region,
+}) => {
+    const user = getCurrentUser();
+    if (!user) return null;
+
+    const previousEmail = normalize(user.email);
+    const normalizedEmail = email === undefined ? previousEmail : normalize(email);
+    const normalizedLogin = login === undefined ? user.login : normalize(login);
+    const users = USE_MOCK ? readMockUsers() : [];
+    const storedUser = USE_MOCK
+        ? users.find((item) => item.id === user.id || normalize(item.email) === previousEmail)
+        : null;
+    const changingCredentials = normalizedEmail !== previousEmail ||
+        normalizedLogin !== normalize(user.login) ||
+        Boolean(newPassword);
+
+    if (fullName !== undefined && !fullName.trim()) {
+        throw new Error('Display name is required.');
     }
-    return updated ? normalizeUser(updated) : null;
+    if (login !== undefined && !USERNAME_REGEX.test(normalizedLogin)) {
+        throw new Error('Username must be 5–32 letters, numbers, or underscores.');
+    }
+    if (email !== undefined && !EMAIL_REGEX.test(normalizedEmail)) {
+        throw new Error('Enter a valid email address.');
+    }
+    if (newPassword && !PASSWORD_REGEX.test(newPassword)) {
+        throw new Error('Use 8–64 characters with uppercase, lowercase, and a number.');
+    }
+    if (changingCredentials && !USE_MOCK) {
+        throw new Error('Changing sign-in details requires the authentication service.');
+    }
+    if (changingCredentials && !storedUser) {
+        throw new Error('Account details could not be verified. Please sign in again.');
+    }
+    if (changingCredentials && storedUser.password !== currentPassword) {
+        throw new Error('Enter your current password to change sign-in details.');
+    }
+
+    const duplicateUser = users.find((item) =>
+        item.id !== user.id && (
+            normalize(item.login) === normalizedLogin ||
+            normalize(item.email) === normalizedEmail
+        )
+    );
+    if (duplicateUser && normalize(duplicateUser.login) === normalizedLogin) {
+        throw new Error('That username is already in use.');
+    }
+    if (duplicateUser && normalize(duplicateUser.email) === normalizedEmail) {
+        throw new Error('That email address is already in use.');
+    }
+
+    const profile = {
+        ...(previousEmail ? readProfileOverrides()[previousEmail] : {}),
+        ...(fullName !== undefined ? { fullName: fullName.trim() } : {}),
+        ...(login !== undefined ? { login: normalizedLogin } : {}),
+        ...(email !== undefined ? { email: normalizedEmail } : {}),
+        ...(region !== undefined ? { region } : {}),
+        ...(avatar !== undefined ? { avatar } : {}),
+    };
+
+    if (normalizedEmail) {
+        const overrides = readProfileOverrides();
+        if (previousEmail && previousEmail !== normalizedEmail) {
+            delete overrides[previousEmail];
+        }
+        const profileOverride = { ...profile };
+        if (USE_MOCK) delete profileOverride.avatar;
+        localStorage.setItem(PROFILE_OVERRIDES_KEY, JSON.stringify({
+            ...overrides,
+            [normalizedEmail]: profileOverride,
+        }));
+        if (previousEmail && previousEmail !== normalizedEmail) {
+            const previousRegion = localStorage.getItem(`chronos_region_${previousEmail}`);
+            if (previousRegion) localStorage.setItem(`chronos_region_${normalizedEmail}`, previousRegion);
+            localStorage.removeItem(`chronos_region_${previousEmail}`);
+        }
+        if (region !== undefined) {
+            localStorage.setItem(`chronos_region_${normalizedEmail}`, region);
+        }
+    }
+
+    let updatedUsers = users;
+    if (USE_MOCK) {
+        updatedUsers = users.map((item) => {
+            const matchesUser = (user.id && item.id === user.id) ||
+                (previousEmail && normalize(item.email) === previousEmail);
+            if (!matchesUser) return item;
+            return {
+                ...item,
+                ...profile,
+                ...(newPassword ? { password: newPassword } : {}),
+            };
+        });
+        localStorage.setItem(USERS_KEY, JSON.stringify(updatedUsers));
+    }
+
+    const updated = updateStoredUser(profile);
+    if (!updated) return null;
+    return normalizeUser(updated);
 };

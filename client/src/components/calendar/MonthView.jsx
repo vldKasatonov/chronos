@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getMonthWeeks, getWeekdayLabels, isSameDay, toKey } from '../../utils/date';
 import { groupEventsByDate } from '../../data/sampleEvents';
 import EventChip from './EventChip';
@@ -10,7 +10,7 @@ const shortMonthFormatter = new Intl.DateTimeFormat('en-US', { month: 'short' })
 const fullDateFormatter = new Intl.DateTimeFormat('en-US', { dateStyle: 'full' });
 
 const MIN_ROW_HEIGHT = 96;
-const CELL_CHROME = 42; 
+const CELL_CHROME = 42;
 const CHIP_HEIGHT = 22;
 const CHIP_GAP = 3;
 const MOBILE_QUERY = '(max-width: 600px)';
@@ -51,7 +51,7 @@ export default function MonthView({ date, events, onSelectDate, onEditEvent }) {
     const weeks = getMonthWeeks(date);
     const weekdays = getWeekdayLabels('short');
     const byDate = groupEventsByDate(events);
-    const today = useMemo(() => new Date(), []);
+    const [today] = useState(() => new Date());
     const maxVisible = useMaxVisible(gridRef, weeks.length);
 
     return (
@@ -88,7 +88,9 @@ export default function MonthView({ date, events, onSelectDate, onEditEvent }) {
                             role="button"
                             tabIndex={0}
                             aria-label={`${fullDateFormatter.format(day)}${
-                                dayEvents.length ? `, ${dayEvents.length} event(s)` : ''
+                                dayEvents.length
+                                    ? `, ${dayEvents.length} ${dayEvents.length === 1 ? 'event' : 'events'}`
+                                    : ''
                             }. Choose to create an event or view all events`}
                             onClick={(event) => {
                                 if (event.target.closest('.event-chip')) return;

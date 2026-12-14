@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterVisibleEvents, searchEvents } from './eventFilters';
+import { filterVisibleEvents, getEventAuthorIds, searchEvents } from './eventFilters';
 
 const events = [
     { id: 1, title: 'Planning', date: '2026-03-02', calendarId: 'main' },
@@ -8,6 +8,17 @@ const events = [
 ];
 
 describe('event filters', () => {
+    it('gets distinct authors only from enabled calendars, regardless of the current date view', () => {
+        const allEvents = [
+            ...events,
+            { id: 4, title: 'Older shared event', date: '2025-01-01', calendarId: 'shared', owner: 'guest-1' },
+            { id: 5, title: 'Private event', date: '2026-03-02', calendarId: 'private', owner: 'private-1' },
+        ];
+
+        expect(getEventAuthorIds(allEvents, new Set(['main', 'shared'])))
+            .toEqual(['guest-1']);
+    });
+
     it('filters by visible calendar and category, treating missing category as meeting', () => {
         const visible = filterVisibleEvents(events, {
             calendarIds: new Set(['main', 'shared']),

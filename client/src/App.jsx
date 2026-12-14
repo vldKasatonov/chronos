@@ -11,6 +11,8 @@ import Notifications from './pages/Notifications'
 import NotFound from './pages/NotFound'
 import ErrorBoundary from './components/ErrorBoundary'
 import { NetworkStatus, ToastViewport } from './components/feedback/GlobalFeedback'
+import Profile from './pages/Profile'
+import PublicProfile from './pages/PublicProfile'
 
 function App() {
   return (
@@ -27,6 +29,8 @@ function App() {
 
             <Route element={<ProtectedRoute />}>
               <Route path="/" element={<Calendar />} />
+              <Route path="/profile" element={<Profile />} />
+              <Route path="/people/:login" element={<PublicProfile />} />
               <Route path="/events/new" element={<EventEditor />} />
               <Route path="/events/:id/edit" element={<EventEditor />} />
               <Route path="/invitations" element={<Navigate to="/notifications" replace />} />

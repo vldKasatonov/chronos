@@ -1,8 +1,8 @@
 :root {
   --color-bg: #C4F6FD;
   --color-surface: #ffffff;
-  --color-primary: #6596F3; 
-  --color-primary-dark: #3A6FD8; 
+  --color-primary: #6596F3;
+  --color-primary-dark: #3A6FD8;
   --color-red: #F3000E;
   --color-orange: #F25016;
   --color-green: #83B366;
@@ -24,7 +24,7 @@
   --space-l: 24px;
   --space-xl: 32px;
 
-  --sidebar-width: 300px;
+  --sidebar-width: 360px;
   --hour-height: 48px;
   --color-grid-bg: rgba(196, 246, 253, 0.55);
   --color-grid-head: #D7F6FB;

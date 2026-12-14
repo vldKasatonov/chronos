@@ -7,6 +7,15 @@ export function filterVisibleEvents(events, { calendarIds, categoryVisibility })
     );
 }
 
+export function getEventAuthorIds(events, calendarIds) {
+    return [...new Set(
+        events
+            .filter((event) => calendarIds.has(event.calendarId ?? 'main'))
+            .map((event) => event.owner)
+            .filter(Boolean)
+    )];
+}
+
 export function searchEvents(events, query, filters) {
     const normalizedQuery = query.trim().toLocaleLowerCase();
     if (!normalizedQuery) return [];

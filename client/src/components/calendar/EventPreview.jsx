@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import { EVENT_COLORS } from '../../data/sampleEvents';
 import EventCategoryIcon from './EventCategoryIcon';
+import { getPublicUserProfile } from '../../api/auth';
 import { getEventInvitations } from '../../api/calendar';
 import './EventPreview.css';
 
@@ -16,6 +18,7 @@ export default function EventPreview({
     onToggleCompleted,
     onClose,
 }) {
+    const navigate = useNavigate();
     const closeRef = useRef(null);
     const onCloseRef = useRef(onClose);
 
@@ -26,6 +29,7 @@ export default function EventPreview({
     const calendar = calendars.find((item) => item.id === event.calendarId);
     const colors = EVENT_COLORS[event.color] ?? EVENT_COLORS.blue;
     const invitations = getEventInvitations(event.id);
+    const owner = event.owner ? getPublicUserProfile(event.owner) : null;
 
     useEffect(() => {
         closeRef.current?.focus();
@@ -74,22 +78,40 @@ export default function EventPreview({
                         <div className="event-preview-participants">
                             <dt>Participants</dt>
                             <dd>
-                                {invitations.map((invitation) => (
-                                    <span key={invitation.id}>
-                                        <span>{invitation.email}</span>
-                                        <span className={`event-preview-status is-${invitation.status}`}>
-                                            {invitation.status === 'accepted'
-                                                ? 'accepted'
-                                                : invitation.status === 'declined'
-                                                    ? 'declined'
-                                                    : 'pending'}
+                                {invitations.map((invitation) => {
+                                    const participant = getPublicUserProfile(invitation.email);
+                                    return (
+                                        <span key={invitation.id}>
+                                            {participant ? (
+                                                <button type="button" className="event-preview-profile-link"
+                                                    onClick={() => navigate(`/people/${encodeURIComponent(participant.login)}`)}>
+                                                    {participant.fullName || participant.login}
+                                                </button>
+                                            ) : <span>{invitation.email}</span>}
+                                            <span className={`event-preview-status is-${invitation.status}`}>
+                                                {invitation.status === 'accepted'
+                                                    ? 'accepted'
+                                                    : invitation.status === 'declined'
+                                                        ? 'declined'
+                                                        : 'pending'}
+                                            </span>
                                         </span>
-                                    </span>
-                                ))}
+                                    );
+                                })}
                             </dd>
                         </div>
                     )}
-                    {event.owner && <div><dt>Author</dt><dd>{event.owner}</dd></div>}
+                    {event.owner && (
+                        <div>
+                            <dt>Author</dt>
+                            <dd>{owner ? (
+                                <button type="button" className="event-preview-profile-link"
+                                    onClick={() => navigate(`/people/${encodeURIComponent(owner.login)}`)}>
+                                    {owner.fullName || owner.login}
+                                </button>
+                            ) : event.owner}</dd>
+                        </div>
+                    )}
                 </dl>
 
                 {event.category === 'task' && !event.readonly && (

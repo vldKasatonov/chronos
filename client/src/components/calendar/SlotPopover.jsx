@@ -25,7 +25,7 @@ export default function SlotPopover({ date, start = '', calendars, position, onS
     const submit = (event) => {
         event.preventDefault();
         if (!title.trim()) {
-            setError('Enter a name');
+            setError('Enter an event name.');
             return;
         }
         const calendar = calendars.find((item) => item.checked !== false && item.readonly !== true)

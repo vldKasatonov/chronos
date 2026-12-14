@@ -66,7 +66,7 @@ export default function Register() {
     return (
         <AuthLayout
             title="Registration"
-            footer={<>Have an account? <Link to="/login">Login</Link></>}
+            footer={<>Already have an account? <Link to="/login">Log in</Link></>}
         >
             <form className="auth-form" onSubmit={handleSubmit} noValidate>
                 <Input label="First name:" name="firstName" value={formData.firstName}

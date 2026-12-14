@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
+import { getPublicUserProfile } from '../../api/auth';
 import Button from '../Button';
 import EventCategoryIcon from '../calendar/EventCategoryIcon';
 import { EVENT_CATEGORY_OPTIONS } from '../../data/eventCategories';
@@ -10,10 +11,10 @@ const MY_CALENDARS = [
     { id: 'main', name: 'Main', checked: true, fixed: true },
 ];
 
-const WEEKDAYS = getWeekdayLabels('narrow'); 
+const WEEKDAYS = getWeekdayLabels('narrow');
 
 function MiniCalendar() {
-    const today = useMemo(() => new Date(), []);
+    const [today] = useState(() => new Date());
     const weeks = getMonthWeeks(today);
     const title = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(today);
 
@@ -48,7 +49,17 @@ function MiniCalendar() {
     );
 }
 
-function CalendarList({ id, title, items, onToggle, onDelete, onEdit, onLeave, emptyText }) {
+function CalendarList({
+    id,
+    title,
+    items,
+    onToggle,
+    onDelete,
+    onEdit,
+    onLeave,
+    onOpenProfile,
+    emptyText,
+}) {
     return (
         <section aria-labelledby={`${id}-title`}>
             <h2 id={`${id}-title`} className="sidebar-heading">{title}</h2>
@@ -56,7 +67,11 @@ function CalendarList({ id, title, items, onToggle, onDelete, onEdit, onLeave, e
                 {items.length === 0 && emptyText && (
                     <li className="sidebar-calendar-empty">{emptyText}</li>
                 )}
-                {items.map((item) => (
+                {items.map((item) => {
+                    const owner = item.role !== 'owner' && item.owner
+                        ? getPublicUserProfile(item.owner)
+                        : null;
+                    return (
                     <li key={item.id}>
                         <label className="sidebar-check" title={item.fixed
                             ? (item.id === 'main' ? 'Main calendar: always visible' : 'Read-only national holidays')
@@ -81,6 +96,16 @@ function CalendarList({ id, title, items, onToggle, onDelete, onEdit, onLeave, e
                                         ? 'Editor'
                                         : 'Viewer'}
                             </span>
+                        )}
+                        {owner && onOpenProfile && (
+                            <button type="button" className="sidebar-calendar-owner"
+                                onClick={() => onOpenProfile(owner.login)}
+                                aria-label={`View ${owner.fullName || owner.login}'s profile`}
+                                title={`View ${owner.fullName || owner.login}'s profile`}>
+                                {owner.avatar
+                                    ? <img src={owner.avatar} alt="" />
+                                    : (owner.fullName || owner.login).trim().charAt(0).toUpperCase()}
+                            </button>
                         )}
                         {onEdit && item.type === 'custom' && item.role === 'owner' && (
                             <button type="button" className="sidebar-calendar-edit"
@@ -113,7 +138,8 @@ function CalendarList({ id, title, items, onToggle, onDelete, onEdit, onLeave, e
                             </button>
                         )}
                     </li>
-                ))}
+                    );
+                })}
             </ul>
         </section>
     );
@@ -128,6 +154,7 @@ export default function Sidebar({
     onDeleteCalendar,
     onEditCalendar,
     onLeaveCalendar,
+    onOpenProfile,
     categoryVisibility = {},
     onToggleCategory,
 }) {
@@ -184,6 +211,7 @@ export default function Sidebar({
                 )}
                 onToggle={onToggleCalendar}
                 onLeave={(calendar) => setCalendarToLeave(calendar)}
+                onOpenProfile={onOpenProfile}
                 emptyText="No shared calendars"
             />
 

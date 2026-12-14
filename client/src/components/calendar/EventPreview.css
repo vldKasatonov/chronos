@@ -108,6 +108,27 @@
     overflow-wrap: anywhere;
 }
 
+.event-preview-profile-link {
+    padding: 0;
+    color: var(--color-primary-dark);
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+.event-preview-profile-link:hover {
+    text-decoration: underline;
+}
+
+.event-preview-profile-link:focus-visible {
+    border-radius: 2px;
+    outline: 2px solid var(--color-primary-dark);
+    outline-offset: 2px;
+}
+
 .event-preview-participants dd {
     display: grid;
     gap: 6px;

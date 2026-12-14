@@ -55,11 +55,11 @@ export default function CalendarModal({ calendar = null, onSave, onClose }) {
     const addCoauthor = () => {
         const email = coauthorEmail.trim().toLowerCase();
         if (!/^\S+@\S+\.\S+$/.test(email)) {
-            setCoauthorError('Enter a valid email address');
+            setCoauthorError('Enter a valid email address.');
             return;
         }
         if (coauthors.some((coauthor) => coauthor.email === email)) {
-            setCoauthorError('This participant is already added');
+            setCoauthorError('This participant has already been added.');
             return;
         }
         setCoauthors((current) => [...current, { email, role: coauthorRole, status: 'pending' }]);
@@ -99,7 +99,7 @@ export default function CalendarModal({ calendar = null, onSave, onClose }) {
                                 setCoauthorEmail(event.target.value);
                                 setCoauthorError('');
                             }}
-                            placeholder="coauthor@example.com" />
+                            placeholder="co-author@example.com" />
                         <select aria-label="Participant role" value={coauthorRole}
                             onChange={(event) => setCoauthorRole(event.target.value)}>
                             <option value="viewer">Viewer</option>
@@ -109,7 +109,7 @@ export default function CalendarModal({ calendar = null, onSave, onClose }) {
                     </div>
                     {coauthorError && <small className="calendar-modal-error">{coauthorError}</small>}
                     <p className="calendar-modal-role-help">
-                        Owner: full access · Editor: create and manage own events · Viewer: view only
+                        Owner: full access · Editor: can create and manage their own events · Viewer: can view events only
                     </p>
                     {coauthors.length > 0 && (
                         <ul className="calendar-modal-coauthor-list">

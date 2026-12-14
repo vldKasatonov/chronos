@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useState } from 'react';
 import { getMonthWeeks, getWeekdayLabels, isSameDay, toKey } from '../../utils/date';
 import { EVENT_COLORS, groupEventsByDate } from '../../data/sampleEvents';
 import './YearView.css';
@@ -11,7 +11,7 @@ export default function YearView({ date, events, onSelectDate }) {
     const year = date.getFullYear();
     const weekdays = getWeekdayLabels('narrow');
     const byDate = groupEventsByDate(events);
-    const today = useMemo(() => new Date(), []);
+    const [today] = useState(() => new Date());
 
     return (
         <section className="year-view themed-scrollbar" aria-label="Year view">
@@ -60,7 +60,9 @@ export default function YearView({ date, events, onSelectDate }) {
                                                             className={classes.join(' ')}
                                                             onClick={() => onSelectDate(day, 'week')}
                                                             aria-label={`${fullDateFormatter.format(day)}${
-                                                                dayEvents.length ? `, ${dayEvents.length} event(s)` : ''
+                                                                dayEvents.length
+                                                                    ? `, ${dayEvents.length} ${dayEvents.length === 1 ? 'event' : 'events'}`
+                                                                    : ''
                                                             }`}
                                                         >
                                                             {day.getDate()}

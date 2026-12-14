@@ -83,6 +83,36 @@ export const markAllNotificationsRead = () => {
     ));
 };
 
+export const migrateLocalEmailReferences = (previousEmail, nextEmail) => {
+    const previous = previousEmail?.trim().toLowerCase();
+    const next = nextEmail?.trim().toLowerCase();
+    if (!previous || !next || previous === next) return;
+
+    write(CALENDARS_KEY, read(CALENDARS_KEY, []).map((calendar) => ({
+        ...calendar,
+        coauthors: (calendar.coauthors ?? []).map((member) =>
+            member.email?.trim().toLowerCase() === previous
+                ? { ...member, email: next }
+                : member
+        ),
+    })));
+    write(INVITATIONS_KEY, read(INVITATIONS_KEY, []).map((invitation) => ({
+        ...invitation,
+        ...(invitation.email?.trim().toLowerCase() === previous ? { email: next } : {}),
+        ...(invitation.senderEmail?.trim().toLowerCase() === previous ? { senderEmail: next } : {}),
+    })));
+    write(EVENT_INVITATIONS_KEY, read(EVENT_INVITATIONS_KEY, []).map((invitation) => ({
+        ...invitation,
+        ...(invitation.email?.trim().toLowerCase() === previous ? { email: next } : {}),
+        ...(invitation.senderEmail?.trim().toLowerCase() === previous ? { senderEmail: next } : {}),
+    })));
+    write(NOTIFICATIONS_KEY, read(NOTIFICATIONS_KEY, []).map((notification) => ({
+        ...notification,
+        ...(notification.recipientEmail?.trim().toLowerCase() === previous ? { recipientEmail: next } : {}),
+        ...(notification.senderEmail?.trim().toLowerCase() === previous ? { senderEmail: next } : {}),
+    })));
+};
+
 export const getCalendarRole = (calendar) => {
     if (!calendar) return 'viewer';
     if (calendar.fixed || calendar.owner) {
@@ -445,6 +475,70 @@ export const getEvents = () => {
         : getBaseEvents();
     const holidayEvents = getNationalHolidayEvents(region);
     return [...regularEvents, ...holidayEvents];
+};
+
+export const getSharedProfileData = (otherUser) => {
+    const currentUser = getCurrentUser();
+    if (!currentUser || !otherUser || otherUser.id === currentUser.id) {
+        return { calendars: [], events: [] };
+    }
+
+    const currentEmail = currentUser.email?.trim().toLowerCase();
+    const otherEmail = otherUser.email?.trim().toLowerCase();
+    const canAccess = (calendar, user, email) =>
+        calendar.owner === user.id ||
+        calendar.members?.includes(user.id) ||
+        calendar.coauthors?.some((member) => member.email?.trim().toLowerCase() === email);
+    const sharedCalendars = read(CALENDARS_KEY, []).filter((calendar) =>
+        calendar.id !== 'main' &&
+        calendar.id !== 'holidays' &&
+        canAccess(calendar, currentUser, currentEmail) &&
+        canAccess(calendar, otherUser, otherEmail)
+    );
+    const sharedCalendarIds = new Set(sharedCalendars.map((calendar) => calendar.id));
+    const calendarNames = new Map(sharedCalendars.map((calendar) => [calendar.id, calendar.name]));
+    const invitations = read(EVENT_INVITATIONS_KEY, []);
+    const sharedEvents = getEvents().filter((event) => {
+        if (event.readonly || event.calendarId === 'holidays') return false;
+        if (sharedCalendarIds.has(event.calendarId)) return true;
+
+        const participants = new Set();
+        invitations
+            .filter((invitation) => invitation.eventId === event.id)
+            .forEach((invitation) => {
+                const senderEmail = invitation.senderEmail?.trim().toLowerCase()
+                    ?? (event.owner === currentUser.id ? currentEmail
+                        : event.owner === otherUser.id ? otherEmail : '');
+                if (senderEmail) participants.add(senderEmail);
+                if (invitation.status === 'accepted' && invitation.email) {
+                    participants.add(invitation.email.trim().toLowerCase());
+                }
+            });
+        return currentEmail && otherEmail &&
+            participants.has(currentEmail) && participants.has(otherEmail);
+    }).map((event) => ({
+        id: event.id,
+        title: event.title,
+        date: event.date,
+        start: event.start ?? '',
+        end: event.end ?? '',
+        category: event.category ?? 'meeting',
+        calendarName: calendarNames.get(event.calendarId) ?? 'Invited event',
+    }));
+
+    sharedEvents.sort((first, second) =>
+        first.date.localeCompare(second.date) || first.start.localeCompare(second.start)
+    );
+
+    return {
+        calendars: sharedCalendars.map((calendar) => ({
+            id: calendar.id,
+            name: calendar.name,
+            description: calendar.description ?? '',
+            color: calendar.color ?? 'blue',
+        })),
+        events: [...new Map(sharedEvents.map((event) => [event.id, event])).values()],
+    };
 };
 
 export const saveEvent = (event) => {

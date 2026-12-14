@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AppLayout from '../components/layout/AppLayout';
 import WeekView from '../components/calendar/WeekView';
@@ -8,8 +8,7 @@ import EventModal from '../components/calendar/EventModal';
 import EventPreview from '../components/calendar/EventPreview';
 import SlotPopover from '../components/calendar/SlotPopover';
 import CalendarModal from '../components/layout/CalendarModal';
-import { getCurrentUser } from '../api/auth';
-import { useAuth } from '../context/AuthContext.js';
+import { getCurrentUser, getPublicUserProfiles } from '../api/auth';
 import {
     createCalendar,
     deleteCalendar,
@@ -26,15 +25,44 @@ import {
     updateCalendar,
 } from '../api/calendar';
 import { formatPeriodTitle, getVisibleRange, shiftDate, toKey } from '../utils/date';
-import { filterVisibleEvents, searchEvents } from '../utils/eventFilters';
+import { filterVisibleEvents, getEventAuthorIds, searchEvents } from '../utils/eventFilters';
 import { fetchVisibleEvents } from '../api/events';
 import { EVENT_CATEGORY_OPTIONS } from '../data/eventCategories';
 import './Calendar.css';
 
 const SEARCH_PAGE_SIZE = 5;
 
+function CalendarAuthor({ author, navigate }) {
+    const [avatarLoaded, setAvatarLoaded] = useState(false);
+    const name = author.fullName || author.login || 'Calendar member';
+    const initial = name.trim().charAt(0).toUpperCase() || '?';
+    const content = (
+        <>
+            <span className={`calendar-author-initial ${avatarLoaded ? 'is-hidden' : ''}`} aria-hidden="true">
+                {initial}
+            </span>
+            {author.avatar && (
+                <img src={author.avatar} alt="" decoding="async"
+                    className={avatarLoaded ? 'is-loaded' : ''}
+                    onLoad={() => setAvatarLoaded(true)} />
+            )}
+        </>
+    );
+
+    return author.login ? (
+        <button type="button" className="calendar-author"
+            title={name} aria-label={`View ${name}'s profile`}
+            onClick={() => navigate(`/people/${encodeURIComponent(author.login)}`)}>
+            {content}
+        </button>
+    ) : (
+        <span className="calendar-author" role="img" aria-label={name} title={name}>
+            {content}
+        </span>
+    );
+}
+
 export default function Calendar() {
-    const { user: authUser } = useAuth();
     const navigate = useNavigate();
     const getInitialView = () => {
         const value = new URLSearchParams(window.location.search).get('view');
@@ -53,10 +81,13 @@ export default function Calendar() {
     const [searchPage, setSearchPage] = useState(1);
     const [categoryVisibility, setCategoryVisibility] = useState(getCategoryVisibility);
     const [loadingEvents, setLoadingEvents] = useState(true);
+    const [hasLoadedEvents, setHasLoadedEvents] = useState(false);
+    const [eventsRefreshVersion, setEventsRefreshVersion] = useState(0);
     const [eventsError, setEventsError] = useState('');
     const [previewEvent, setPreviewEvent] = useState(null);
     const [slot, setSlot] = useState(null);
     const [syncNotice, setSyncNotice] = useState('');
+    const eventsRequestId = useRef(0);
     const currentUser = getCurrentUser();
 
     const canManageEvent = (event) => {
@@ -66,26 +97,41 @@ export default function Calendar() {
         return role === 'owner' || (role === 'editor' && event.owner === currentUser?.id);
     };
 
-    const loadEvents = async () => {
-        setLoadingEvents(true);
-        setEventsError('');
+    const calendarRequestKey = calendars
+        .filter((calendar) => calendar.checked !== false)
+        .map((calendar) => calendar.id)
+        .sort()
+        .join('|');
+
+    useEffect(() => {
+        const requestId = ++eventsRequestId.current;
         const range = getVisibleRange(view, date);
-        const activeCalendarIds = calendars
-            .filter((calendar) => calendar.checked !== false)
-            .map((calendar) => calendar.id);
-        try {
-            const nextEvents = await fetchVisibleEvents({
-                from: range.from,
-                to: range.to,
-                calendarIds: activeCalendarIds,
-            });
-            setEvents(nextEvents);
-        } catch {
-            setEventsError('Events could not be loaded');
-        } finally {
-            setLoadingEvents(false);
-        }
-    };
+        const activeCalendarIds = calendarRequestKey ? calendarRequestKey.split('|') : [];
+
+        fetchVisibleEvents({
+            from: range.from,
+            to: range.to,
+            calendarIds: activeCalendarIds,
+        }).then((nextEvents) => {
+            if (requestId === eventsRequestId.current) {
+                setEvents(nextEvents);
+                setEventsError('');
+            }
+        }).catch(() => {
+            if (requestId === eventsRequestId.current) {
+                setEventsError('Events could not be loaded');
+            }
+        }).finally(() => {
+            if (requestId === eventsRequestId.current) {
+                setLoadingEvents(false);
+                setHasLoadedEvents(true);
+            }
+        });
+
+        return () => {
+            if (eventsRequestId.current === requestId) eventsRequestId.current += 1;
+        };
+    }, [calendarRequestKey, date, eventsRefreshVersion, view]);
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
@@ -98,14 +144,10 @@ export default function Calendar() {
         return () => window.clearTimeout(timeout);
     }, [search]);
 
-    useEffect(() => {
-        setCalendars(getCalendars());
-        loadEvents();
-    }, [authUser?.region]);
-
-    useEffect(() => {
-        loadEvents();
-    }, [view, date, calendars.map((calendar) => `${calendar.id}:${calendar.checked}`).join('|')]);
+    const refreshEvents = () => {
+        setLoadingEvents(true);
+        setEventsRefreshVersion((current) => current + 1);
+    };
 
     useEffect(() => {
         const sync = () => {
@@ -157,8 +199,6 @@ export default function Calendar() {
         return () => window.removeEventListener('keydown', handleShortcut);
     }, [date, navigate, view]);
 
-    const user = getCurrentUser();
-    const authorName = user?.fullName || 'Your Name';
     const activeCalendarIds = new Set(
         calendars.filter((calendar) => calendar.checked !== false).map((calendar) => calendar.id)
     );
@@ -170,6 +210,15 @@ export default function Calendar() {
     const visibleEvents = filterVisibleEvents(events, {
         calendarIds: activeCalendarIds,
         categoryVisibility,
+    });
+    const eventAuthorKey = getEventAuthorIds(getEvents(), activeCalendarIds)
+        .map(String)
+        .join('|');
+    const ownerIds = eventAuthorKey ? eventAuthorKey.split('|') : [];
+    const eventAuthors = getPublicUserProfiles(ownerIds).map((author, index) => author ?? {
+        id: ownerIds[index],
+        fullName: 'Calendar member',
+        avatar: '',
     });
     const searchLoading = Boolean(search.trim()) && search.trim() !== debouncedSearch;
     const searchMatches = debouncedSearch && !searchLoading
@@ -192,6 +241,7 @@ export default function Calendar() {
     const hasVisibleCategory = activeCategoryKey.length > 0;
 
     const handleSelectDate = (nextDate, nextView) => {
+        setLoadingEvents(true);
         setDate(nextDate);
         setView(nextView);
     };
@@ -203,7 +253,7 @@ export default function Calendar() {
             ? current.map((item) => item.id === event.id ? saved : item)
             : [...current, saved]);
         setEventModal(null);
-        loadEvents();
+        refreshEvents();
     };
 
     const removeEvent = (event) => {
@@ -212,7 +262,7 @@ export default function Calendar() {
         setEvents((current) => current.filter((item) => item.id !== event.id));
         setEventModal(null);
         setPreviewEvent(null);
-        loadEvents();
+        refreshEvents();
     };
 
     const saveCalendar = (values) => {
@@ -225,6 +275,7 @@ export default function Calendar() {
                 calendar.id === updated.id ? { ...calendar, ...updated } : calendar
             ));
         } else {
+            setLoadingEvents(true);
             const created = createCalendar(values);
             values.coauthors?.forEach((member) =>
                 inviteCalendarMember(created.id, member.email, member.role)
@@ -236,6 +287,7 @@ export default function Calendar() {
     };
 
     const toggleCalendar = (id, checked) => {
+        setLoadingEvents(true);
         setCalendarVisible(id, checked);
         setCalendars((current) => current.map((calendar) =>
             calendar.id === id ? { ...calendar, checked } : calendar
@@ -255,6 +307,7 @@ export default function Calendar() {
     };
 
     const openSearchResult = (event) => {
+        setLoadingEvents(true);
         setDate(new Date(`${event.date}T00:00:00`));
         setPreviewEvent(event);
         setSearch('');
@@ -288,7 +341,7 @@ export default function Calendar() {
         const saved = saveEvent(values);
         setEvents((current) => [...current, saved]);
         setSlot(null);
-        loadEvents();
+        refreshEvents();
     };
 
     const quickChangeEventColor = (color) => {
@@ -296,7 +349,7 @@ export default function Calendar() {
         const updated = saveEvent({ ...previewEvent, color });
         setEvents((current) => current.map((event) => event.id === updated.id ? updated : event));
         setPreviewEvent(updated);
-        loadEvents();
+        refreshEvents();
     };
 
     const changeTaskCompletion = (completed) => {
@@ -309,10 +362,23 @@ export default function Calendar() {
     const headerProps = {
         title: formatPeriodTitle(view, date),
         view,
-        onViewChange: setView,
-        onPrev: () => setDate((current) => shiftDate(view, current, -1)),
-        onNext: () => setDate((current) => shiftDate(view, current, 1)),
-        onToday: () => setDate(new Date()),
+        onViewChange: (nextView) => {
+            if (nextView === view) return;
+            setLoadingEvents(true);
+            setView(nextView);
+        },
+        onPrev: () => {
+            setLoadingEvents(true);
+            setDate((current) => shiftDate(view, current, -1));
+        },
+        onNext: () => {
+            setLoadingEvents(true);
+            setDate((current) => shiftDate(view, current, 1));
+        },
+        onToday: () => {
+            setLoadingEvents(true);
+            setDate(new Date());
+        },
         onCreateEvent: () => navigate(`/events/new?date=${toKey(date)}&view=${view}`),
         search,
         onSearchChange: handleSearchChange,
@@ -336,21 +402,24 @@ export default function Calendar() {
                 onDeleteCalendar: removeCalendar,
                 onEditCalendar: (calendar) => openCalendarModal(calendar),
                 onLeaveCalendar: leaveCalendar,
+                onOpenProfile: (login) => navigate(`/people/${encodeURIComponent(login)}`),
                 categoryVisibility,
                 onToggleCategory: toggleCategory,
             }}
         >
-            <div className="calendar-authors">
-                <span>Authors:</span>
-                <span className="calendar-author" role="img" aria-label={authorName}>
-                    {authorName.trim().charAt(0).toUpperCase()}
-                </span>
-            </div>
+            {eventAuthors.length > 0 && (
+                <div className="calendar-authors">
+                    <span>Authors:</span>
+                    {eventAuthors.map((author) => (
+                        <CalendarAuthor key={author.id} author={author} navigate={navigate} />
+                    ))}
+                </div>
+            )}
 
             {eventsError && (
                 <div className="calendar-load-error" role="alert">
                     <span>{eventsError}</span>
-                    <button type="button" onClick={loadEvents}>Try again</button>
+                    <button type="button" onClick={refreshEvents}>Try again</button>
                 </div>
             )}
             {syncNotice && (
@@ -365,7 +434,7 @@ export default function Calendar() {
             )}
 
             <div className="calendar-view-area" aria-busy={loadingEvents}>
-                {loadingEvents && (
+                {loadingEvents && !hasLoadedEvents && (
                     <div className="calendar-skeleton" role="status" aria-label="Loading calendar events">
                         <span className="calendar-skeleton-label">Loading events…</span>
                         <div className="calendar-loading" aria-hidden="true" />
@@ -379,23 +448,17 @@ export default function Calendar() {
                         </div>
                     </div>
                 )}
+                {loadingEvents && hasLoadedEvents && (
+                    <div className="calendar-loading" role="status">
+                        <span className="calendar-loading-label">Updating calendar...</span>
+                    </div>
+                )}
                 {!hasVisibleCategory && (
                     <div className="calendar-category-empty" role="status">
                         Choose at least one category
                     </div>
                 )}
-                {!loadingEvents && !eventsError && hasVisibleCategory && visibleEvents.length === 0 && (
-                    <div className="calendar-empty-state" role="status">
-                        <div>
-                            <strong>Nothing scheduled this {view}.</strong>
-                            <span>Try another date or add something new.</span>
-                        </div>
-                        <button type="button" onClick={() => navigate(`/events/new?date=${toKey(date)}&view=${view}`)}>
-                            Create event
-                        </button>
-                    </div>
-                )}
-                {!loadingEvents && view === 'week' && (
+                {hasLoadedEvents && view === 'week' && (
                     <WeekView date={date} events={visibleEvents}
                         onSelectDate={(selectedDate, position) => openSlot(selectedDate, position)}
                         onEditEvent={(event) => setPreviewEvent({
@@ -403,7 +466,7 @@ export default function Calendar() {
                             readonly: event.readonly || !canManageEvent(event),
                         })} />
                 )}
-                {!loadingEvents && view === 'month' && (
+                {hasLoadedEvents && view === 'month' && (
                     <MonthView date={date} events={visibleEvents}
                         onSelectDate={(selectedDate, position) => openSlot(selectedDate, position)}
                         onEditEvent={(event) => setPreviewEvent({
@@ -411,7 +474,7 @@ export default function Calendar() {
                             readonly: event.readonly || !canManageEvent(event),
                         })} />
                 )}
-                {!loadingEvents && view === 'year' && (
+                {hasLoadedEvents && view === 'year' && (
                     <YearView date={date} events={visibleEvents} onSelectDate={handleSelectDate} />
                 )}
             </div>

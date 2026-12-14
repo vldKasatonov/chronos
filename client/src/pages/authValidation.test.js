@@ -4,8 +4,8 @@ import { validateLogin, validateRegistration } from './authValidation';
 describe('login validation', () => {
     it('requires an identifier and password', () => {
         expect(validateLogin({ identifier: '  ', password: '' })).toEqual({
-            identifier: 'Login or email is required',
-            password: 'Password is required',
+            identifier: 'Username or email is required.',
+            password: 'Password is required.',
         });
     });
 

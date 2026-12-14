@@ -39,32 +39,32 @@ export default function EventForm({
 
     const validate = () => {
         const nextErrors = {};
-        if (!form.title.trim()) nextErrors.title = 'Enter a name';
-        if (!form.date) nextErrors.date = 'Select a date';
-        if (!form.calendarId) nextErrors.calendarId = 'Choose a calendar';
+        if (!form.title.trim()) nextErrors.title = 'Enter an event name.';
+        if (!form.date) nextErrors.date = 'Select a date.';
+        if (!form.calendarId) nextErrors.calendarId = 'Choose a calendar.';
         if (form.category === 'meeting') {
-            if (!form.start) nextErrors.start = 'Select a start time';
-            if (!form.end) nextErrors.end = 'Select an end time';
+            if (!form.start) nextErrors.start = 'Select a start time.';
+            if (!form.end) nextErrors.end = 'Select an end time.';
             if (form.start && form.end && (
                 form.endDate < form.date ||
                 (form.endDate === form.date && form.end < form.start)
             )) {
-                nextErrors.end = 'End time cannot be earlier than start time';
+                nextErrors.end = 'The end time cannot be earlier than the start time.';
             }
             const invitations = form.inviteEmail
                 .split(',')
                 .map((email) => email.trim())
                 .filter(Boolean);
             if (invitations.some((email) => !/^\S+@\S+\.\S+$/.test(email))) {
-                nextErrors.inviteEmail = 'Enter valid email addresses separated by commas';
+                nextErrors.inviteEmail = 'Enter valid email addresses, separated by commas.';
             }
         }
         if (form.category === 'reminder') {
-            if (!form.reminderTime) nextErrors.reminderTime = 'Select a reminder time';
-            if (!form.reminderText.trim()) nextErrors.reminderText = 'Enter reminder text';
+            if (!form.reminderTime) nextErrors.reminderTime = 'Select a reminder time.';
+            if (!form.reminderText.trim()) nextErrors.reminderText = 'Enter reminder text.';
         }
         if (form.category === 'task' && !form.dueDate) {
-            nextErrors.dueDate = 'Select a due date';
+            nextErrors.dueDate = 'Select a due date.';
         }
         setErrors(nextErrors);
         return Object.keys(nextErrors).length === 0;
@@ -96,7 +96,7 @@ export default function EventForm({
             </div>
 
             <label className="event-form-field">
-                <span>Name</span>
+                <span>Event name</span>
                 <input ref={titleRef} value={form.title}
                     onChange={(event) => change('title', event.target.value)}
                     aria-invalid={Boolean(errors.title)} placeholder="Event name" />

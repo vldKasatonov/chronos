@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
     acceptCalendarInvitation,
+    declineCalendarInvitation,
     getCalendarInvitations,
     getEventInvitations,
     respondToEventInvitation,
@@ -13,22 +14,28 @@ export default function Invitation() {
     const [searchParams] = useSearchParams();
     const type = searchParams.get('type') ?? 'calendar';
     const id = searchParams.get('id') ?? '';
-    const [status, setStatus] = useState('');
     const [done, setDone] = useState(false);
-
-    useEffect(() => {
-        if (type === 'calendar') {
-            const invitation = getCalendarInvitations('').find((item) => item.id === id);
-            if (invitation) setStatus(invitation.status);
-        } else {
-            const invitation = getEventInvitations('').find((item) => item.id === id);
-            if (invitation) setStatus(invitation.status);
-        }
-    }, [id, type]);
+    const invitation = type === 'calendar'
+        ? getCalendarInvitations('').find((item) => item.id === id)
+        : getEventInvitations('').find((item) => item.id === id);
+    const status = invitation?.status ?? '';
+    const title = done
+        ? 'Response saved'
+        : invitation
+            ? 'Would you like to join?'
+            : 'Invitation unavailable';
+    const message = done
+        ? 'Your response has been recorded.'
+        : !invitation
+            ? 'This invitation may have expired or been removed.'
+            : status === 'pending'
+                ? 'Choose whether to accept or decline this invitation.'
+                : 'You can still update your response.';
 
     const respond = (response) => {
         if (type === 'calendar') {
             if (response === 'accepted') acceptCalendarInvitation(id);
+            else declineCalendarInvitation(id);
             setDone(true);
             if (response === 'accepted') navigate('/', { replace: true });
             return;
@@ -46,18 +53,12 @@ export default function Invitation() {
                     </svg>
                 </span>
                 <p className="invitation-eyebrow">{type === 'calendar' ? 'Calendar invitation' : 'Event invitation'}</p>
-                <h1>{done ? 'Response saved' : 'Would you like to join?'}</h1>
-                <p>
-                    {done
-                        ? 'Your response has been recorded.'
-                        : status === 'pending'
-                            ? 'Choose whether to accept or decline this invitation.'
-                            : 'You can still update your response.'}
-                </p>
-                {!done && (
+                <h1>{title}</h1>
+                <p>{message}</p>
+                {!done && invitation && (
                     <footer>
                         <button type="button" className="invitation-decline"
-                            onClick={() => respond(type === 'calendar' ? 'declined' : 'declined')}>
+                            onClick={() => respond('declined')}>
                             Decline
                         </button>
                         <button type="button" className="invitation-accept"

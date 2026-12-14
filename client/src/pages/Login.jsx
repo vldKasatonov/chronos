@@ -45,7 +45,7 @@ export default function Login() {
 
     return (
         <AuthLayout
-            title="Login"
+            title="Log in"
             footer={
                 <>
                     Don&apos;t have an account? <Link to="/register">Sign up</Link>
@@ -54,13 +54,13 @@ export default function Login() {
         >
             <form className="auth-form" onSubmit={handleSubmit} noValidate>
                 <Input
-                    label="Login or Email:"
+                    label="Username or email:"
                     name="identifier"
                     value={formData.identifier}
                     onChange={handleChange}
                     error={errors.identifier}
                     autoComplete="username"
-                    placeholder="your login or email"
+                    placeholder="Username or email"
                 />
                 <Input
                     label="Password:"
@@ -73,7 +73,7 @@ export default function Login() {
                     placeholder="Enter your password"
                 />
 
-                <Button loading={loading} loadingText="Logging in...">Login</Button>
+                <Button loading={loading} loadingText="Logging in...">Log in</Button>
             </form>
         </AuthLayout>
     );

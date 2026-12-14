@@ -12,6 +12,7 @@ import {
     markNotificationRead,
     respondToEventInvitation,
 } from '../api/calendar';
+import { getPublicUserProfile } from '../api/auth';
 import './Notifications.css';
 import FloatingDots from '../components/FloatingDots';
 
@@ -41,16 +42,18 @@ export default function Notifications() {
             refresh();
             if (response === 'accepted') navigate('/', { replace: true });
             return;
-        } else {
-            respondToEventInvitation(notification.invitationId, response);
         }
+        respondToEventInvitation(notification.invitationId, response);
         markNotificationRead(notification.id);
         refresh();
     };
 
-    const getInvitation = (notification) => notification.type === 'calendar'
-        ? getCalendarInvitations(notification.invitationId ? '' : '').find((item) => item.id === notification.invitationId)
-        : getEventInvitations(notification.invitationId ? '' : '').find((item) => item.id === notification.invitationId);
+    const getInvitation = (notification) => {
+        const invitations = notification.type === 'calendar'
+            ? getCalendarInvitations()
+            : getEventInvitations();
+        return invitations.find((item) => item.id === notification.invitationId);
+    };
 
     const getCalendarName = (invitation) => calendars.find((calendar) =>
         calendar.id === invitation?.calendarId
@@ -93,6 +96,9 @@ export default function Notifications() {
                     <div className="notifications-list">
                         {notifications.map((notification) => {
                             const invitation = getInvitation(notification);
+                            const senderProfile = notification.senderEmail
+                                ? getPublicUserProfile(notification.senderEmail)
+                                : null;
                             const calendarName = notification.type === 'calendar'
                                 ? (invitation?.calendarName ?? getCalendarName(invitation) ?? 'Calendar')
                                 : (calendars.find((calendar) => calendar.id === invitation?.calendarId)?.name ?? 'Calendar');
@@ -119,7 +125,12 @@ export default function Notifications() {
                                             </time>
                                         </div>
                                         <p className="notification-sender">
-                                            <strong>{notification.senderName}</strong>
+                                            {senderProfile ? (
+                                                <button type="button" className="notification-profile-link"
+                                                    onClick={() => navigate(`/people/${encodeURIComponent(senderProfile.login)}`)}>
+                                                    {notification.senderName}
+                                                </button>
+                                            ) : <strong>{notification.senderName}</strong>}
                                             {notification.senderEmail && <span>{notification.senderEmail}</span>}
                                         </p>
                                         <p className="notification-message">{notification.message}</p>
