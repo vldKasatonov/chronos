@@ -17,7 +17,7 @@ export default function AuthLayout({ title, children, footer }) {
             <div className="auth-card">
                 <h1 className="auth-title">{title}</h1>
                 {children}
-                <p className="auth-footer">{footer}</p>
+                {footer && <p className="auth-footer">{footer}</p>}
             </div>
         </main>
     );

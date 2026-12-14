@@ -27,8 +27,7 @@ const signIn = z.object({
     .refine(data => data.identifier || data.username, "Username or email is required")
     .transform(({ identifier, username, password }) => ({ identifier: identifier ?? username, password }));
 
-const verifyEmail = z.object({ email, otp });
-const resendOtp = z.object({ email });
+const verifyEmail = z.object({ otp });
 const forgotPassword = z.object({ email });
 const resetPassword = z.object({ email, otp, password });
 
@@ -38,7 +37,6 @@ module.exports = {
     signUp,
     signIn,
     verifyEmail,
-    resendOtp,
     forgotPassword,
     resetPassword,
 };

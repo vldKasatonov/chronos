@@ -15,9 +15,6 @@ export function validateLogin(formData) {
 
 export function validateVerification(formData) {
     const errors = {};
-    if (!EMAIL_REGEX.test(formData.email.trim())) {
-        errors.email = 'Enter a valid email address.';
-    }
     if (!/^\d{6}$/.test(formData.otp.trim())) {
         errors.otp = 'Enter the 6-digit code from the email.';
     }

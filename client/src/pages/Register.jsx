@@ -51,11 +51,16 @@ export default function Register() {
             // The API sends a confirmation code; login is refused until it is entered.
             // verification_sent is false when the email could not be sent.
             const codeSent = created?.verification_sent !== false;
-            navigate('/verify-email', { replace: true, state: { email, codeSent } });
+            // The email itself is not passed: the API knows the account from its confirmation cookie.
+            navigate('/verify-email', { replace: true, state: { codeSent } });
         } catch (error) {
             const normalized = normalizeApiError(error);
-            notifyApiError(error);
-            setErrors((current) => ({ ...current, ...normalized.fieldErrors }));
+            // Errors about fields are shown under them; a toast only for the rest (taken username, no connection).
+            if (Object.keys(normalized.fieldErrors).length) {
+                setErrors((current) => ({ ...current, ...normalized.fieldErrors }));
+            } else {
+                notifyApiError(error);
+            }
         } finally {
             setLoading(false);
         }

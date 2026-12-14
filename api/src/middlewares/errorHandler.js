@@ -18,7 +18,11 @@ module.exports = (err, req, res, _next) => {
         }
         // The "http" logger already writes the status of the request (warn), here only the reason, for debugging.
         logger.debug({ status: err.status, message: err.message, ...context(req) }, "request rejected");
-        return res.status(err.status).json({error: err.message});
+        // An error raised with a string `code` ({ code: "CODE_EXPIRED" }) passes it on, for clients that act on it.
+        return res.status(err.status).json({
+            error: err.message,
+            ...(typeof err.code === "string" && { code: err.code }),
+        });
     }
     if (err instanceof ZodError) {
         logger.debug({ issues: err.issues.length, ...context(req) }, "validation failed");

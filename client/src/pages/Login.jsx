@@ -38,10 +38,8 @@ export default function Login() {
             navigate(destination, { replace: true });
         } catch (error) {
             if (isEmailNotVerifiedError(error)) {
-                const identifier = formData.identifier.trim().toLowerCase();
-                navigate('/verify-email', {
-                    state: { email: identifier.includes('@') ? identifier : '' },
-                });
+                // The API has set the confirmation cookie for this account and sent a code if none is valid.
+                navigate('/verify-email');
                 return;
             }
             const normalized = normalizeApiError(error);
