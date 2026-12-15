@@ -5,6 +5,63 @@
     min-height: 0;
 }
 
+/* Only for screen readers. */
+.calendar-loading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* While the events load: empty shapes instead of the dates and no events. The view itself stays, so nothing moves
+   and the week keeps its scroll position. A quick answer only dims the shapes for a moment. */
+.calendar-view-area {
+    --loading-color: rgba(101, 150, 243, 0.28);
+}
+
+.calendar-view-area :is(.week-day-pill, .month-day-pill, .year-month-title, .year-day) {
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.calendar-view-area[aria-busy='true'] :is(.week-day-pill, .month-cell .month-day-pill, .year-month-title) {
+    color: transparent;
+    background: var(--loading-color);
+    border-color: transparent;
+    box-shadow: none;
+}
+
+.calendar-view-area[aria-busy='true'] .week-number {
+    color: transparent;
+}
+
+.calendar-view-area[aria-busy='true'] .week-now {
+    visibility: hidden;
+}
+
+.calendar-view-area[aria-busy='true'] .year-day {
+    color: transparent;
+    background: radial-gradient(circle, var(--loading-color) 8px, transparent 9px);
+}
+
+.calendar-view-area[aria-busy='true'] :is(.week-day-pill, .month-day-pill, .year-month-title, .year-table tbody) {
+    animation: calendar-loading-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes calendar-loading-pulse {
+    50% {
+        opacity: 0.45;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .calendar-view-area * {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
 .calendar-sync-notice {
     display: flex;
     align-items: center;

@@ -1,7 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AppLayout from '../components/layout/AppLayout';
-import CalendarSkeleton from '../components/calendar/CalendarSkeleton';
 import WeekView from '../components/calendar/WeekView';
 import MonthView from '../components/calendar/MonthView';
 import YearView from '../components/calendar/YearView';
@@ -317,6 +316,8 @@ export default function Calendar() {
         currentSearchPage * SEARCH_PAGE_SIZE
     );
     const busy = loadingEvents || calendarsLoading;
+    // While another period loads, the view is empty (see aria-busy in Calendar.css).
+    const shownEvents = busy ? [] : visibleEvents;
 
     useEffect(() => {
         if (!searchKey) return undefined;
@@ -578,22 +579,22 @@ export default function Calendar() {
             )}
 
             <div className="calendar-view-area" aria-busy={busy}>
-                {busy && <CalendarSkeleton view={view} date={date} />}
-                {!busy && view === 'week' && (
-                    <WeekView date={date} events={visibleEvents}
+                {busy && <span className="calendar-loading" role="status">Loading events…</span>}
+                {view === 'week' && (
+                    <WeekView date={date} events={shownEvents}
                         onSelectDate={(selectedDate, position) => openSlot(selectedDate, position)}
                         onEditEvent={(event) => setPreviewEvent(withAccess(event))} />
 
                 )}
-                {!busy && view === 'month' && (
-                    <MonthView date={date} events={visibleEvents}
+                {view === 'month' && (
+                    <MonthView date={date} events={shownEvents}
                         onSelectDate={(selectedDate, position) => openSlot(atHour(selectedDate, MONTH_EVENT_HOUR), position)}
                         onOpenWeek={(selectedDate) => handleSelectDate(selectedDate, 'week')}
                         onEditEvent={(event) => setPreviewEvent(withAccess(event))} />
 
                 )}
-                {!busy && view === 'year' && (
-                    <YearView date={date} events={visibleEvents} onSelectDate={handleSelectDate} />
+                {view === 'year' && (
+                    <YearView date={date} events={shownEvents} onSelectDate={handleSelectDate} />
                 )}
             </div>
 
