@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateLogin, validateRegistration, validateVerification } from './authValidation';
+import { validateLogin, validateProfile, validateRegistration, validateVerification } from './authValidation';
 
 describe('email verification validation', () => {
     it('requires a 6-digit code', () => {
@@ -26,6 +26,15 @@ describe('login validation', () => {
 
     it('accepts a non-empty identifier and password', () => {
         expect(validateLogin({ identifier: ' user@example.com ', password: 'secret' })).toEqual({});
+    });
+});
+
+describe('profile validation', () => {
+    it('checks the username like the registration does', () => {
+        expect(validateProfile({ login: ' Ada_123 ' })).toEqual({});
+        for (const login of ['', 'ada', 'ada lovelace', 'ada-123', 'a'.repeat(33)]) {
+            expect(validateProfile({ login })).toEqual({ login: 'Use 5–32 letters, numbers, or underscores.' });
+        }
     });
 });
 

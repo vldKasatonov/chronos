@@ -1,6 +1,7 @@
 const { z } = require("zod");
 
 const name = z.string().trim().min(1).max(32).regex(/^\p{L}[\p{L}' -]*$/u);
+const username = z.string().trim().toLowerCase().min(5).max(32).regex(/^[a-z0-9_]+$/);
 const email = z.string().email().toLowerCase();
 const region = z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, "Region must be a 2-letter country code");
 const password = z.string().min(8).max(64).regex(/[A-Z]/).regex(/[a-z]/).regex(/[0-9]/);
@@ -12,7 +13,7 @@ const otp = z.union([z.string(), z.number()])
 const signUp = z.object({
     first_name: name,
     last_name: name,
-    username: z.string().trim().toLowerCase().min(5).max(32).regex(/^[a-z0-9_]+$/),
+    username,
     email,
     password,
     region,
@@ -33,6 +34,7 @@ const resetPassword = z.object({ email, otp, password });
 
 module.exports = {
     name,
+    username,
     region,
     signUp,
     signIn,

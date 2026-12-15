@@ -79,9 +79,10 @@ export const getCurrentUser = () => {
     return user ? normalizeUser(user) : null;
 };
 
-export async function updateRegion(region) {
+// Saves the changeable fields of the signed-in user; the profile page shows the errors itself.
+export async function updateProfile({ login: username, region }) {
     if (!getCurrentUser()) return null;
-    await http.patch('/users/me', { region });
-    const updated = updateStoredUser({ region });
+    const { data } = await http.patch('/users/me', { username, region }, { silent: true });
+    const updated = updateStoredUser({ login: data.username, region: data.region });
     return updated ? normalizeUser(updated) : null;
 }

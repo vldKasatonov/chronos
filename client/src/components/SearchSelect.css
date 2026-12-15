@@ -24,7 +24,7 @@
     color: var(--color-placeholder);
 }
 
-/* Same size as the placeholders of the other form fields (Input.css); the compact variant keeps its own size. */
+/* Same size as the placeholders of the other form fields (Input.css). */
 .form-field .search-select-input::placeholder {
     font-size: 0.875rem;
 }
@@ -97,31 +97,4 @@
     padding-left: var(--space-m);
     font-size: 0.8125rem;
     color: var(--color-placeholder);
-}
-
-/* Compact variant: smaller field, for menus. */
-.search-select-compact {
-    display: grid;
-    gap: 6px;
-}
-
-.search-select-compact .search-select-input {
-    min-height: 38px;
-    padding: 6px 34px 6px 10px;
-    border-width: 1.5px;
-    border-radius: 10px;
-}
-
-.search-select-compact .search-select-chevron {
-    right: 10px;
-}
-
-.search-select-compact .search-select-list {
-    max-height: 200px;
-    border-radius: 12px;
-}
-
-.search-select-compact .search-select-option,
-.search-select-compact .search-select-empty {
-    padding: 6px 10px;
 }

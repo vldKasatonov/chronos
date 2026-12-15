@@ -5,7 +5,7 @@ import './SearchSelect.css';
 // A select with a search field whose list always opens below the field and stays short.
 // onChange receives the chosen value.
 export default function SearchSelect({
-    label, name, value, onChange, options, error, hint, disabled = false, compact = false,
+    label, name, value, onChange, options, error, hint, disabled = false,
     emptyText = 'Nothing found', placeholder = 'Search...',
 }) {
     const [open, setOpen] = useState(false);
@@ -75,13 +75,13 @@ export default function SearchSelect({
 
     const fieldClass = [
         'search-select',
-        compact ? 'search-select-compact' : 'form-field',
+        'form-field',
         error ? 'form-field-error' : '',
     ].filter(Boolean).join(' ');
 
     return (
         <div className={fieldClass}>
-            <label htmlFor={name} className={compact ? 'search-select-label' : 'form-label'}>{label}</label>
+            <label htmlFor={name} className="form-label">{label}</label>
             <div className="search-select-control">
                 <input
                     id={name}
