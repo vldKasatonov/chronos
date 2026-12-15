@@ -53,6 +53,10 @@ const mergeSaved = (previous, saved) => ({
 
 const isNotFound = (error) => error?.response?.status === 404 || error?.response?.status === 403;
 
+// The month view has no hours: an event created there starts in the morning, not at midnight.
+const MONTH_EVENT_HOUR = 9;
+const atHour = (day, hour) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour);
+
 export default function Calendar() {
     const { user: authUser } = useAuth();
     const navigate = useNavigate();
@@ -571,16 +575,6 @@ export default function Calendar() {
                 </div>
             )}
 
-            {/* A one-line note above the grid: the grid keeps the full width. */}
-            {!busy && !eventsError && visibleEvents.length === 0 && (
-                <div className="calendar-empty-state" role="status">
-                    <span>Nothing scheduled this {view}.</span>
-                    <button type="button" onClick={() => navigate(`/events/new?date=${toKey(date)}&view=${view}`)}>
-                        Add event
-                    </button>
-                </div>
-            )}
-
             <div className="calendar-view-area" aria-busy={busy}>
                 {(busy) && (
                     <div className="calendar-skeleton" role="status" aria-label="Loading calendar events">
@@ -604,7 +598,8 @@ export default function Calendar() {
                 )}
                 {!busy && view === 'month' && (
                     <MonthView date={date} events={visibleEvents}
-                        onSelectDate={(selectedDate, position) => openSlot(selectedDate, position)}
+                        onSelectDate={(selectedDate, position) => openSlot(atHour(selectedDate, MONTH_EVENT_HOUR), position)}
+                        onOpenWeek={(selectedDate) => handleSelectDate(selectedDate, 'week')}
                         onEditEvent={(event) => setPreviewEvent(withAccess(event))} />
 
                 )}

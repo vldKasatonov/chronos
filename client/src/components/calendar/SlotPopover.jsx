@@ -66,7 +66,9 @@ export default function SlotPopover({ date, start = '', calendars, position, onS
 
     const width = 330;
     const left = Math.min(Math.max(12, position?.x ?? 12), window.innerWidth - width - 12);
-    const top = Math.max(12, (position?.y ?? 12) - 90);
+    // With the error line; near the bottom edge the window moves up to keep its buttons on screen.
+    const height = 170;
+    const top = Math.max(12, Math.min((position?.y ?? 12) - 90, window.innerHeight - height - 12));
 
     return createPortal(
         <div className="slot-popover-backdrop" onMouseDown={onClose}>
