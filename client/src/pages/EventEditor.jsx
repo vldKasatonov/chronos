@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import FloatingDots from '../components/FloatingDots';
 import EventForm from '../components/calendar/EventForm';
 import { fetchCalendars } from '../api/calendars';
 import { createEvent, fetchEvent, updateEvent } from '../api/events';
@@ -52,6 +53,20 @@ export default function EventEditor() {
 
     const cancel = () => navigate(`/?view=${view}`, { replace: true });
 
+    useEffect(() => {
+        const handleKey = (event) => {
+            if (event.key !== 'Escape' || event.isComposing) return;
+            // Here Escape may be closing the list or the date picker of the field: the next one leaves the page.
+            if (event.target?.matches?.('select, input[type="date"], input[type="time"]')) {
+                event.target.blur();
+                return;
+            }
+            navigate(`/?view=${view}`, { replace: true });
+        };
+        window.addEventListener('keydown', handleKey);
+        return () => window.removeEventListener('keydown', handleKey);
+    }, [navigate, view]);
+
     const retry = () => {
         setLoadError('');
         setAttempt((value) => value + 1);
@@ -59,6 +74,7 @@ export default function EventEditor() {
 
     return (
         <main className="event-editor-page">
+            <FloatingDots />
             <section className="event-editor-card">
                 <header className="event-editor-header">
                     <div>
