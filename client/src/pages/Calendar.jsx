@@ -95,12 +95,11 @@ export default function Calendar() {
         previewEventRef.current = previewEvent;
     }, [previewEvent]);
 
-    // The server marks events the user can't change as read-only; the role check covers the editor rule in the UI.
+    // Owners and editors of a calendar change any event in it. The server marks the rest as read-only.
     const canManageEvent = (event) => {
         if (!event || event.readonly || event.calendarId === 'holidays') return false;
         const calendar = calendars.find((item) => item.id === event.calendarId);
-        const role = calendar?.role;
-        return role === 'owner' || (role === 'editor' && event.owner === currentUser?.id);
+        return ['owner', 'editor'].includes(calendar?.role);
     };
 
     const withAccess = (event) => ({ ...event, readonly: event.readonly || !canManageEvent(event) });

@@ -62,12 +62,12 @@ class EventsService {
 
         void this.#notifyAttendees(event, user, attendees.map(item => item.email));
 
-        return this.#toDto(event, { calendar, member, userId });
+        return this.#toDto(event, { calendar, member });
     }
 
     async getById(userId, eventId) {
         const { event, calendar, member, attendee } = await this.#loadForRead(userId, eventId);
-        return this.#toDto(event, { calendar, member, attendee, userId });
+        return this.#toDto(event, { calendar, member, attendee });
     }
 
     /**
@@ -134,7 +134,6 @@ class EventsService {
                 calendar: entry?.calendar ?? { color: colors.get(String(event.calendar_id)) },
                 member: entry?.member,
                 attendee: entry?.member ? null : attendee,
-                userId,
             }));
         }
 
@@ -196,7 +195,7 @@ class EventsService {
         await event.save();
         logger.info({ userId, eventId, fields: Object.keys(changes) }, "event updated");
 
-        return this.#toDto(event, { calendar: targetCalendar, member: targetMember, userId });
+        return this.#toDto(event, { calendar: targetCalendar, member: targetMember });
     }
 
     async remove(userId, eventId) {
@@ -227,7 +226,7 @@ class EventsService {
 
         void this.#notifyAttendees(event, user, added.map(item => item.email));
 
-        return this.#toDto(event, { calendar, member, userId });
+        return this.#toDto(event, { calendar, member });
     }
 
     async removeAttendee(userId, eventId, email) {
@@ -240,7 +239,7 @@ class EventsService {
         await event.save();
         logger.info({ userId, eventId, attendee: maskEmail(email) }, "attendee removed");
 
-        return this.#toDto(event, { calendar, member, userId });
+        return this.#toDto(event, { calendar, member });
     }
 
     // Answer of the invited person: accepted / declined.
@@ -255,7 +254,7 @@ class EventsService {
         await event.save();
         logger.info({ userId, eventId, status }, "invitation answered");
 
-        return this.#toDto(event, { calendar, member, attendee, userId });
+        return this.#toDto(event, { calendar, member, attendee });
     }
 
     // Used by the chat (REST and sockets): who may read an event may talk about it.
@@ -324,7 +323,7 @@ class EventsService {
             logger.info({ userId, eventId: event.id }, "joined an event by link");
         }
 
-        return this.#toDto(event, { calendar, member, attendee, userId });
+        return this.#toDto(event, { calendar, member, attendee });
     }
 
     async #findShared(token) {
@@ -352,7 +351,7 @@ class EventsService {
     }
 
     /**
-     * Writing rules: viewer - nothing; editor - only own events; owner of the calendar - any event.
+     * Writing rules: viewer - nothing; editor and owner of the calendar - any event in it.
      */
     async #loadForWrite(userId, eventId) {
         const event = await this.#findEvent(eventId);
@@ -370,9 +369,6 @@ class EventsService {
         const { calendar, member } = access;
 
         this.#requireEditor(member);
-        if (!calendarsService.hasRole(member, ROLES.OWNER) && String(event.creator_id?._id ?? event.creator_id) !== String(userId)) {
-            throw createHttpError.Forbidden("You can change only your own events in this calendar");
-        }
         return { event, calendar, member };
     }
 
@@ -485,10 +481,8 @@ class EventsService {
 
     // ---- output ----
 
-    #toDto(event, { calendar, member, attendee = null, userId }) {
-        const isOwner = member && calendarsService.hasRole(member, ROLES.OWNER);
-        const isCreator = String(event.creator_id?._id ?? event.creator_id) === String(userId);
-        const canEdit = Boolean(member) && (isOwner || (calendarsService.hasRole(member, ROLES.EDITOR) && isCreator));
+    #toDto(event, { calendar, member, attendee = null }) {
+        const canEdit = Boolean(member) && calendarsService.hasRole(member, ROLES.EDITOR);
 
         return toEventDto(event, {
             color: event.color ?? calendar?.color ?? null,
