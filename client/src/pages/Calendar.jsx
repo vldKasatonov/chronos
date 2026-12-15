@@ -445,7 +445,7 @@ export default function Calendar() {
 
     const openCalendarInfo = (calendar) => {
         setCalendarInfo({ id: calendar.id, details: null });
-        if (!calendar.fixed) loadCalendarInfo(calendar.id);
+        if (calendar.type !== 'holidays') loadCalendarInfo(calendar.id);
     };
 
     // Taken from the list, so the window closes when the calendar is deleted or the access is lost.

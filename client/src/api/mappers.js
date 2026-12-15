@@ -5,7 +5,8 @@ import { EVENT_COLORS } from '../utils/eventColors';
 const DEFAULT_COLOR = 'blue';
 
 // The UI still calls arrangements "meetings"; the API name is "arrangement".
-const CATEGORY_FROM_API = { arrangement: 'meeting' };
+// National holidays are shown as all-day reminders.
+const CATEGORY_FROM_API = { holiday: 'reminder', arrangement: 'meeting' };
 const CATEGORY_TO_API = { meeting: 'arrangement' };
 
 const CALENDAR_TYPE_FROM_API = { main: 'main', regular: 'custom', holidays: 'holidays' };
@@ -55,8 +56,10 @@ const toUtcDateKey = (date) => date.toISOString().slice(0, 10);
 export const toApiDateTime = (dateKey, time) => new Date(`${dateKey}T${time}:00`).toISOString();
 
 export function calendarFromApi(calendar) {
-    const type = CALENDAR_TYPE_FROM_API[calendar.type] ?? 'custom';
+    let type = CALENDAR_TYPE_FROM_API[calendar.type] ?? 'custom';
     const isHolidays = type === 'holidays';
+    // The main calendar is special only for its owner, for others it is an ordinary shared calendar.
+    if (type === 'main' && calendar.role !== 'owner') type = 'custom';
     return {
         id: String(calendar.id),
         name: calendar.name,
@@ -135,7 +138,7 @@ export function eventFromApi(event) {
     };
 
     // A reminder is a moment: the UI shows it by its own time, not as a block in the day grid.
-    if (category === 'reminder') {
+    if (event.category === 'reminder') {
         return {
             ...mapped,
             start: '',

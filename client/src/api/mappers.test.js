@@ -77,6 +77,12 @@ describe('calendars', () => {
         });
     });
 
+    it('treats a main calendar shared by another user as an ordinary shared calendar', () => {
+        const calendar = { id: 'm', name: 'Main', color: '#3a70d8', type: 'main' };
+        expect(calendarFromApi({ ...calendar, role: 'owner' })).toMatchObject({ type: 'main', fixed: true });
+        expect(calendarFromApi({ ...calendar, role: 'editor' })).toMatchObject({ type: 'custom', fixed: false });
+    });
+
     it('maps a shared calendar with members and the holidays calendar', () => {
         const shared = calendarFromApi({
             id: '66aa00000000000000000011',
@@ -166,7 +172,7 @@ describe('events from the API', () => {
         }))).toMatchObject({ category: 'task', dueDate: '2026-12-20', completed: true, start: '' });
     });
 
-    it('keeps holidays readonly in their calendar', () => {
+    it('shows holidays as readonly all-day reminders in their calendar', () => {
         expect(eventFromApi(apiEvent({
             id: 'holiday:UA:2026-12-25',
             calendar_id: 'holidays',
@@ -179,7 +185,7 @@ describe('events from the API', () => {
             source: 'holidays',
             attendees: undefined,
         }))).toMatchObject({
-            calendarId: 'holidays', category: 'holiday', readonly: true, date: '2026-12-25', owner: null, attendees: [],
+            calendarId: 'holidays', category: 'reminder', isAllDay: true, readonly: true, date: '2026-12-25', owner: null, attendees: [],
         });
     });
 });

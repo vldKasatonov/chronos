@@ -46,11 +46,12 @@ function Confirm({ calendar, action, onCancel, onConfirm }) {
     );
 }
 
-// What is known about a calendar; the owner can go on to editing or delete it, a member can leave it.
+// What is known about a calendar; the owner can go on to editing or delete it (not the main one), a member can leave it.
 // "details" is the calendar with its members, null while it is loading.
 export function CalendarInfoContent({ calendar, details, currentUserId, closeRef, onClose, onEdit, onAskDelete, onAskLeave }) {
     const isCustom = calendar.type === 'custom';
-    const isOwner = isCustom && calendar.role === 'owner';
+    const isHolidays = calendar.type === 'holidays';
+    const isOwner = calendar.role === 'owner';
     const role = ROLES[calendar.role] ?? ROLES.viewer;
     const color = calendar.colorHex ?? (EVENT_COLORS[calendar.color] ?? EVENT_COLORS.blue).bg;
 
@@ -76,11 +77,11 @@ export function CalendarInfoContent({ calendar, details, currentUserId, closeRef
                 ) : (
                     <div>
                         <dt>Type</dt>
-                        <dd>{calendar.type === 'main' ? 'Main calendar, always visible' : 'National holidays, read-only'}</dd>
+                        <dd>{isHolidays ? 'National holidays, read-only' : 'Main calendar, always visible'}</dd>
                     </div>
                 )}
                 {calendar.description && <div><dt>Description</dt><dd>{calendar.description}</dd></div>}
-                {isCustom && (
+                {!isHolidays && (
                     <div className="event-preview-participants">
                         <dt>Participants</dt>
                         <dd>
@@ -108,11 +109,13 @@ export function CalendarInfoContent({ calendar, details, currentUserId, closeRef
                 )}
             </dl>
 
-            {isCustom && (
+            {!isHolidays && (
                 <footer className="event-preview-actions">
                     {isOwner ? (
                         <>
-                            <button type="button" className="event-preview-delete" onClick={onAskDelete}>Delete</button>
+                            {calendar.canBeDeleted && (
+                                <button type="button" className="event-preview-delete" onClick={onAskDelete}>Delete</button>
+                            )}
                             <button type="button" className="event-preview-edit" onClick={onEdit}>Edit</button>
                         </>
                     ) : (

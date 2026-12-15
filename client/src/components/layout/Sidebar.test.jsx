@@ -53,11 +53,15 @@ describe('CalendarInfo', () => {
         expect(renderInfo(own, { details: null })).toContain('Loading...');
     });
 
-    it('has no participants and actions for the main calendar and holidays', () => {
-        for (const [calendar, type] of [[main, 'Main calendar, always visible'], [holidays, 'National holidays, read-only']]) {
-            const markup = renderInfo(calendar, { details: null });
-            expect(markup).toContain(type);
-            for (const text of ['Participants', '>Edit<', '>Delete<', '>Leave<']) expect(markup).not.toContain(text);
-        }
+    it('lets the owner edit the main calendar but not delete it', () => {
+        const markup = renderInfo(main);
+        for (const text of ['Main calendar, always visible', 'Participants', '>Edit<']) expect(markup).toContain(text);
+        for (const text of ['>Delete<', '>Leave<']) expect(markup).not.toContain(text);
+    });
+
+    it('has no participants and actions for holidays', () => {
+        const markup = renderInfo(holidays, { details: null });
+        expect(markup).toContain('National holidays, read-only');
+        for (const text of ['Participants', '>Edit<', '>Delete<', '>Leave<']) expect(markup).not.toContain(text);
     });
 });
