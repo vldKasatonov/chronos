@@ -187,7 +187,6 @@ export default function Header({
                 className="header-notifications-button"
                 onClick={() => navigate('/notifications')}
                 aria-label={`Notifications${unreadNotifications ? `, ${unreadNotifications} pending` : ''}`}
-                title="Notifications"
             >
                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z" />
@@ -200,11 +199,11 @@ export default function Header({
 
             <div className="header-profile">
                 <button type="button" className="header-profile-trigger"
-                    aria-label={`Open profile of ${name}`} title={`${name} (@${login})`}
+                    aria-label={`Open profile of ${name}`}
                     onClick={() => navigate('/profile')}>
                     <span className="header-profile-text">
-                        <span className="header-profile-name" title={name}>{name}</span>
-                        <span className="header-profile-login" title={`@${login}`}>@{login}</span>
+                        <span className="header-profile-name">{name}</span>
+                        <span className="header-profile-login">@{login}</span>
                     </span>
                     <Avatar className="header-avatar" avatar={user?.avatar} name={name} />
                 </button>

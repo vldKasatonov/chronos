@@ -103,6 +103,7 @@
 
 .sidebar-heading {
     margin: 0 0 var(--space-s);
+    padding-left: var(--space-m);
     font-size: 1.125rem;
     font-weight: 600;
     color: var(--color-primary-dark);
