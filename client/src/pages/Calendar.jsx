@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AppLayout from '../components/layout/AppLayout';
+import CalendarSkeleton from '../components/calendar/CalendarSkeleton';
 import WeekView from '../components/calendar/WeekView';
 import MonthView from '../components/calendar/MonthView';
 import YearView from '../components/calendar/YearView';
@@ -576,20 +577,7 @@ export default function Calendar() {
             )}
 
             <div className="calendar-view-area" aria-busy={busy}>
-                {(busy) && (
-                    <div className="calendar-skeleton" role="status" aria-label="Loading calendar events">
-                        <span className="calendar-skeleton-label">Loading events…</span>
-                        <div className="calendar-loading" aria-hidden="true" />
-                        <div className="calendar-skeleton-grid" aria-hidden="true">
-                            {Array.from({ length: 21 }, (_, index) => (
-                                <div className="calendar-skeleton-day" key={index}>
-                                    <span />
-                                    {index % 3 === 0 && <i />}
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                )}
+                {busy && <CalendarSkeleton view={view} date={date} />}
                 {!busy && view === 'week' && (
                     <WeekView date={date} events={visibleEvents}
                         onSelectDate={(selectedDate, position) => openSlot(selectedDate, position)}
