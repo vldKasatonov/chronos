@@ -1,0 +1,162 @@
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { EVENT_COLORS } from '../../utils/eventColors';
+import '../calendar/EventPreview.css';
+import './CalendarInfo.css';
+
+const ROLES = {
+    owner: { name: 'Owner', help: 'full access' },
+    editor: { name: 'Editor', help: 'create and manage own events' },
+    viewer: { name: 'Viewer', help: 'view only' },
+};
+
+function Confirm({ calendar, action, onCancel, onConfirm }) {
+    const leaving = action === 'leave';
+    return (
+        <div className="calendar-delete-backdrop" onMouseDown={onCancel}>
+            <div className="calendar-delete-modal" role="alertdialog" aria-modal="true"
+                aria-labelledby="calendar-confirm-title" onMouseDown={(event) => event.stopPropagation()}>
+                <span className="calendar-delete-icon" aria-hidden="true">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d={leaving
+                            ? 'M10 17l5-5-5-5M15 12H3M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4'
+                            : 'M3 6h18M8 6V3h8v3M19 6l-1 15H6L5 6M10 10v7M14 10v7'} />
+                    </svg>
+                </span>
+                <h2 id="calendar-confirm-title">{leaving ? 'Leave calendar?' : 'Delete calendar?'}</h2>
+                {leaving ? (
+                    <p>
+                        <strong>{calendar.name}</strong> will be removed from your account. It will remain available
+                        to its owner and other members.
+                    </p>
+                ) : (
+                    <p>
+                        Are you sure you want to delete <strong>{calendar.name}</strong> and all of its events?
+                    </p>
+                )}
+                <div className="calendar-delete-actions">
+                    <button type="button" onClick={onCancel}>Cancel</button>
+                    <button type="button" className="calendar-delete-confirm" onClick={onConfirm}>
+                        {leaving ? 'Leave' : 'Delete'}
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+// What is known about a calendar; the owner can go on to editing or delete it, a member can leave it.
+// "details" is the calendar with its members, null while it is loading.
+export function CalendarInfoContent({ calendar, details, currentUserId, closeRef, onClose, onEdit, onAskDelete, onAskLeave }) {
+    const isCustom = calendar.type === 'custom';
+    const isOwner = isCustom && calendar.role === 'owner';
+    const role = ROLES[calendar.role] ?? ROLES.viewer;
+    const color = calendar.colorHex ?? (EVENT_COLORS[calendar.color] ?? EVENT_COLORS.blue).bg;
+
+    return (
+        <section className="event-preview calendar-info" role="dialog" aria-modal="true"
+            aria-labelledby="calendar-info-title" onMouseDown={(event) => event.stopPropagation()}>
+            <header className="event-preview-header">
+                <div>
+                    <span className="calendar-info-color" style={{ background: color }} />
+                    <h2 id="calendar-info-title">{calendar.name}</h2>
+                </div>
+                <button ref={closeRef} type="button" onClick={onClose} aria-label="Close">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+                        <path d="M7 7l10 10M17 7 7 17" />
+                    </svg>
+                </button>
+            </header>
+
+            <dl className="event-preview-details">
+                {isCustom ? (
+                    <div><dt>Your role</dt><dd>{role.name}: {role.help}</dd></div>
+                ) : (
+                    <div>
+                        <dt>Type</dt>
+                        <dd>{calendar.type === 'main' ? 'Main calendar, always visible' : 'National holidays, read-only'}</dd>
+                    </div>
+                )}
+                {calendar.description && <div><dt>Description</dt><dd>{calendar.description}</dd></div>}
+                {isCustom && (
+                    <div className="event-preview-participants">
+                        <dt>Participants</dt>
+                        <dd>
+                            {!details && <span>Loading...</span>}
+                            {details?.members.map((member) => (
+                                <span key={member.userId}>
+                                    <span>
+                                        {member.name || member.login}{member.userId === currentUserId && ' (you)'}
+                                        <small className="calendar-info-login">@{member.login}</small>
+                                    </span>
+                                    <span className="event-preview-status">{(ROLES[member.role] ?? ROLES.viewer).name}</span>
+                                </span>
+                            ))}
+                            {details?.pendingInvites.map((invite) => (
+                                <span key={invite.email}>
+                                    <span>
+                                        {invite.email}
+                                        <small className="calendar-info-login">invited</small>
+                                    </span>
+                                    <span className="event-preview-status">{(ROLES[invite.role] ?? ROLES.viewer).name}</span>
+                                </span>
+                            ))}
+                        </dd>
+                    </div>
+                )}
+            </dl>
+
+            {isCustom && (
+                <footer className="event-preview-actions">
+                    {isOwner ? (
+                        <>
+                            <button type="button" className="event-preview-delete" onClick={onAskDelete}>Delete</button>
+                            <button type="button" className="event-preview-edit" onClick={onEdit}>Edit</button>
+                        </>
+                    ) : (
+                        <button type="button" className="event-preview-delete" onClick={onAskLeave}>Leave</button>
+                    )}
+                </footer>
+            )}
+        </section>
+    );
+}
+
+export default function CalendarInfo({ calendar, details, currentUserId, onClose, onEdit, onDelete, onLeave }) {
+    const [confirm, setConfirm] = useState(null);
+    const closeRef = useRef(null);
+    const escapeRef = useRef(null);
+
+    useEffect(() => {
+        escapeRef.current = () => (confirm ? setConfirm(null) : onClose());
+    }, [confirm, onClose]);
+
+    useEffect(() => {
+        closeRef.current?.focus();
+        const handleKey = (event) => {
+            if (event.key === 'Escape') escapeRef.current();
+        };
+        window.addEventListener('keydown', handleKey);
+        return () => window.removeEventListener('keydown', handleKey);
+    }, []);
+
+    return createPortal(
+        <>
+            <div className="event-preview-backdrop" onMouseDown={onClose}>
+                <CalendarInfoContent calendar={calendar} details={details} currentUserId={currentUserId}
+                    closeRef={closeRef} onClose={onClose} onEdit={() => onEdit(calendar)}
+                    onAskDelete={() => setConfirm('delete')} onAskLeave={() => setConfirm('leave')} />
+            </div>
+            {confirm && (
+                <Confirm calendar={calendar} action={confirm} onCancel={() => setConfirm(null)}
+                    onConfirm={() => {
+                        setConfirm(null);
+                        (confirm === 'leave' ? onLeave : onDelete)(calendar.id);
+                    }} />
+            )}
+        </>,
+        document.body
+    );
+}

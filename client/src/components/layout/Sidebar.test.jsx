@@ -1,0 +1,63 @@
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { CalendarInfoContent } from './CalendarInfo';
+import Sidebar from './Sidebar';
+
+const main = { id: '1', name: 'My calendar', type: 'main', role: 'owner', fixed: true, canBeHidden: false };
+const holidays = { id: '2', name: 'National holidays', type: 'holidays', role: 'subscriber', fixed: true };
+const own = { id: '3', name: 'Work', description: 'Work tasks', type: 'custom', role: 'owner', canBeDeleted: true };
+const shared = { id: '4', name: 'Study Group', type: 'custom', role: 'editor' };
+const details = {
+    members: [
+        { userId: 'u1', login: 'ann', name: 'Ann Lee', role: 'owner' },
+        { userId: 'u2', login: 'bob', name: 'Bob Ray', role: 'editor' },
+    ],
+    pendingInvites: [{ email: 'new@example.test', role: 'viewer' }],
+};
+
+const renderInfo = (calendar, props = {}) => renderToStaticMarkup(
+    <CalendarInfoContent calendar={calendar} details={details} currentUserId="u1" {...props} />
+);
+
+describe('Sidebar calendars', () => {
+    it('shows only the checkbox, the color and the name in a row', () => {
+        const markup = renderToStaticMarkup(<Sidebar calendars={[main, holidays, own, shared]} />);
+        expect(markup).toContain('Work');
+        expect(markup).toContain('aria-label="Show Study Group"');
+        expect(markup.match(/The main calendar is always visible/g)).toHaveLength(1);
+        for (const text of ['Owner', 'Editor', 'read-only', 'Work tasks', 'Delete', 'Leave']) {
+            expect(markup).not.toContain(text);
+        }
+    });
+});
+
+describe('CalendarInfo', () => {
+    it('shows the owner the participants, editing and deleting', () => {
+        const markup = renderInfo(own);
+        for (const text of ['Work tasks', 'Owner: full access', 'Ann Lee (you)', '@bob', 'new@example.test', '>Edit<', '>Delete<']) {
+            expect(markup).toContain(text);
+        }
+        expect(markup).not.toContain('>Leave<');
+    });
+
+    it('lets a member only leave a shared calendar', () => {
+        const markup = renderInfo(shared, { currentUserId: 'u2' });
+        expect(markup).toContain('Editor: create and manage own events');
+        expect(markup).toContain('>Leave<');
+        expect(markup).not.toContain('>Edit<');
+        expect(markup).not.toContain('>Delete<');
+    });
+
+    it('waits for the participants', () => {
+        expect(renderInfo(own, { details: null })).toContain('Loading...');
+    });
+
+    it('has no participants and actions for the main calendar and holidays', () => {
+        for (const [calendar, type] of [[main, 'Main calendar, always visible'], [holidays, 'National holidays, read-only']]) {
+            const markup = renderInfo(calendar, { details: null });
+            expect(markup).toContain(type);
+            for (const text of ['Participants', '>Edit<', '>Delete<', '>Leave<']) expect(markup).not.toContain(text);
+        }
+    });
+});

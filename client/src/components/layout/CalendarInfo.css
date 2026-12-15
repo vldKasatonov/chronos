@@ -1,0 +1,89 @@
+.calendar-info .event-preview-header > div {
+    min-width: 0;
+}
+
+.calendar-info .event-preview-header h2 {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.calendar-info .event-preview-details {
+    margin-bottom: 0;
+}
+
+.calendar-info-color {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+}
+
+.calendar-info-login {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--color-placeholder);
+}
+
+.calendar-delete-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    display: grid;
+    place-items: center;
+    padding: var(--space-m);
+    background: rgba(43, 43, 43, 0.42);
+}
+
+.calendar-delete-modal {
+    width: min(420px, 100%);
+    padding: var(--space-l);
+    text-align: center;
+    color: var(--color-text-dark);
+    background: var(--color-surface);
+    border-radius: 28px;
+    box-shadow: 0 20px 60px rgba(43, 43, 43, 0.25);
+}
+
+.calendar-delete-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    color: var(--color-error);
+    background: rgba(195, 40, 40, 0.1);
+    border-radius: 50%;
+}
+
+.calendar-delete-modal h2 {
+    margin: var(--space-m) 0 var(--space-s);
+    color: var(--color-text-dark);
+}
+
+.calendar-delete-modal p {
+    margin: 0;
+    line-height: 1.6;
+}
+
+.calendar-delete-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: var(--space-l);
+}
+
+.calendar-delete-actions button {
+    min-height: 40px;
+    padding: 0 var(--space-m);
+    color: var(--color-text-dark);
+    background: var(--color-grid-bg);
+    border: 0;
+    border-radius: var(--radius-pill);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.calendar-delete-actions .calendar-delete-confirm {
+    color: #ffffff;
+    background: var(--color-error);
+}

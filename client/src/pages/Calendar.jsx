@@ -7,6 +7,7 @@ import YearView from '../components/calendar/YearView';
 import EventModal from '../components/calendar/EventModal';
 import EventPreview from '../components/calendar/EventPreview';
 import SlotPopover from '../components/calendar/SlotPopover';
+import CalendarInfo from '../components/layout/CalendarInfo';
 import CalendarModal from '../components/layout/CalendarModal';
 import { getCurrentUser } from '../api/auth';
 import { useAuth } from '../context/AuthContext.js';
@@ -69,6 +70,7 @@ export default function Calendar() {
     const [eventModal, setEventModal] = useState(null);
     const [calendarModal, setCalendarModal] = useState(false);
     const [editingCalendar, setEditingCalendar] = useState(null);
+    const [calendarInfo, setCalendarInfo] = useState(null);
     const [search, setSearch] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [searchPage, setSearchPage] = useState(1);
@@ -375,6 +377,7 @@ export default function Calendar() {
         setCalendarModal(false);
         setEditingCalendar(null);
         await loadCalendars();
+        if (editingCalendar) loadCalendarInfo(saved.id);
     };
 
     const toggleCalendar = async (id, checked) => {
@@ -428,6 +431,25 @@ export default function Calendar() {
             // The request error is shown as a toast.
         }
     };
+
+    // The list has no members, they come with the calendar details.
+    const loadCalendarInfo = async (id) => {
+        try {
+            const details = await fetchCalendar(id);
+            setCalendarInfo((current) => (current?.id === id ? { id, details } : current));
+        } catch {
+            // The request error is shown as a toast.
+            setCalendarInfo((current) => (current?.id === id ? null : current));
+        }
+    };
+
+    const openCalendarInfo = (calendar) => {
+        setCalendarInfo({ id: calendar.id, details: null });
+        if (!calendar.fixed) loadCalendarInfo(calendar.id);
+    };
+
+    // Taken from the list, so the window closes when the calendar is deleted or the access is lost.
+    const openedCalendar = calendarInfo && calendars.find((calendar) => calendar.id === calendarInfo.id);
 
     // Editing needs the members, which only the calendar details contain.
     const openCalendarModal = async (calendar = null) => {
@@ -521,9 +543,7 @@ export default function Calendar() {
                 calendars,
                 onCreateCalendar: () => openCalendarModal(),
                 onToggleCalendar: toggleCalendar,
-                onDeleteCalendar: removeCalendar,
-                onEditCalendar: (calendar) => openCalendarModal(calendar),
-                onLeaveCalendar: leaveCalendar,
+                onOpenCalendar: openCalendarInfo,
                 categoryVisibility,
                 onToggleCategory: toggleCategory,
             }}
@@ -638,6 +658,17 @@ export default function Calendar() {
                     calendars={calendars}
                     onSave={saveSlotEvent}
                     onClose={() => setSlot(null)}
+                />
+            )}
+            {openedCalendar && !calendarModal && (
+                <CalendarInfo
+                    calendar={openedCalendar}
+                    details={calendarInfo.details}
+                    currentUserId={currentUser?.id}
+                    onClose={() => setCalendarInfo(null)}
+                    onEdit={openCalendarModal}
+                    onDelete={removeCalendar}
+                    onLeave={leaveCalendar}
                 />
             )}
             {calendarModal && (
