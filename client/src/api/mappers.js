@@ -71,6 +71,7 @@ export function calendarFromApi(calendar) {
         checked: calendar.is_hidden !== true,
         fixed: type === 'main' || isHolidays,
         readonly: isHolidays || calendar.is_readonly === true,
+        region: calendar.region ?? null,
         canBeHidden: calendar.can_be_hidden !== false,
         canBeDeleted: calendar.can_be_deleted === true,
         members: (calendar.members ?? []).map((member) => ({

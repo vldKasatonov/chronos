@@ -4,11 +4,31 @@ import { EVENT_COLORS } from '../../utils/eventColors';
 import '../calendar/EventPreview.css';
 import './CalendarInfo.css';
 
-const ROLES = {
-    owner: { name: 'Owner', help: 'full access' },
-    editor: { name: 'Editor', help: 'create and manage own events' },
-    viewer: { name: 'Viewer', help: 'view only' },
-};
+const ROLES = { owner: 'Owner', editor: 'Editor', viewer: 'Viewer' };
+const ROLE_ORDER = Object.keys(ROLES);
+const countryNames = new Intl.DisplayNames(['en'], { type: 'region' });
+
+const byRole = (a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role);
+
+// The current user goes first whatever the role is, the others go by role: owner, editors, viewers.
+const sortMembers = (members, currentUserId) => [...members].sort((a, b) =>
+    Number(b.userId === currentUserId) - Number(a.userId === currentUserId) || byRole(a, b));
+
+function RoleBadge({ role }) {
+    return <span className="event-preview-status">{ROLES[role] ?? ROLES.viewer}</span>;
+}
+
+const TRASH_PATH = 'M3 6h18M8 6V3h8v3M19 6l-1 15H6L5 6M10 10v7M14 10v7';
+const PENCIL_PATH = 'M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19 4 20M14.5 6l3.5 3.5';
+
+function ButtonIcon({ path }) {
+    return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={path} />
+        </svg>
+    );
+}
 
 function Confirm({ calendar, action, onCancel, onConfirm }) {
     const leaving = action === 'leave';
@@ -21,7 +41,7 @@ function Confirm({ calendar, action, onCancel, onConfirm }) {
                         stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <path d={leaving
                             ? 'M10 17l5-5-5-5M15 12H3M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4'
-                            : 'M3 6h18M8 6V3h8v3M19 6l-1 15H6L5 6M10 10v7M14 10v7'} />
+                            : TRASH_PATH} />
                     </svg>
                 </span>
                 <h2 id="calendar-confirm-title">{leaving ? 'Leave calendar?' : 'Delete calendar?'}</h2>
@@ -49,10 +69,8 @@ function Confirm({ calendar, action, onCancel, onConfirm }) {
 // What is known about a calendar; the owner can go on to editing or delete it (not the main one), a member can leave it.
 // "details" is the calendar with its members, null while it is loading.
 export function CalendarInfoContent({ calendar, details, currentUserId, closeRef, onClose, onEdit, onAskDelete, onAskLeave }) {
-    const isCustom = calendar.type === 'custom';
     const isHolidays = calendar.type === 'holidays';
     const isOwner = calendar.role === 'owner';
-    const role = ROLES[calendar.role] ?? ROLES.viewer;
     const color = calendar.colorHex ?? (EVENT_COLORS[calendar.color] ?? EVENT_COLORS.blue).bg;
 
     return (
@@ -72,36 +90,31 @@ export function CalendarInfoContent({ calendar, details, currentUserId, closeRef
             </header>
 
             <dl className="event-preview-details">
-                {isCustom ? (
-                    <div><dt>Your role</dt><dd>{role.name}: {role.help}</dd></div>
-                ) : (
-                    <div>
-                        <dt>Type</dt>
-                        <dd>{isHolidays ? 'National holidays, read-only' : 'Main calendar, always visible'}</dd>
-                    </div>
+                {isHolidays && calendar.region && (
+                    <div><dt>Country</dt><dd>{countryNames.of(calendar.region)}</dd></div>
                 )}
-                {calendar.description && <div><dt>Description</dt><dd>{calendar.description}</dd></div>}
+                {!isHolidays && calendar.description && <div><dt>Description</dt><dd>{calendar.description}</dd></div>}
                 {!isHolidays && (
                     <div className="event-preview-participants">
                         <dt>Participants</dt>
                         <dd>
                             {!details && <span>Loading...</span>}
-                            {details?.members.map((member) => (
+                            {details && sortMembers(details.members, currentUserId).map((member) => (
                                 <span key={member.userId}>
                                     <span>
                                         {member.name || member.login}{member.userId === currentUserId && ' (you)'}
                                         <small className="calendar-info-login">@{member.login}</small>
                                     </span>
-                                    <span className="event-preview-status">{(ROLES[member.role] ?? ROLES.viewer).name}</span>
+                                    <RoleBadge role={member.role} />
                                 </span>
                             ))}
-                            {details?.pendingInvites.map((invite) => (
+                            {details && [...details.pendingInvites].sort(byRole).map((invite) => (
                                 <span key={invite.email}>
                                     <span>
                                         {invite.email}
                                         <small className="calendar-info-login">invited</small>
                                     </span>
-                                    <span className="event-preview-status">{(ROLES[invite.role] ?? ROLES.viewer).name}</span>
+                                    <RoleBadge role={invite.role} />
                                 </span>
                             ))}
                         </dd>
@@ -114,9 +127,13 @@ export function CalendarInfoContent({ calendar, details, currentUserId, closeRef
                     {isOwner ? (
                         <>
                             {calendar.canBeDeleted && (
-                                <button type="button" className="event-preview-delete" onClick={onAskDelete}>Delete</button>
+                                <button type="button" className="event-preview-delete" onClick={onAskDelete}>
+                                    <ButtonIcon path={TRASH_PATH} />Delete
+                                </button>
                             )}
-                            <button type="button" className="event-preview-edit" onClick={onEdit}>Edit</button>
+                            <button type="button" className="event-preview-edit" onClick={onEdit}>
+                                <ButtonIcon path={PENCIL_PATH} />Edit
+                            </button>
                         </>
                     ) : (
                         <button type="button" className="event-preview-delete" onClick={onAskLeave}>Leave</button>

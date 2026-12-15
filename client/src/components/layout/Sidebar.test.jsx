@@ -5,7 +5,7 @@ import { CalendarInfoContent } from './CalendarInfo';
 import Sidebar from './Sidebar';
 
 const main = { id: '1', name: 'My calendar', type: 'main', role: 'owner', fixed: true, canBeHidden: false };
-const holidays = { id: '2', name: 'National holidays', type: 'holidays', role: 'subscriber', fixed: true };
+const holidays = { id: '2', name: 'National holidays', type: 'holidays', role: 'subscriber', fixed: true, region: 'UA', description: 'National holidays: Ukraine' };
 const own = { id: '3', name: 'Work', description: 'Work tasks', type: 'custom', role: 'owner', canBeDeleted: true };
 const shared = { id: '4', name: 'Study Group', type: 'custom', role: 'editor' };
 const details = {
@@ -25,7 +25,8 @@ describe('Sidebar calendars', () => {
         const markup = renderToStaticMarkup(<Sidebar calendars={[main, holidays, own, shared]} />);
         expect(markup).toContain('Work');
         expect(markup).toContain('aria-label="Show Study Group"');
-        expect(markup.match(/The main calendar is always visible/g)).toHaveLength(1);
+        expect(markup.match(/disabled=""/g)).toHaveLength(1);
+        expect(markup).not.toContain('title=');
         for (const text of ['Owner', 'Editor', 'read-only', 'Work tasks', 'Delete', 'Leave']) {
             expect(markup).not.toContain(text);
         }
@@ -50,15 +51,28 @@ describe('Sidebar categories', () => {
 describe('CalendarInfo', () => {
     it('shows the owner the participants, editing and deleting', () => {
         const markup = renderInfo(own);
-        for (const text of ['Work tasks', 'Owner: full access', 'Ann Lee (you)', '@bob', 'new@example.test', '>Edit<', '>Delete<']) {
+        for (const text of ['Work tasks', 'Ann Lee (you)', '@bob', 'new@example.test', '>Edit<', '>Delete<']) {
             expect(markup).toContain(text);
         }
         expect(markup).not.toContain('>Leave<');
+        expect(markup).not.toContain('Your role');
+    });
+
+    it('puts the current user first and sorts the others by role', () => {
+        const member = (userId, role) => ({ userId, login: userId, name: `${userId}-name`, role });
+        const members = [member('viewer', 'viewer'), member('editor', 'editor'), member('owner', 'owner'), member('me', 'viewer')];
+        const order = (currentUserId) => [...renderInfo(shared, {
+            currentUserId, details: { members, pendingInvites: [] },
+        }).matchAll(/(\w+)-name/g)].map(([, id]) => id);
+
+        expect(order('me')).toEqual(['me', 'owner', 'editor', 'viewer']);
+        expect(order('editor')).toEqual(['editor', 'owner', 'viewer', 'me']);
+        expect(order('owner')).toEqual(['owner', 'editor', 'viewer', 'me']);
     });
 
     it('lets a member only leave a shared calendar', () => {
         const markup = renderInfo(shared, { currentUserId: 'u2' });
-        expect(markup).toContain('Editor: create and manage own events');
+        expect(markup).not.toContain('Your role');
         expect(markup).toContain('>Leave<');
         expect(markup).not.toContain('>Edit<');
         expect(markup).not.toContain('>Delete<');
@@ -70,13 +84,14 @@ describe('CalendarInfo', () => {
 
     it('lets the owner edit the main calendar but not delete it', () => {
         const markup = renderInfo(main);
-        for (const text of ['Main calendar, always visible', 'Participants', '>Edit<']) expect(markup).toContain(text);
-        for (const text of ['>Delete<', '>Leave<']) expect(markup).not.toContain(text);
+        for (const text of ['Participants', '>Edit<']) expect(markup).toContain(text);
+        for (const text of ['always visible', '<dt>Type</dt>', '>Delete<', '>Leave<']) expect(markup).not.toContain(text);
     });
 
     it('has no participants and actions for holidays', () => {
         const markup = renderInfo(holidays, { details: null });
-        expect(markup).toContain('National holidays, read-only');
+        expect(markup).toContain('<dt>Country</dt><dd>Ukraine</dd>');
+        expect(markup.match(/National holidays/g)).toHaveLength(1);
         for (const text of ['Participants', '>Edit<', '>Delete<', '>Leave<']) expect(markup).not.toContain(text);
     });
 });

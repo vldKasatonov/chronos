@@ -18,10 +18,9 @@ function CalendarList({ id, title, items, onToggle, onOpen, emptyText }) {
                         <input type="checkbox" checked={item.checked !== false}
                             onChange={(event) => onToggle?.(item.id, event.target.checked)}
                             disabled={item.canBeHidden === false}
-                            title={item.canBeHidden === false ? 'The main calendar is always visible' : undefined}
                             aria-label={`Show ${item.name}`} />
                         <button type="button" className="sidebar-calendar-button" aria-haspopup="dialog"
-                            onClick={() => onOpen?.(item)} title={item.name}>
+                            onClick={() => onOpen?.(item)}>
                             <span className="sidebar-calendar-dot"
                                 style={{ background: item.colorHex ?? (EVENT_COLORS[item.color] ?? EVENT_COLORS.blue).bg }} />
                             <span className="sidebar-check-name">{item.name}</span>

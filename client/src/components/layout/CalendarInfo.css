@@ -11,6 +11,13 @@
     margin-bottom: 0;
 }
 
+.calendar-info .event-preview-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
 .calendar-info-color {
     flex-shrink: 0;
     width: 16px;
