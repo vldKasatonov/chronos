@@ -540,6 +540,8 @@ export default function Calendar() {
         <AppLayout
             headerProps={headerProps}
             sidebarProps={{
+                date,
+                onSelectDate: (day) => handleSelectDate(day, 'week'),
                 calendars,
                 onCreateCalendar: () => openCalendarModal(),
                 onToggleCalendar: toggleCalendar,

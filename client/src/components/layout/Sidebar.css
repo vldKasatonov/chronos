@@ -65,14 +65,34 @@
     align-items: center;
     justify-content: center;
     width: 22px;
+    min-width: 0;
     height: 22px;
+    min-height: 0;
+    padding: 0;
     color: var(--color-text-dark);
+    background: none;
+    border: 0;
     border-radius: 50%;
+    cursor: pointer;
+}
+
+.mini-calendar-day:hover {
+    background: var(--color-bg);
+}
+
+.mini-calendar-day:focus-visible {
+    outline: 2px solid var(--color-primary-dark);
+    outline-offset: 1px;
 }
 
 .mini-calendar-day.is-outside {
     color: var(--color-placeholder);
     opacity: 0.7;
+}
+
+.mini-calendar-day.is-selected {
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1.5px var(--color-primary-dark);
 }
 
 .mini-calendar-day.is-today {
@@ -249,6 +269,12 @@
 
     .sidebar-menu-button {
         display: inline-flex;
+    }
+
+    /* Easier to hit with a finger. */
+    .mini-calendar-day {
+        width: 30px;
+        height: 30px;
     }
 }
 

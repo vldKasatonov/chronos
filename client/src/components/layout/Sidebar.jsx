@@ -1,48 +1,9 @@
-import { useToday } from '../../hooks/useToday';
 import Button from '../Button';
 import EventCategoryIcon from '../calendar/EventCategoryIcon';
 import { EVENT_CATEGORY_OPTIONS } from '../../data/eventCategories';
 import { EVENT_COLORS } from '../../utils/eventColors';
-import { getMonthWeeks, getWeekdayLabels, isSameDay } from '../../utils/date';
+import MiniCalendar from './MiniCalendar';
 import './Sidebar.css';
-
-const WEEKDAYS = getWeekdayLabels('narrow'); 
-
-function MiniCalendar() {
-    const today = useToday();
-    const weeks = getMonthWeeks(today);
-    const title = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(today);
-
-    return (
-        <table className="mini-calendar">
-            <caption className="mini-calendar-title">{title}</caption>
-            <thead>
-                <tr>
-                    {WEEKDAYS.map((day, index) => (
-                        <th key={index} scope="col">{day}</th>
-                    ))}
-                </tr>
-            </thead>
-            <tbody>
-                {weeks.map((week) => (
-                    <tr key={week[0].getTime()}>
-                        {week.map((day) => {
-                            const classes = ['mini-calendar-day'];
-                            if (day.getMonth() !== today.getMonth()) classes.push('is-outside');
-                            if (isSameDay(day, today)) classes.push('is-today');
-
-                            return (
-                                <td key={day.getTime()}>
-                                    <span className={classes.join(' ')}>{day.getDate()}</span>
-                                </td>
-                            );
-                        })}
-                    </tr>
-                ))}
-            </tbody>
-        </table>
-    );
-}
 
 function CalendarList({ id, title, items, onToggle, onOpen, emptyText }) {
     return (
@@ -75,6 +36,8 @@ function CalendarList({ id, title, items, onToggle, onOpen, emptyText }) {
 export default function Sidebar({
     isOpen,
     onClose,
+    date,
+    onSelectDate,
     calendars = [],
     onCreateCalendar,
     onToggleCalendar,
@@ -101,7 +64,10 @@ export default function Sidebar({
             </button>
 
             <div className="mini-calendar-card">
-                <MiniCalendar />
+                <MiniCalendar date={date} onSelectDate={(day) => {
+                    onSelectDate?.(day);
+                    onClose?.();
+                }} />
             </div>
 
             <div className="sidebar-create">
