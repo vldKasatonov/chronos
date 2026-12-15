@@ -281,8 +281,6 @@ export default function Calendar() {
         return () => window.removeEventListener('keydown', handleShortcut);
     }, [date, navigate, view]);
 
-    const user = getCurrentUser();
-    const authorName = user?.fullName || 'Your Name';
     const activeCalendarIds = new Set(
         calendars.filter((calendar) => calendar.checked !== false).map((calendar) => calendar.id)
     );
@@ -550,13 +548,6 @@ export default function Calendar() {
                 onToggleCategory: toggleCategory,
             }}
         >
-            <div className="calendar-authors">
-                <span>Authors:</span>
-                <span className="calendar-author" role="img" aria-label={authorName}>
-                    {authorName.trim().charAt(0).toUpperCase()}
-                </span>
-            </div>
-
             {calendarsError && (
                 <div className="calendar-load-error" role="alert">
                     <span>{calendarsError}</span>
