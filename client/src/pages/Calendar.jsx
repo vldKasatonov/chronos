@@ -1,12 +1,14 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AppLayout from '../components/layout/AppLayout';
+import CalendarSkeleton from '../components/calendar/CalendarSkeleton';
 import WeekView from '../components/calendar/WeekView';
 import MonthView from '../components/calendar/MonthView';
 import YearView from '../components/calendar/YearView';
 import EventModal from '../components/calendar/EventModal';
 import EventPreview from '../components/calendar/EventPreview';
 import SlotPopover from '../components/calendar/SlotPopover';
+import CalendarInfo from '../components/layout/CalendarInfo';
 import CalendarModal from '../components/layout/CalendarModal';
 import { getCurrentUser } from '../api/auth';
 import { useAuth } from '../context/AuthContext.js';
@@ -52,6 +54,10 @@ const mergeSaved = (previous, saved) => ({
 
 const isNotFound = (error) => error?.response?.status === 404 || error?.response?.status === 403;
 
+// The month view has no hours: an event created there starts in the morning, not at midnight.
+const MONTH_EVENT_HOUR = 9;
+const atHour = (day, hour) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour);
+
 export default function Calendar() {
     const { user: authUser } = useAuth();
     const navigate = useNavigate();
@@ -69,6 +75,7 @@ export default function Calendar() {
     const [eventModal, setEventModal] = useState(null);
     const [calendarModal, setCalendarModal] = useState(false);
     const [editingCalendar, setEditingCalendar] = useState(null);
+    const [calendarInfo, setCalendarInfo] = useState(null);
     const [search, setSearch] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [searchPage, setSearchPage] = useState(1);
@@ -262,16 +269,17 @@ export default function Calendar() {
     }, [calendars, view, date]);
 
     useEffect(() => {
-        // N (outside text fields) or Alt+N anywhere. event.code is the physical key,
-        // so the shortcut works in any keyboard layout (in the Ukrainian one N types "т").
+        // E (event) opens the form. event.code is the physical key, so the shortcut
+        // works in any keyboard layout (in the Ukrainian one E types "у").
         const handleShortcut = (event) => {
-            if (event.code !== 'KeyN' || event.repeat || event.metaKey) return;
-            const target = event.target;
-            const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName) || target?.isContentEditable;
-            const plain = !event.ctrlKey && !event.altKey && !event.shiftKey && !typing;
-            // Ctrl+Alt is AltGr on Windows: in a text field it types a letter (Polish "ń").
-            const withAlt = event.altKey && !(event.ctrlKey && typing);
-            if (!plain && !withAlt) return;
+            if (event.code !== 'KeyE' || event.repeat) return;
+            if (event.ctrlKey || event.altKey || event.shiftKey || event.metaKey) return;
+            // A focused checkbox (a calendar or a category in the sidebar) does not type anything.
+            const typing = event.target?.closest?.(
+                'input:not([type="checkbox"], [type="radio"]), textarea, select, [contenteditable="true"]'
+            );
+            // An open window may hold text that is not saved yet.
+            if (typing || document.querySelector('form, [role="dialog"], [role="alertdialog"]')) return;
             event.preventDefault();
             navigate(`/events/new?date=${toKey(date)}&view=${view}`);
         };
@@ -279,8 +287,6 @@ export default function Calendar() {
         return () => window.removeEventListener('keydown', handleShortcut);
     }, [date, navigate, view]);
 
-    const user = getCurrentUser();
-    const authorName = user?.fullName || 'Your Name';
     const activeCalendarIds = new Set(
         calendars.filter((calendar) => calendar.checked !== false).map((calendar) => calendar.id)
     );
@@ -290,17 +296,18 @@ export default function Calendar() {
         .map(({ value }) => value)
         .join('|');
     const knownCalendarIds = new Set(calendars.map((calendar) => calendar.id));
-    const visibleEvents = filterVisibleEvents(events, {
-        calendarIds: activeCalendarIds,
-        knownCalendarIds,
-        categoryVisibility,
-    });
+    const visibilityFilter = { calendarIds: activeCalendarIds, knownCalendarIds, categoryVisibility };
+    const visibleEvents = filterVisibleEvents(events, visibilityFilter);
     // Search runs on the server among the checked calendars and categories; until the answer
     // for the current query arrives the results are loading (derived, not set in an effect).
     const searchKey = debouncedSearch && activeCalendarKey && activeCategoryKey
         ? [debouncedSearch, activeCalendarKey, activeCategoryKey].join('\n')
         : '';
-    const searchMatches = searchKey && searchResult.key === searchKey ? searchResult.matches : [];
+    // The server ignores the filters for holidays and for invitations from hidden calendars,
+    // so the results go through the same filter as the grid.
+    const searchMatches = searchKey && searchResult.key === searchKey
+        ? filterVisibleEvents(searchResult.matches, visibilityFilter)
+        : [];
     const searchRequestLoading = Boolean(searchKey) && searchResult.key !== searchKey;
     const searchLoading = Boolean(search.trim()) && (search.trim() !== debouncedSearch || searchRequestLoading);
     const searchPageCount = Math.max(1, Math.ceil(searchMatches.length / SEARCH_PAGE_SIZE));
@@ -309,7 +316,6 @@ export default function Calendar() {
         (currentSearchPage - 1) * SEARCH_PAGE_SIZE,
         currentSearchPage * SEARCH_PAGE_SIZE
     );
-    const hasVisibleCategory = activeCategoryKey.length > 0;
     const busy = loadingEvents || calendarsLoading;
 
     useEffect(() => {
@@ -375,6 +381,7 @@ export default function Calendar() {
         setCalendarModal(false);
         setEditingCalendar(null);
         await loadCalendars();
+        if (editingCalendar) loadCalendarInfo(saved.id);
     };
 
     const toggleCalendar = async (id, checked) => {
@@ -428,6 +435,25 @@ export default function Calendar() {
             // The request error is shown as a toast.
         }
     };
+
+    // The list has no members, they come with the calendar details.
+    const loadCalendarInfo = async (id) => {
+        try {
+            const details = await fetchCalendar(id);
+            setCalendarInfo((current) => (current?.id === id ? { id, details } : current));
+        } catch {
+            // The request error is shown as a toast.
+            setCalendarInfo((current) => (current?.id === id ? null : current));
+        }
+    };
+
+    const openCalendarInfo = (calendar) => {
+        setCalendarInfo({ id: calendar.id, details: null });
+        if (calendar.type !== 'holidays') loadCalendarInfo(calendar.id);
+    };
+
+    // Taken from the list, so the window closes when the calendar is deleted or the access is lost.
+    const openedCalendar = calendarInfo && calendars.find((calendar) => calendar.id === calendarInfo.id);
 
     // Editing needs the members, which only the calendar details contain.
     const openCalendarModal = async (calendar = null) => {
@@ -518,23 +544,16 @@ export default function Calendar() {
         <AppLayout
             headerProps={headerProps}
             sidebarProps={{
+                date,
+                onSelectDate: (day) => handleSelectDate(day, 'week'),
                 calendars,
                 onCreateCalendar: () => openCalendarModal(),
                 onToggleCalendar: toggleCalendar,
-                onDeleteCalendar: removeCalendar,
-                onEditCalendar: (calendar) => openCalendarModal(calendar),
-                onLeaveCalendar: leaveCalendar,
+                onOpenCalendar: openCalendarInfo,
                 categoryVisibility,
                 onToggleCategory: toggleCategory,
             }}
         >
-            <div className="calendar-authors">
-                <span>Authors:</span>
-                <span className="calendar-author" role="img" aria-label={authorName}>
-                    {authorName.trim().charAt(0).toUpperCase()}
-                </span>
-            </div>
-
             {calendarsError && (
                 <div className="calendar-load-error" role="alert">
                     <span>{calendarsError}</span>
@@ -558,36 +577,8 @@ export default function Calendar() {
                 </div>
             )}
 
-            {/* A one-line note above the grid: the grid keeps the full width. */}
-            {!busy && !eventsError && hasVisibleCategory && visibleEvents.length === 0 && (
-                <div className="calendar-empty-state" role="status">
-                    <span>Nothing scheduled this {view}.</span>
-                    <button type="button" onClick={() => navigate(`/events/new?date=${toKey(date)}&view=${view}`)}>
-                        Add event
-                    </button>
-                </div>
-            )}
-
             <div className="calendar-view-area" aria-busy={busy}>
-                {(busy) && (
-                    <div className="calendar-skeleton" role="status" aria-label="Loading calendar events">
-                        <span className="calendar-skeleton-label">Loading events…</span>
-                        <div className="calendar-loading" aria-hidden="true" />
-                        <div className="calendar-skeleton-grid" aria-hidden="true">
-                            {Array.from({ length: 21 }, (_, index) => (
-                                <div className="calendar-skeleton-day" key={index}>
-                                    <span />
-                                    {index % 3 === 0 && <i />}
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                )}
-                {!hasVisibleCategory && (
-                    <div className="calendar-category-empty" role="status">
-                        Choose at least one category
-                    </div>
-                )}
+                {busy && <CalendarSkeleton view={view} date={date} />}
                 {!busy && view === 'week' && (
                     <WeekView date={date} events={visibleEvents}
                         onSelectDate={(selectedDate, position) => openSlot(selectedDate, position)}
@@ -596,7 +587,8 @@ export default function Calendar() {
                 )}
                 {!busy && view === 'month' && (
                     <MonthView date={date} events={visibleEvents}
-                        onSelectDate={(selectedDate, position) => openSlot(selectedDate, position)}
+                        onSelectDate={(selectedDate, position) => openSlot(atHour(selectedDate, MONTH_EVENT_HOUR), position)}
+                        onOpenWeek={(selectedDate) => handleSelectDate(selectedDate, 'week')}
                         onEditEvent={(event) => setPreviewEvent(withAccess(event))} />
 
                 )}
@@ -638,6 +630,17 @@ export default function Calendar() {
                     calendars={calendars}
                     onSave={saveSlotEvent}
                     onClose={() => setSlot(null)}
+                />
+            )}
+            {openedCalendar && !calendarModal && (
+                <CalendarInfo
+                    calendar={openedCalendar}
+                    details={calendarInfo.details}
+                    currentUserId={currentUser?.id}
+                    onClose={() => setCalendarInfo(null)}
+                    onEdit={openCalendarModal}
+                    onDelete={removeCalendar}
+                    onLeave={leaveCalendar}
                 />
             )}
             {calendarModal && (

@@ -10,6 +10,8 @@
 }
 
 .not-found-card {
+    position: relative;
+    z-index: 1;
     width: min(100%, 560px);
     padding: clamp(28px, 7vw, 56px);
     text-align: center;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { eventFromApi } from '../api/mappers';
 import { filterVisibleEvents } from './eventFilters';
 
 const events = [
@@ -28,6 +29,20 @@ describe('event filters', () => {
         });
 
         expect(visible.map((event) => event.id)).toEqual([1, 2, 4]);
+    });
+
+    it('hides holidays together with reminders', () => {
+        const holiday = eventFromApi({
+            id: 'holiday:UA:2026-12-25', calendar_id: 'holidays', title: 'Christmas', category: 'holiday',
+            is_all_day: true, start_at: '2026-12-25T00:00:00.000Z', end_at: '2026-12-25T23:59:59.999Z',
+        });
+        const filter = (reminder) => filterVisibleEvents([holiday], {
+            calendarIds: new Set(['holidays']),
+            categoryVisibility: { ...allCategories, reminder },
+        });
+
+        expect(filter(true)).toHaveLength(1);
+        expect(filter(false)).toEqual([]);
     });
 
     it('keeps invitations from calendars the user is not a member of', () => {

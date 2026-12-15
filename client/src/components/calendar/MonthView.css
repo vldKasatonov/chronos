@@ -76,7 +76,21 @@
     text-align: center;
     color: #ffffff;
     background: var(--color-primary-dark);
+    border: 0;
     border-radius: var(--radius-pill);
+    font-family: inherit;
+    line-height: inherit;
+    cursor: pointer;
+}
+
+.month-day-pill:hover {
+    filter: brightness(1.12);
+}
+
+.month-day-pill:focus-visible,
+.month-more:focus-visible {
+    outline: 2px solid var(--color-primary-dark);
+    outline-offset: 1px;
 }
 
 .month-cell.is-outside .month-day-pill {
@@ -99,10 +113,21 @@
 }
 
 .month-more {
-    padding-left: 10px;
+    align-self: flex-start;
+    padding: 0 10px;
+    color: var(--color-primary-dark);
+    background: none;
+    border: 0;
+    border-radius: var(--radius-pill);
+    font-family: inherit;
     font-size: 0.75rem;
     font-weight: 600;
-    color: var(--color-primary-dark);
+    line-height: inherit;
+    cursor: pointer;
+}
+
+.month-more:hover {
+    background: var(--color-grid-head);
 }
 
 @media (max-width: 600px) {
@@ -111,9 +136,19 @@
     }
 
     .month-day-pill {
+        position: relative;
         min-width: 22px;
+        min-height: 0;
         padding: 1px 6px;
         font-size: 0.6875rem;
+        white-space: nowrap;
+    }
+
+    /* The number keeps its size, the touch area covers the top of the cell. */
+    .month-day-pill::after {
+        position: absolute;
+        inset: -4px -14px -8px -4px;
+        content: '';
     }
 
     .month-weekdays div {
@@ -155,7 +190,8 @@
     }
 
     .month-more {
-        padding-left: 0;
+        min-height: 0;
+        padding: 2px 0;
         font-size: 0.6875rem;
     }
 }

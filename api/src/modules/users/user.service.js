@@ -19,8 +19,18 @@ class UserService {
         const user = await UserModel.findById(id);
         if (!user) throw createHttpError.NotFound("User not found");
 
+        if (updates.username && await UserModel.exists({ username: updates.username, _id: { $ne: user._id } })) {
+            throw createHttpError.Conflict("Username is already taken");
+        }
+
         user.set(updates);
-        await user.save();
+        try {
+            await user.save();
+        } catch (err) {
+            // Somebody took the username between the check and the save.
+            if (err.code === 11000) throw createHttpError.Conflict("Username is already taken");
+            throw err;
+        }
 
         return toUserDto(user);
     }

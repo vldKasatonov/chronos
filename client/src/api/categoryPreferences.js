@@ -20,10 +20,12 @@ const readStored = (key) => {
 
 export const getCategoryVisibility = () => {
     const stored = readStored(storageKey());
-    return Object.fromEntries(EVENT_CATEGORY_OPTIONS.map(({ value }) => [value, stored[value] !== false]));
+    // At least one category is always shown: a saved "nothing" falls back to all of them.
+    const nothingShown = EVENT_CATEGORY_OPTIONS.every(({ value }) => stored[value] === false);
+    return Object.fromEntries(EVENT_CATEGORY_OPTIONS.map(({ value }) => [value, nothingShown || stored[value] !== false]));
 };
 
 export const setCategoryVisible = (category, visible) => {
     const key = storageKey();
-    localStorage.setItem(key, JSON.stringify({ ...readStored(key), [category]: visible }));
+    localStorage.setItem(key, JSON.stringify({ ...getCategoryVisibility(), [category]: visible }));
 };

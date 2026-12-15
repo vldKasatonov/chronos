@@ -1,0 +1,108 @@
+.avatar-picker-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    display: grid;
+    place-items: center;
+    padding: var(--space-m);
+    background: rgba(43, 43, 43, 0.42);
+}
+
+.avatar-picker {
+    width: min(460px, 100%);
+    max-height: calc(100dvh - 32px);
+    padding: var(--space-l);
+    overflow: auto;
+    background: var(--color-surface);
+    border-radius: 28px;
+    box-shadow: 0 20px 60px rgba(43, 43, 43, 0.25);
+}
+
+.avatar-picker-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-m);
+    margin-bottom: var(--space-m);
+}
+
+.avatar-picker-header h2 {
+    margin: 0;
+    color: var(--color-primary-dark);
+    font-size: 1.2rem;
+}
+
+.avatar-picker-close {
+    display: inline-grid;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    place-items: center;
+    color: #ffffff;
+    background: var(--color-primary);
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.avatar-picker-close svg {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 2;
+}
+
+.avatar-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.avatar-picker-option {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 10px 2px 8px;
+    color: var(--color-text-dark);
+    background: none;
+    border: 0;
+    border-radius: 16px;
+    font: inherit;
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+.avatar-picker-option img {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+}
+
+.avatar-picker-option:hover {
+    background: var(--color-grid-bg);
+}
+
+.avatar-picker-option[aria-pressed='true'] {
+    color: var(--color-primary-dark);
+    background: var(--color-grid-head);
+    font-weight: 700;
+}
+
+.avatar-picker-option[aria-pressed='true'] img {
+    box-shadow: 0 0 0 3px var(--color-surface), 0 0 0 6px var(--color-primary-dark);
+}
+
+@media (max-width: 420px) {
+    .avatar-picker {
+        padding: 20px 16px;
+    }
+
+    .avatar-picker-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}

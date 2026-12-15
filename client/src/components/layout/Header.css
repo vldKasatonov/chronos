@@ -21,21 +21,12 @@
     outline-offset: 2px;
 }
 
-.header-period {
-    display: flex;
-    align-items: center;
-    gap: var(--space-s);
-    height: 44px;
-    flex: 0 0 auto;
-    min-width: 0;
-}
-
 .header-title {
-    width: 280px;
-    max-width: 280px;
+    flex: 1 1 0;
+    min-width: 0;
     overflow: hidden;
     margin: 0;
-    font-size: clamp(1.25rem, 3vw, 1.75rem);
+    font-size: 1.75rem;
     font-weight: 600;
     color: var(--color-text-dark);
     line-height: 44px;
@@ -45,6 +36,8 @@
 
 .header-nav {
     display: flex;
+    flex: 0 0 auto;
+    align-items: center;
     gap: 2px;
 }
 
@@ -81,6 +74,7 @@
 }
 
 .header-create-button {
+    position: relative;
     flex: 0 0 auto;
     min-width: 150px;
     height: 38px;
@@ -93,6 +87,48 @@
     line-height: 38px;
     white-space: nowrap;
     cursor: pointer;
+}
+
+.header-create-hint {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: calc(50% + 30px);
+    z-index: 30;
+    display: none;
+    padding: 2px 10px;
+    color: var(--color-placeholder);
+    background: var(--color-surface);
+    border: 1px solid var(--color-grid-line-soft);
+    border-radius: var(--radius-pill);
+    box-shadow: 0 1px 4px rgba(43, 43, 43, 0.08);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: 18px;
+    pointer-events: none;
+    transform: translateX(-50%);
+}
+
+.header-create-hint kbd {
+    font: inherit;
+    font-weight: 700;
+}
+
+.header-create-button:focus-visible .header-create-hint {
+    display: block;
+}
+
+/* Touch screens have no hover: a tap would leave the hint open. */
+@media (hover: hover) {
+    .header-create-button:hover .header-create-hint {
+        display: block;
+        animation: header-create-hint 0.2s ease 0.8s backwards;
+    }
+}
+
+@keyframes header-create-hint {
+    from {
+        opacity: 0;
+    }
 }
 
 .header-notifications-button {
@@ -146,19 +182,36 @@
 .header-search-container {
     position: relative;
     z-index: 25;
-    flex: 0 1 220px;
-    max-width: 300px;
+    flex: 0 0 220px;
     min-width: 0;
+}
+
+.header-search-icon {
+    position: absolute;
+    top: 50%;
+    left: 12px;
+    width: 18px;
+    height: 18px;
+    color: var(--color-primary-dark);
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 2.2;
+    pointer-events: none;
+    transform: translateY(-50%);
 }
 
 .header-search {
     width: 100%;
-    padding: 8px 40px 8px var(--space-m);
+    padding: 8px 8px 8px 38px;
     font-size: 1rem;
     color: var(--color-text-dark);
     background: var(--color-surface);
     border: 2px solid var(--color-primary);
     border-radius: var(--radius-pill);
+}
+
+.header-search-container:has(.header-search-clear) .header-search {
+    padding-right: 40px;
 }
 
 .header-search::-webkit-search-cancel-button {
@@ -315,18 +368,21 @@
 
 .header-profile-trigger {
     display: flex;
-    flex: 0 0 auto;
     width: auto;
     height: 44px;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     min-width: 44px;
-    padding: 0;
-    background: var(--color-surface);
+    padding: 0 0 0 16px;
+    background: var(--color-bg);
     border: 0;
     border-radius: var(--radius-pill);
     white-space: nowrap;
     cursor: pointer;
+}
+
+.header-profile-trigger:hover {
+    background: var(--color-grid-head);
 }
 
 .header-profile-trigger:focus-visible {
@@ -335,40 +391,27 @@
 }
 
 .header-profile-text {
-    display: flex;
-    flex: 0 1 auto;
-    flex-direction: column;
-    height: 44px;
-    min-width: 44px;
-    max-width: 158px;
-    justify-content: center;
-    padding: 4px 4px 4px 12px;
+    display: grid;
+    max-width: 146px;
     line-height: 1.25;
-    text-align: center;
-    background: var(--color-surface);
-    border-radius: var(--radius-pill);
+    text-align: right;
+}
+
+.header-profile-name,
+.header-profile-login {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .header-profile-name {
-    display: block;
-    width: fit-content;
-    max-width: 146px;
-    overflow: hidden;
     font-weight: 700;
     color: var(--color-primary-dark);
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 .header-profile-login {
-    display: block;
-    width: fit-content;
-    max-width: 146px;
-    overflow: hidden;
-    font-size: 0.875rem;
-    color: var(--color-placeholder);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-size: 0.8125rem;
+    color: var(--color-text-dark);
 }
 
 .header-avatar {
@@ -384,112 +427,106 @@
     border-radius: 50%;
 }
 
-.header-profile-menu {
-    position: absolute;
-    top: calc(100% + 8px);
-    right: 0;
-    z-index: 20;
-    width: 248px;
-    min-width: 248px;
-    padding: 6px;
-    background: var(--color-surface);
-    border: 1px solid var(--color-grid-line-soft);
-    border-radius: 16px;
-    box-shadow: 0 12px 28px rgba(43, 43, 43, 0.16);
-}
-
-.header-profile-menu button {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    min-height: 42px;
-    padding: 0 12px;
-    color: var(--color-text-dark);
-    background: transparent;
-    border: 0;
-    border-radius: 12px;
-    text-align: left;
-    cursor: pointer;
-}
-
-.header-profile-menu button:hover,
-.header-profile-menu button:focus-visible {
-    color: var(--color-primary-dark);
-    background: var(--color-grid-bg);
-    outline: none;
-}
-
-.header-profile-menu button:disabled {
-    opacity: 0.6;
-    cursor: wait;
-}
-
-.header-region-setting {
-    display: grid;
-    gap: 6px;
-    padding: 8px 10px var(--space-s);
-    color: var(--color-text-dark);
-    font-size: 0.75rem;
-    font-weight: 600;
-}
-
-@media (min-width: 901px) {
+/* One row. */
+@media (min-width: 1331px) {
     .header {
         flex-wrap: nowrap;
         gap: 10px;
         height: 44px;
-        overflow: visible;
-    }
-
-    .header-period {
-        flex: 0 1 auto;
-    }
-
-    .header-search-container {
-        flex-basis: 220px;
-        max-width: 220px;
-    }
-
-    .header-profile {
-        margin-left: auto;
     }
 }
 
-@media (min-width: 901px) and (max-width: 1400px) {
-    .header-period {
-        max-width: 390px;
-    }
-
+@media (min-width: 1331px) and (max-width: 1600px) {
     .header-title {
-        width: 230px;
-        max-width: 230px;
-    }
-
-    .header-search-container {
-        max-width: 150px;
-    }
-
-    .header-profile {
-        width: 44px;
-        min-width: 44px;
-        flex-basis: 44px;
+        font-size: 1.375rem;
     }
 
     .header-profile-text {
-        display: none;
+        /* Grows with the window, the title keeps the room for two months. */
+        max-width: clamp(104px, calc(100vw - 1227px), 146px);
+    }
+}
+
+/* One row without spare room: the search is a round button that opens on focus. */
+@media (min-width: 1331px) and (max-width: 1520px) {
+    .header-search-container {
+        flex-basis: 42px;
+        transition: flex-basis 0.15s ease;
     }
 
-    .header-profile-trigger {
-        flex-basis: 44px;
-        width: 44px;
-        min-width: 44px;
-        padding: 0;
-        background: none;
+    .header-search-container:focus-within,
+    .header-search-container:has(.header-search-clear) {
+        flex-basis: 220px;
+    }
+
+    .header-search-container:not(:focus-within, :has(.header-search-clear)) .header-search {
+        padding-right: 0;
+        cursor: pointer;
+    }
+
+    .header-search-container:not(:focus-within, :has(.header-search-clear)) .header-search::placeholder {
+        color: transparent;
+    }
+}
+
+/* Two rows: the title with the notifications and the profile, then the calendar controls. */
+@media (max-width: 1330px) {
+    .header {
+        gap: 10px;
+    }
+
+    .header-title {
+        /* Leaves room only for the menu, notifications and profile buttons. */
+        flex-basis: calc(100% - 330px);
+        order: 1;
+    }
+
+    .header-notifications-button {
+        order: 2;
+    }
+
+    .header-profile {
+        order: 3;
+    }
+
+    .header-nav {
+        order: 4;
+        margin-right: auto;
+    }
+
+    .header-search-container {
+        flex: 1 1 160px;
+        max-width: 240px;
+        order: 5;
+    }
+
+    .header .view-select {
+        order: 6;
     }
 
     .header-create-button {
-        white-space: nowrap;
+        order: 7;
+    }
+}
+
+/* The second row is at its narrowest: the sidebar is still open, or the window is almost a phone. */
+@media (min-width: 901px) and (max-width: 1000px), (min-width: 601px) and (max-width: 700px) {
+    .header-search-container {
+        flex-basis: 80px;
+    }
+
+    .header .view-select {
+        flex-basis: 116px;
+    }
+
+    .header .view-select-button {
+        width: 100%;
+        min-width: 0;
+        padding-left: var(--space-m);
+    }
+
+    .header-create-button {
+        min-width: 0;
     }
 }
 
@@ -497,38 +534,50 @@
     .header-menu-button {
         display: inline-flex;
     }
+}
 
-    .header-profile {
-        flex-basis: 44px;
-        width: 44px;
-        min-width: 44px;
-    }
-
-    .header-profile-text {
-        display: none;
-    }
-
-    .header-profile-trigger {
-        flex-basis: 44px;
-        width: 44px;
-        padding: 0;
-        background: none;
+@media (min-width: 601px) and (max-width: 700px) {
+    .header-title {
+        font-size: 1.5rem;
     }
 }
 
+/* Phones: only the picture is left of the profile, the calendar controls always take two rows. */
 @media (max-width: 600px) {
     .header-profile-trigger {
         padding: 0;
-        background: none;
     }
 
     .header-profile-text {
         display: none;
     }
 
-    .header-search-container {
-        flex-basis: 100%;
-        max-width: none;
+    .header-title {
+        flex-basis: calc(100% - 180px);
+        font-size: clamp(0.875rem, 4.3vw, 1.5rem);
+    }
+
+    .header .view-select {
+        flex: 1 1 100px;
+        min-width: 0;
         order: 5;
+    }
+
+    .header .view-select-button {
+        gap: 4px;
+        width: 100%;
+        min-width: 0;
+        padding: 8px 12px 8px 14px;
+    }
+
+    .header-search-container {
+        /* Too wide for the row above, so it always starts the next one together with Create event. */
+        flex: 1 1 calc(100% - 180px);
+        max-width: none;
+        order: 6;
+    }
+
+    .header-create-button {
+        min-width: 0;
     }
 }

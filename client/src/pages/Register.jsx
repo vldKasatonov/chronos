@@ -85,7 +85,7 @@ export default function Register() {
                 </div>
                 <Input label="Email" name="email" type="email" value={formData.email}
                     onChange={handleChange} error={errors.email} autoComplete="email"
-                    placeholder="email@example.com" />
+                    placeholder="name@example.com" />
                 <SearchSelect label="Country" name="region"
                     hint="Used to show national holidays in your calendar."
                     value={formData.region} options={regionOptions} error={errors.region}

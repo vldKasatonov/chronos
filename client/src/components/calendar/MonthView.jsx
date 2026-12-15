@@ -3,8 +3,6 @@ import { useToday } from '../../hooks/useToday';
 import { getMonthWeeks, getWeekdayLabels, isSameDay, toKey } from '../../utils/date';
 import { groupEventsByDate } from '../../utils/groupEventsByDate';
 import EventChip from './EventChip';
-import DayActionModal from './DayActionModal';
-import DayDetails from './DayDetails';
 import './MonthView.css';
 
 const shortMonthFormatter = new Intl.DateTimeFormat('en-US', { month: 'short' });
@@ -43,11 +41,9 @@ function useMaxVisible(gridRef, weekCount) {
     return maxVisible;
 }
 
-export default function MonthView({ date, events, onSelectDate, onEditEvent }) {
+// A day number and "+N more" open the week of that day, the free space of a day creates an event in it.
+export default function MonthView({ date, events, onSelectDate, onOpenWeek, onEditEvent }) {
     const gridRef = useRef(null);
-    const [dayActionDate, setDayActionDate] = useState(null);
-    const [dayActionPosition, setDayActionPosition] = useState(null);
-    const [detailsDate, setDetailsDate] = useState(null);
 
     const weeks = getMonthWeeks(date);
     const weekdays = getWeekdayLabels('short');
@@ -90,62 +86,44 @@ export default function MonthView({ date, events, onSelectDate, onEditEvent }) {
                             tabIndex={0}
                             aria-label={`${fullDateFormatter.format(day)}${
                                 dayEvents.length ? `, ${dayEvents.length} event(s)` : ''
-                            }. Choose to create an event or view all events`}
+                            }. Create an event`}
                             onClick={(event) => {
-                                if (event.target.closest('.event-chip')) return;
-                                setDayActionDate(day);
-                                setDayActionPosition({ x: event.clientX, y: event.clientY });
+                                if (event.target.closest('.event-chip, button')) return;
+                                onSelectDate?.(day, { x: event.clientX, y: event.clientY });
                             }}
                             onKeyDown={(e) => {
+                                if (e.target !== e.currentTarget) return;
                                 if (e.key === 'Enter' || e.key === ' ') {
                                     e.preventDefault();
-                                    setDayActionDate(day);
+                                    const cell = e.currentTarget.getBoundingClientRect();
+                                    onSelectDate?.(day, { x: cell.left, y: cell.bottom });
                                 }
                             }}
                         >
-                            <time className="month-day-pill" dateTime={key}>
-                                {day.getDate() === 1
-                                    ? `${shortMonthFormatter.format(day)} 1`
-                                    : day.getDate()}
-                            </time>
+                            <button type="button" className="month-day-pill"
+                                aria-label={`Open the week of ${fullDateFormatter.format(day)}`}
+                                onClick={() => onOpenWeek?.(day)}>
+                                <time dateTime={key}>
+                                    {day.getDate() === 1
+                                        ? `${shortMonthFormatter.format(day)} 1`
+                                        : day.getDate()}
+                                </time>
+                            </button>
                             <div className="month-events">
                                 {visible.map((event) => (
                                     <EventChip key={event.id} event={event} onClick={onEditEvent} />
                                 ))}
-                                {hidden > 0 && <span className="month-more">+{hidden} more</span>}
+                                {hidden > 0 && (
+                                    <button type="button" className="month-more"
+                                        onClick={() => onOpenWeek?.(day)}>
+                                        +{hidden} more
+                                    </button>
+                                )}
                             </div>
                         </div>
                     );
                 })}
             </div>
-            {dayActionDate && (
-                <DayActionModal
-                    date={dayActionDate}
-                    eventCount={byDate.get(toKey(dayActionDate))?.length ?? 0}
-                    onCreate={() => {
-                        const selectedDate = dayActionDate;
-                        const position = dayActionPosition;
-                        setDayActionDate(null);
-                        onSelectDate?.(selectedDate, position);
-                    }}
-                    onViewEvents={() => {
-                        setDetailsDate(dayActionDate);
-                        setDayActionDate(null);
-                    }}
-                    onClose={() => setDayActionDate(null)}
-                />
-            )}
-            {detailsDate && (
-                <DayDetails
-                    date={detailsDate}
-                    events={byDate.get(toKey(detailsDate)) ?? []}
-                    onClose={() => setDetailsDate(null)}
-                    onEditEvent={(event) => {
-                        setDetailsDate(null);
-                        onEditEvent?.(event);
-                    }}
-                />
-            )}
         </section>
     );
 }

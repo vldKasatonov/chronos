@@ -2,6 +2,14 @@ const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
 const USERNAME_REGEX = /^[a-z0-9_]{5,32}$/i;
 const NAME_REGEX = /^[A-Za-z]{1,32}$/;
 
+const usernameError = (login) =>
+    (USERNAME_REGEX.test(login.trim()) ? undefined : 'Use 5–32 letters, numbers, or underscores.');
+
+export function validateProfile({ login }) {
+    const error = usernameError(login);
+    return error ? { login: error } : {};
+}
+
 export function validateLogin(formData) {
     const errors = {};
     if (!formData.identifier.trim()) {
@@ -29,9 +37,8 @@ export function validateRegistration(formData) {
     if (!NAME_REGEX.test(formData.lastName.trim())) {
         errors.lastName = 'Use 1–32 English letters.';
     }
-    if (!USERNAME_REGEX.test(formData.login.trim())) {
-        errors.login = 'Use 5–32 letters, numbers, or underscores.';
-    }
+    const loginError = usernameError(formData.login);
+    if (loginError) errors.login = loginError;
     if (!formData.email.trim()) {
         errors.email = 'Email is required.';
     } else if (!EMAIL_REGEX.test(formData.email.trim())) {

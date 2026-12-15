@@ -46,7 +46,8 @@
     min-height: 54px;
     padding: 10px 12px 10px 16px;
     color: #7d2424;
-    background: var(--color-surface);
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(8px);
     border: 1px solid rgba(198, 40, 40, 0.28);
     border-left: 4px solid var(--color-error);
     border-radius: 14px;
@@ -71,6 +72,30 @@
 
 .api-toast button:hover {
     background: rgba(198, 40, 40, 0.08);
+}
+
+.api-toast.is-success {
+    color: #21572c;
+    border-color: rgba(131, 179, 102, 0.45);
+    border-left-color: var(--color-green);
+    animation: toast-in 0.25s ease-out;
+}
+
+.api-toast.is-success button:hover {
+    background: rgba(33, 87, 44, 0.08);
+}
+
+@keyframes toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .api-toast.is-success {
+        animation: none;
+    }
 }
 
 @media (max-width: 600px) {

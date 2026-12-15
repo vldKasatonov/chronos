@@ -1,9 +1,17 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { updateRegion } from '../api/auth';
+import { updateProfile } from '../api/auth';
+import { getFieldErrors, notifyApiError } from '../api/errors';
+import Avatar from '../components/Avatar';
+import AvatarPicker from '../components/AvatarPicker';
+import BackToHome from '../components/BackToHome';
 import FloatingDots from '../components/FloatingDots';
+import Input from '../components/Input';
+import SearchSelect from '../components/SearchSelect';
 import useRegionOptions from '../hooks/useRegionOptions';
 import { useAuth } from '../context/AuthContext.js';
+import { notifySuccess } from '../utils/notifySuccess';
+import { validateProfile } from './authValidation';
 import './Profile.css';
 
 export default function Profile() {
@@ -12,30 +20,46 @@ export default function Profile() {
     const fullName = user?.fullName ?? '';
     const login = user?.login ?? '';
     const email = user?.email ?? '';
-    const [region, setRegion] = useState(user?.region ?? 'UA');
-    const [error, setError] = useState('');
-    const [saved, setSaved] = useState(false);
+    const avatar = user?.avatar ?? '';
+    const [formData, setFormData] = useState({ login, region: user?.region ?? 'UA', avatar });
+    const [pickerOpen, setPickerOpen] = useState(false);
+    const [errors, setErrors] = useState({});
     const [saving, setSaving] = useState(false);
     const [loggingOut, setLoggingOut] = useState(false);
-    const regionOptions = useRegionOptions(region);
-    const initial = fullName.trim().charAt(0).toUpperCase() || '?';
+    const regionOptions = useRegionOptions(formData.region);
+    const hasChanges = formData.login.trim().toLowerCase() !== login
+        || formData.region !== (user?.region ?? 'UA')
+        || formData.avatar !== avatar;
+
+    const change = (name, value) => {
+        setFormData((current) => ({ ...current, [name]: value }));
+        setErrors((current) => ({ ...current, [name]: undefined }));
+    };
 
     const handleSubmit = async (event) => {
         event.preventDefault();
+        const nextErrors = validateProfile(formData);
+        setErrors(nextErrors);
+        if (Object.keys(nextErrors).length) return;
 
         setSaving(true);
-        setError('');
-        setSaved(false);
         try {
-            const updated = await updateRegion(region);
-            if (!updated) {
-                setError('Your profile could not be saved. Please sign in again.');
-                return;
+            const updated = await updateProfile({
+                login: formData.login.trim().toLowerCase(),
+                region: formData.region,
+                avatar: formData.avatar,
+            });
+            if (updated) {
+                setFormData({ login: updated.login, region: updated.region, avatar: updated.avatar });
+                notifySuccess('Your changes are saved.');
             }
-            setRegion(updated.region ?? region);
-            setSaved(true);
-        } catch (saveError) {
-            setError(saveError.response?.data?.message || 'Your region could not be saved. Please try again.');
+        } catch (error) {
+            // Errors about fields are shown under them, a toast is only for the rest.
+            const fieldErrors = error.response?.status === 409
+                ? { login: 'This username is already taken.' }
+                : getFieldErrors(error);
+            setErrors(fieldErrors);
+            if (!Object.keys(fieldErrors).length) notifyApiError(error);
         } finally {
             setSaving(false);
         }
@@ -54,83 +78,70 @@ export default function Profile() {
     return (
         <main className="profile-page">
             <FloatingDots count={40} />
+            <nav className="profile-back" aria-label="Site">
+                <BackToHome />
+            </nav>
             <section className="profile-shell" aria-labelledby="profile-title">
-                <header className="profile-page-header">
-                    <button type="button" className="profile-back" onClick={() => navigate('/')}>
-                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                            <path d="m15 6-6 6 6 6" />
-                        </svg>
-                        Calendar
-                    </button>
-                    <div className="profile-heading">
-                        <h1 id="profile-title">Profile settings</h1>
-                    </div>
-                </header>
-
                 <div className="profile-card">
-                    <aside className="profile-summary">
+                    <div className="profile-summary">
+                        <h1 id="profile-title">Profile</h1>
                         <div className="profile-avatar-wrap">
-                            <span className="profile-avatar" aria-hidden="true">{initial}</span>
+                            <button type="button" className="profile-avatar-button"
+                                aria-label="Change avatar" title="Change avatar"
+                                onClick={() => setPickerOpen(true)}>
+                                <Avatar className="profile-avatar" avatar={formData.avatar} name={fullName} />
+                                <span className="profile-avatar-edit" aria-hidden="true">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" strokeWidth="2" strokeLinecap="round"
+                                        strokeLinejoin="round">
+                                        <path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19 4 20M14.5 6l3.5 3.5" />
+                                    </svg>
+                                </span>
+                            </button>
                         </div>
                         <h2>{fullName.trim() || 'Your name'}</h2>
                         <p>@{login || 'username'}</p>
-                    </aside>
+                    </div>
 
                     <form className="profile-form" onSubmit={handleSubmit}>
-                        <div className="profile-form-heading">
-                            <h2>Account details</h2>
-                            <p>These details are managed by the account service and cannot be changed here yet.</p>
-                        </div>
-
+                        {/* The fields that can be changed go first. */}
                         <div className="profile-fields-grid">
-                            <label className="profile-field" htmlFor="profile-name">
-                                <span>Display name</span>
-                                <input id="profile-name" name="fullName" autoComplete="name"
-                                    value={fullName} readOnly />
-                            </label>
-
-                            <label className="profile-field" htmlFor="profile-login">
-                                <span>Username</span>
-                                <input id="profile-login" name="login" autoComplete="username"
-                                    value={login} readOnly />
-                            </label>
-
-                            <label className="profile-field" htmlFor="profile-email">
-                                <span>Email address</span>
-                                <input id="profile-email" name="email" type="email"
-                                    autoComplete="email" value={email} readOnly />
-                            </label>
-
-                            <label className="profile-field" htmlFor="profile-region">
-                                <span>Region</span>
-                                <select id="profile-region" value={region}
-                                    onChange={(event) => {
-                                        setRegion(event.target.value);
-                                        setSaved(false);
-                                        setError('');
-                                    }}>
-                                    {regionOptions.map((item) => (
-                                        <option key={item.value} value={item.value}>{item.label}</option>
-                                    ))}
-                                </select>
-                            </label>
+                            <Input label="Username" name="login" value={formData.login} error={errors.login}
+                                onChange={(event) => change('login', event.target.value)}
+                                autoComplete="username" />
+                            <SearchSelect label="Country" name="region" value={formData.region}
+                                options={regionOptions} error={errors.region}
+                                emptyText="No countries found" placeholder="Select your country"
+                                onChange={(region) => change('region', region)} />
+                            <Input label="Full name" name="fullName" value={fullName} disabled />
+                            <Input label="Email address" name="email" type="email" value={email} disabled />
                         </div>
-
-                        {error && <p className="profile-feedback is-error" role="alert">{error}</p>}
-                        {saved && <p className="profile-feedback is-success" role="status">Changes saved.</p>}
 
                         <footer className="profile-form-actions">
                             <button type="button" className="profile-logout" onClick={handleLogout}
                                 disabled={loggingOut}>
-                                {loggingOut ? 'Logging out...' : 'Log out'}
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+                                    aria-hidden="true">
+                                    <path d="M10 17l5-5-5-5M15 12H3M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
+                                </svg>
+                                {loggingOut ? 'Signing out...' : 'Sign out'}
                             </button>
-                            <button type="submit" className="profile-save" disabled={saving}>
+                            <button type="submit" className="profile-save"
+                                disabled={saving || !hasChanges}>
                                 {saving ? 'Saving...' : 'Save changes'}
                             </button>
                         </footer>
                     </form>
                 </div>
             </section>
+            {pickerOpen && (
+                <AvatarPicker value={formData.avatar} onClose={() => setPickerOpen(false)}
+                    onSelect={(id) => {
+                        change('avatar', id);
+                        setPickerOpen(false);
+                    }} />
+            )}
         </main>
     );
 }

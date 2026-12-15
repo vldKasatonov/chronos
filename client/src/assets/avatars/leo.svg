@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <rect width="100" height="100" fill="#A8562F"/>
+  <g fill="#fff" opacity=".45">
+    <circle cx="16" cy="30" r="1"/>
+    <circle cx="84" cy="24" r="1"/>
+    <circle cx="27" cy="86" r="1"/>
+    <circle cx="90" cy="60" r="1"/>
+    <circle cx="62" cy="92" r="1"/>
+    <circle cx="56" cy="9" r="1"/>
+    <circle cx="78" cy="82" r="1"/>
+    <circle cx="38" cy="15" r="1"/>
+  </g>
+  <g fill="none" stroke="#bfe6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity=".75">
+    <polyline points="85.5,39.5 81.3,34.5 68.5,41.4 66.9,50.0 74.3,56.9 74.0,68.5 35.9,59.9 14.5,60.5 36.7,47.7 66.9,50.0"/>
+    <polyline points="36.7,47.7 35.9,59.9"/>
+  </g>
+  <g fill="#fff">
+    <circle cx="74.3" cy="56.9" r="3.2"/>
+    <circle cx="66.9" cy="50.0" r="3.2"/>
+    <circle cx="68.5" cy="41.4" r="3.2"/>
+    <circle cx="81.3" cy="34.5" r="3.2"/>
+    <circle cx="85.5" cy="39.5" r="3.2"/>
+    <circle cx="36.7" cy="47.7" r="3.2"/>
+    <circle cx="35.9" cy="59.9" r="3.2"/>
+    <circle cx="14.5" cy="60.5" r="3.2"/>
+  </g>
+  <circle cx="74.0" cy="68.5" r="5.2" fill="#ffe9a8"/>
+</svg>

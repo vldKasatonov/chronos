@@ -37,6 +37,14 @@ describe('category preferences', () => {
         });
     });
 
+    it('shows all categories when none was saved as visible', () => {
+        for (const category of ['meeting', 'reminder', 'task']) setCategoryVisible(category, false);
+        expect(getCategoryVisibility()).toEqual({ meeting: true, reminder: true, task: true });
+
+        setCategoryVisible('task', false);
+        expect(getCategoryVisibility()).toEqual({ meeting: true, reminder: true, task: false });
+    });
+
     it('keeps preferences separate between users', () => {
         setCategoryVisible('reminder', false);
         getCurrentUser.mockReturnValue({ id: 'user-2', email: 'two@example.com' });

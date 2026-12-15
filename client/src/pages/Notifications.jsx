@@ -68,7 +68,7 @@ export default function Notifications() {
                 <header className="notifications-header">
                     <div>
                         <button type="button" className="notifications-back" onClick={() => navigate('/')}
-                            aria-label="Back to calendar">
+                            aria-label="Back to home">
                             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                 <path d="m15 6-6 6 6 6" />
                             </svg>
@@ -91,7 +91,7 @@ export default function Notifications() {
                     <div className="notifications-empty">
                         <h2>You’re all caught up</h2>
                         <p>Invitations to upcoming events will appear here.</p>
-                        <button type="button" onClick={() => navigate('/')}>Back to calendar</button>
+                        <button type="button" onClick={() => navigate('/')}>Back to home</button>
                     </div>
                 )}
                 {invitations?.length > 0 && (

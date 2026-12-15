@@ -1,0 +1,36 @@
+/* Styled like the outlined buttons on the main page, only smaller. */
+.back-to-home {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 var(--space-m) 0 12px;
+    color: var(--color-primary-dark);
+    background: var(--color-surface);
+    border: 2px solid var(--color-primary-dark);
+    border-radius: var(--radius-pill);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+}
+
+.back-to-home svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.back-to-home:hover {
+    color: #ffffff;
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+}
+
+.back-to-home:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+}

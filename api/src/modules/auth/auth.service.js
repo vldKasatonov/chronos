@@ -7,6 +7,7 @@ const otpService = require('../otp/otp.service');
 const pendingVerification = require('./pendingVerification');
 const toUserDto = require('../../dtos/user.dto');
 const UserModel = require('../users/user.model');
+const { randomAvatar } = require('../users/avatars');
 const calendarsService = require('../calendars/calendars.service');
 const holidaysService = require('../holidays/holidays.service');
 const { createLogger } = require('../../utils/logger');
@@ -41,6 +42,7 @@ class AuthService {
                 username,
                 email,
                 region,
+                avatar: randomAvatar(),
                 password_hash: await bcrypt.hash(password, BCRYPT_ROUNDS),
             });
         } catch (err) {

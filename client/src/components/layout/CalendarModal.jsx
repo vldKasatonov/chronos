@@ -5,7 +5,13 @@ import { getCalendarParticipants } from '../../api/calendars';
 import { getCurrentUser } from '../../api/auth';
 import { getFieldErrors } from '../../api/errors';
 import { FIELD_LIMITS } from '../../utils/fieldLimits';
+import ViewSelect from './ViewSelect';
 import './CalendarModal.css';
+
+const ROLE_OPTIONS = [
+    { value: 'viewer', label: 'Viewer' },
+    { value: 'editor', label: 'Editor' },
+];
 
 export default function CalendarModal({ calendar = null, onSave, onClose }) {
     const [name, setName] = useState(calendar?.name ?? '');
@@ -28,7 +34,8 @@ export default function CalendarModal({ calendar = null, onSave, onClose }) {
     useEffect(() => {
         inputRef.current?.focus();
         const handleKey = (event) => {
-            if (event.key === 'Escape') onCloseRef.current();
+            // Escape in an open role list closes only the list.
+            if (event.key === 'Escape' && !event.defaultPrevented) onCloseRef.current();
         };
         window.addEventListener('keydown', handleKey);
         return () => window.removeEventListener('keydown', handleKey);
@@ -123,18 +130,12 @@ export default function CalendarModal({ calendar = null, onSave, onClose }) {
                                 setCoauthorEmail(event.target.value);
                                 setCoauthorError('');
                             }}
-                            placeholder="coauthor@example.com" />
-                        <select aria-label="Participant role" value={coauthorRole}
-                            onChange={(event) => setCoauthorRole(event.target.value)}>
-                            <option value="viewer">Viewer</option>
-                            <option value="editor">Editor</option>
-                        </select>
+                            placeholder="name@example.com" />
+                        <ViewSelect label="Participant role" value={coauthorRole}
+                            onChange={setCoauthorRole} options={ROLE_OPTIONS} />
                         <button type="button" onClick={addCoauthor}>Invite</button>
                     </div>
                     {coauthorError && <small className="calendar-modal-error">{coauthorError}</small>}
-                    <p className="calendar-modal-role-help">
-                        Owner: full access · Editor: create and manage own events · Viewer: view only
-                    </p>
                     {coauthors.length > 0 && (
                         <ul className="calendar-modal-coauthor-list">
                             {coauthors.map((coauthor) => (
@@ -144,16 +145,15 @@ export default function CalendarModal({ calendar = null, onSave, onClose }) {
                                             {coauthor.email}
                                             {coauthor.status === 'pending' && ' (invited)'}
                                         </span>
-                                        <select value={coauthor.role ?? 'viewer'}
-                                            onChange={(event) => setCoauthors((current) =>
+                                        <ViewSelect label={`Role of ${coauthor.email}`}
+                                            value={coauthor.role ?? 'viewer'}
+                                            onChange={(role) => setCoauthors((current) =>
                                                 current.map((item) => item.email === coauthor.email
-                                                    ? { ...item, role: event.target.value }
+                                                    ? { ...item, role }
                                                     : item
                                                 )
-                                            )}>
-                                            <option value="viewer">Viewer</option>
-                                            <option value="editor">Editor</option>
-                                        </select>
+                                            )}
+                                            options={ROLE_OPTIONS} />
                                     </div>
                                     <button type="button" aria-label={`Remove ${coauthor.email}`}
                                         onClick={() => setCoauthors((current) =>

@@ -20,6 +20,7 @@ export default function Input({
     error,
     autoComplete,
     placeholder,
+    disabled = false,
 }) {
     const [passwordVisible, setPasswordVisible] = useState(false);
     const isPassword = type === 'password';
@@ -36,6 +37,7 @@ export default function Input({
                     onChange={onChange}
                     autoComplete={autoComplete}
                     placeholder={placeholder}
+                    disabled={disabled}
                     aria-invalid={Boolean(error)}
                     aria-describedby={error ? `${name}-error` : undefined}
                     className={`form-input${isPassword ? ' form-input-with-toggle' : ''}`}

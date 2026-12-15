@@ -1,4 +1,5 @@
-export const WEEK_START = 0;
+// Weeks start on Monday (0 = Sunday, 1 = Monday, as in Date.getDay()).
+export const WEEK_START = 1;
 
 const monthYearFormatter = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' });
 const shortMonthFormatter = new Intl.DateTimeFormat('en-US', { month: 'short' });
