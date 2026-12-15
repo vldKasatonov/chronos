@@ -119,6 +119,7 @@
     cursor: pointer;
 }
 
+.sidebar-check:has(input:disabled),
 .sidebar-check input:disabled,
 .sidebar-calendar input:disabled {
     cursor: not-allowed;

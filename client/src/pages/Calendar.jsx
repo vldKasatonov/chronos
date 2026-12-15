@@ -292,17 +292,18 @@ export default function Calendar() {
         .map(({ value }) => value)
         .join('|');
     const knownCalendarIds = new Set(calendars.map((calendar) => calendar.id));
-    const visibleEvents = filterVisibleEvents(events, {
-        calendarIds: activeCalendarIds,
-        knownCalendarIds,
-        categoryVisibility,
-    });
+    const visibilityFilter = { calendarIds: activeCalendarIds, knownCalendarIds, categoryVisibility };
+    const visibleEvents = filterVisibleEvents(events, visibilityFilter);
     // Search runs on the server among the checked calendars and categories; until the answer
     // for the current query arrives the results are loading (derived, not set in an effect).
     const searchKey = debouncedSearch && activeCalendarKey && activeCategoryKey
         ? [debouncedSearch, activeCalendarKey, activeCategoryKey].join('\n')
         : '';
-    const searchMatches = searchKey && searchResult.key === searchKey ? searchResult.matches : [];
+    // The server ignores the filters for holidays and for invitations from hidden calendars,
+    // so the results go through the same filter as the grid.
+    const searchMatches = searchKey && searchResult.key === searchKey
+        ? filterVisibleEvents(searchResult.matches, visibilityFilter)
+        : [];
     const searchRequestLoading = Boolean(searchKey) && searchResult.key !== searchKey;
     const searchLoading = Boolean(search.trim()) && (search.trim() !== debouncedSearch || searchRequestLoading);
     const searchPageCount = Math.max(1, Math.ceil(searchMatches.length / SEARCH_PAGE_SIZE));
@@ -311,7 +312,6 @@ export default function Calendar() {
         (currentSearchPage - 1) * SEARCH_PAGE_SIZE,
         currentSearchPage * SEARCH_PAGE_SIZE
     );
-    const hasVisibleCategory = activeCategoryKey.length > 0;
     const busy = loadingEvents || calendarsLoading;
 
     useEffect(() => {
@@ -579,7 +579,7 @@ export default function Calendar() {
             )}
 
             {/* A one-line note above the grid: the grid keeps the full width. */}
-            {!busy && !eventsError && hasVisibleCategory && visibleEvents.length === 0 && (
+            {!busy && !eventsError && visibleEvents.length === 0 && (
                 <div className="calendar-empty-state" role="status">
                     <span>Nothing scheduled this {view}.</span>
                     <button type="button" onClick={() => navigate(`/events/new?date=${toKey(date)}&view=${view}`)}>
@@ -601,11 +601,6 @@ export default function Calendar() {
                                 </div>
                             ))}
                         </div>
-                    </div>
-                )}
-                {!hasVisibleCategory && (
-                    <div className="calendar-category-empty" role="status">
-                        Choose at least one category
                     </div>
                 )}
                 {!busy && view === 'week' && (

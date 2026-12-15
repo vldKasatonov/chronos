@@ -82,6 +82,10 @@ export default function Sidebar({
     categoryVisibility = {},
     onToggleCategory,
 }) {
+    const shownCategories = EVENT_CATEGORY_OPTIONS.filter(({ value }) => categoryVisibility[value] !== false);
+    // The last shown category can't be turned off, otherwise the calendar would be empty.
+    const isLastShown = (category) => shownCategories.length === 1 && shownCategories[0].value === category;
+
     return (
         <aside id="app-sidebar" className={`sidebar ${isOpen ? 'is-open' : ''}`} aria-label="Sidebar">
             <button
@@ -123,10 +127,12 @@ export default function Sidebar({
                 <ul className="sidebar-card sidebar-category-list">
                     {EVENT_CATEGORY_OPTIONS.map((category) => (
                         <li key={category.value}>
-                            <label className="sidebar-check">
+                            <label className="sidebar-check"
+                                title={isLastShown(category.value) ? 'At least one category is always visible' : undefined}>
                                 <input
                                     type="checkbox"
                                     checked={categoryVisibility[category.value] !== false}
+                                    disabled={isLastShown(category.value)}
                                     onChange={(event) => onToggleCategory?.(category.value, event.target.checked)}
                                 />
                                 <EventCategoryIcon category={category.value} />
