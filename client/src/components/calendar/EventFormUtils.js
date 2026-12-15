@@ -66,6 +66,7 @@ export function createInitialEventForm(event = null, defaults = {}, calendars = 
         calendarId: event?.calendarId ?? defaults.calendarId ?? fallbackCalendar?.id ?? '',
         location: event?.location ?? '',
         inviteEmail: event?.inviteEmail ?? '',
+        notifyBefore: initialCategory === 'meeting' && event?.reminders?.length ? String(event.reminders[0]) : '',
         reminderTime: event?.reminderTime ?? defaults.start ?? '',
         reminderText: event?.reminderText ?? '',
         dueDate: event?.dueDate ?? event?.date ?? defaults.date ?? '',

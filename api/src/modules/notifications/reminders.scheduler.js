@@ -7,6 +7,9 @@ const logger = createLogger("scheduler");
 
 const INTERVAL_MS = Number(process.env.REMINDERS_INTERVAL_MS) || 60 * 1000;
 const BATCH_SIZE = 100;
+// A reminder is sent a little after the event ends too: reminders have no duration (end = start), and the
+// scheduler only wakes up once per interval. Anything older than this was missed (e.g. the server was down).
+const LATE_GRACE_MS = 30 * 60 * 1000;
 
 /**
  * Once a minute looks for events with next_reminder_at <= now and sends the reminders.
@@ -60,7 +63,7 @@ class RemindersScheduler {
             if (!modifiedCount) return;
 
             // An event that is already over is not worth a reminder (e.g. the server was down for a day).
-            if (event.end_at >= now) {
+            if (event.end_at.getTime() + LATE_GRACE_MS >= now.getTime()) {
                 await notificationsService.sendReminders(event, due);
             }
         } catch (err) {

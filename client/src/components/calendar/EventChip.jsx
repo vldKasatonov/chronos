@@ -5,7 +5,7 @@ import './EventChip.css';
 export default function EventChip({ event, onClick }) {
     const colors = EVENT_COLORS[event.color] ?? EVENT_COLORS.blue;
     const label = [
-        event.start ? `${event.start}\u2013${event.end}` : 'All day',
+        event.start ? `${event.start}\u2013${event.end}` : (event.reminderTime || 'All day'),
         event.title,
         event.description,
     ].filter(Boolean).join(' - ');
@@ -30,6 +30,7 @@ export default function EventChip({ event, onClick }) {
             } : undefined}
         >
             <EventCategoryIcon category={event.category} completed={event.completed} />
+            {event.reminderTime && <b className="event-chip-time">{event.reminderTime}</b>}
             {event.title}
         </span>
     );

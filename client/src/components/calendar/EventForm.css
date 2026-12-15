@@ -206,3 +206,12 @@
         flex-wrap: wrap;
     }
 }
+
+/* A cell stays top-aligned when its neighbour grows (error or hint), so inputs don't jump. */
+.event-form-row { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.event-form-field { align-content: start; min-width: 0; }
+.event-form-field input[type='date'], .event-form-field input[type='time'] { min-width: 0; height: 44px; line-height: 1.4; }
+
+@media (max-width: 600px) {
+    .event-form-row { grid-template-columns: minmax(0, 1fr); }
+}

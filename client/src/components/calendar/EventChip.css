@@ -52,3 +52,9 @@
 .event-chip-task .event-category-icon {
     fill: none;
 }
+
+.event-chip-time {
+    margin-right: 4px;
+    font-weight: 700;
+    opacity: 0.85;
+}

@@ -24,7 +24,7 @@
   --space-l: 24px;
   --space-xl: 32px;
 
-  --sidebar-width: 300px;
+  --sidebar-width: 330px;
   --hour-height: 48px;
   --color-grid-bg: rgba(196, 246, 253, 0.55);
   --color-grid-head: #D7F6FB;
@@ -96,7 +96,7 @@ textarea:focus-visible,
     min-height: 44px;
   }
 
-  a {
+  :where(a[class]) {
     display: inline-flex;
     min-height: 44px;
     align-items: center;

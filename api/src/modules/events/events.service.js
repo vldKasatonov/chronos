@@ -133,7 +133,7 @@ class EventsService {
             items.push(this.#toDto(event, {
                 calendar: entry?.calendar ?? { color: colors.get(String(event.calendar_id)) },
                 member: entry?.member,
-                attendee: entry?.member ? null : attendee,
+                attendee,
                 userId,
             }));
         }

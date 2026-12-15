@@ -86,3 +86,9 @@
     color: #ffffff;
     background: var(--color-primary-dark);
 }
+
+.slot-popover input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+}

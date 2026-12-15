@@ -11,6 +11,16 @@ const CATEGORY_LABELS = {
     task: 'Task',
 };
 
+const NOTIFY_OPTIONS = [
+    ['', 'Do not remind'],
+    ['0', 'At the start'],
+    ['5', '5 minutes before'],
+    ['15', '15 minutes before'],
+    ['30', '30 minutes before'],
+    ['60', '1 hour before'],
+    ['1440', '1 day before'],
+];
+
 export default function EventForm({
     event = null,
     defaults = {},
@@ -161,6 +171,12 @@ export default function EventForm({
                             rows="3" maxLength={FIELD_LIMITS.eventDescription}
                             aria-invalid={Boolean(errors.description)} placeholder="Meeting details" />
                         {errors.description && <small className="event-form-error">{errors.description}</small>}
+                    </label>
+                    <label className="event-form-field">
+                        <span>Remind me</span>
+                        <select value={form.notifyBefore} onChange={(event) => change('notifyBefore', event.target.value)}>
+                            {NOTIFY_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                        </select>
                     </label>
                     <label className="event-form-field">
                         <span>Invite participants</span>

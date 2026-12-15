@@ -191,12 +191,15 @@ function eventFieldsToApi(event) {
         };
     }
 
+    // Minutes before the start: '' = no notification. Undefined (not from the form) leaves the stored list alone.
+    const reminders = event.notifyBefore === undefined ? undefined : (event.notifyBefore === '' ? [] : [Number(event.notifyBefore)]);
     const endDate = event.endDate || event.date;
     const timed = Boolean(event.start && event.end);
     return {
         ...payload,
         description: (event.description ?? '').trim(),
         location: (event.location ?? '').trim(),
+        ...(reminders && { reminders }),
         is_all_day: !timed,
         start_at: timed ? toApiDateTime(event.date, event.start) : event.date,
         end_at: timed ? toApiDateTime(endDate, event.end) : endDate,

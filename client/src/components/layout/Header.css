@@ -532,3 +532,17 @@
         order: 5;
     }
 }
+
+/* Search results keep a readable width even when the search field itself is narrow. */
+.header-search-results { min-width: min(300px, calc(100vw - 24px)); right: auto; }
+@media (min-width: 901px) and (max-width: 1400px) {
+    .header-search-container { flex-basis: 180px; max-width: 180px; }
+}
+@media (max-width: 900px) {
+    .header-period { flex: 1 1 100%; max-width: 100%; }
+    .header-title { flex: 1 1 0; width: auto; max-width: none; }
+    .header-nav { flex-shrink: 0; }
+}
+@media (max-width: 600px) {
+    .header-search-results { right: 0; left: 0; min-width: 0; }
+}

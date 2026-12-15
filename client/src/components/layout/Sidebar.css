@@ -365,3 +365,8 @@
         transition: none;
     }
 }
+
+/* Long names and role labels shrink or wrap instead of leaving the card. */
+.sidebar-card li { min-width: 0; }
+.sidebar-card li .sidebar-check { flex: 1 1 auto; }
+.sidebar-calendar-status { max-width: 72px; overflow-wrap: anywhere; }

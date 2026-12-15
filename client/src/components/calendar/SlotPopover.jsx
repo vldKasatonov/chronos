@@ -4,6 +4,12 @@ import { getFieldErrors } from '../../api/errors';
 import { FIELD_LIMITS } from '../../utils/fieldLimits';
 import './SlotPopover.css';
 
+const nextDay = (key) => {
+    const next = new Date(`${key}T00:00:00Z`);
+    next.setUTCDate(next.getUTCDate() + 1);
+    return next.toISOString().slice(0, 10);
+};
+
 export default function SlotPopover({ date, start = '', calendars, position, onSave, onClose }) {
     const nameRef = useRef(null);
     const onCloseRef = useRef(onClose);
@@ -47,7 +53,8 @@ export default function SlotPopover({ date, start = '', calendars, position, onS
                 title: title.trim(),
                 category,
                 date,
-                endDate: date,
+                // A meeting starting at 23:xx ends on the next day.
+                endDate: category === 'meeting' && end && end < start ? nextDay(date) : date,
                 start: category === 'meeting' ? start : '',
                 end: category === 'meeting' ? end : '',
                 reminderTime: category === 'reminder' ? (start || '09:00') : '',
@@ -66,7 +73,7 @@ export default function SlotPopover({ date, start = '', calendars, position, onS
 
     const width = 330;
     const left = Math.min(Math.max(12, position?.x ?? 12), window.innerWidth - width - 12);
-    const top = Math.max(12, (position?.y ?? 12) - 90);
+    const top = Math.max(12, Math.min((position?.y ?? 12) - 90, window.innerHeight - 232));
 
     return createPortal(
         <div className="slot-popover-backdrop" onMouseDown={onClose}>
