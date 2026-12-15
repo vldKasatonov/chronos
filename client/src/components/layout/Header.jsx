@@ -178,8 +178,11 @@ export default function Header({
             <ViewSelect value={view} onChange={onViewChange} options={VIEW_OPTIONS} />
 
             <button type="button" className="header-create-button" onClick={onCreateEvent}
-                title="Create event (N or Alt+N)" aria-keyshortcuts="N Alt+N">
+                aria-keyshortcuts="E">
                 + Create event
+                <span className="header-create-hint" aria-hidden="true">
+                    Shortcut: <kbd>E</kbd>
+                </span>
             </button>
 
             <button

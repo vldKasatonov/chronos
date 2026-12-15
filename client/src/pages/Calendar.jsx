@@ -269,16 +269,17 @@ export default function Calendar() {
     }, [calendars, view, date]);
 
     useEffect(() => {
-        // N (outside text fields) or Alt+N anywhere. event.code is the physical key,
-        // so the shortcut works in any keyboard layout (in the Ukrainian one N types "т").
+        // E (event) opens the form. event.code is the physical key, so the shortcut
+        // works in any keyboard layout (in the Ukrainian one E types "у").
         const handleShortcut = (event) => {
-            if (event.code !== 'KeyN' || event.repeat || event.metaKey) return;
-            const target = event.target;
-            const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName) || target?.isContentEditable;
-            const plain = !event.ctrlKey && !event.altKey && !event.shiftKey && !typing;
-            // Ctrl+Alt is AltGr on Windows: in a text field it types a letter (Polish "ń").
-            const withAlt = event.altKey && !(event.ctrlKey && typing);
-            if (!plain && !withAlt) return;
+            if (event.code !== 'KeyE' || event.repeat) return;
+            if (event.ctrlKey || event.altKey || event.shiftKey || event.metaKey) return;
+            // A focused checkbox (a calendar or a category in the sidebar) does not type anything.
+            const typing = event.target?.closest?.(
+                'input:not([type="checkbox"], [type="radio"]), textarea, select, [contenteditable="true"]'
+            );
+            // An open window may hold text that is not saved yet.
+            if (typing || document.querySelector('form, [role="dialog"], [role="alertdialog"]')) return;
             event.preventDefault();
             navigate(`/events/new?date=${toKey(date)}&view=${view}`);
         };
