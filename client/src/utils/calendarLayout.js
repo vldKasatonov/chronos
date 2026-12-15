@@ -4,14 +4,26 @@ const toMinutes = (time) => {
     return hours * 60 + minutes;
 };
 
-export function layoutOverlappingEvents(events) {
+const DAY_MINUTES = 24 * 60;
+// Shorter events are drawn as half an hour, to have room for the title.
+const MIN_MINUTES = 30;
+
+// The part of a timed event inside one day (yyyy-mm-dd), in minutes from its midnight.
+// An event of several days goes on to the end of the day and continues from the start of the next one.
+export function getDaySpan(event, day) {
+    const startsBefore = event.date !== day;
+    const endsAfter = (event.endDate ?? event.date) !== day;
+    const start = startsBefore ? 0 : toMinutes(event.start);
+    const end = endsAfter ? DAY_MINUTES : toMinutes(event.end) ?? start;
+    const top = Math.min(start, DAY_MINUTES - MIN_MINUTES);
+    return { start: top, end: Math.max(end, top + MIN_MINUTES), startsBefore, endsAfter };
+}
+
+// Places the timed events of one day: their part of that day and the column among overlapping ones.
+export function layoutDayEvents(events, day) {
     const timed = events
         .filter((event) => event.start)
-        .map((event) => {
-            const start = toMinutes(event.start);
-            const end = Math.max(toMinutes(event.end) ?? start + 30, start + 30);
-            return { event, start, end };
-        })
+        .map((event) => ({ event, ...getDaySpan(event, day) }))
         .sort((a, b) => a.start - b.start || b.end - b.start - (a.end - a.start));
 
     const groups = [];
@@ -44,10 +56,8 @@ export function layoutOverlappingEvents(events) {
 
         const columnCount = Math.max(1, columnEnds.length);
         for (const item of placed) {
-            result.set(item.event.id, {
-                column: item.column,
-                columnCount,
-            });
+            const { event, ...position } = item;
+            result.set(event.id, { ...position, columnCount });
         }
     }
 

@@ -2,17 +2,11 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fetchInvitations, respondToInvitation } from '../api/invitations';
 import EventLocation from '../components/calendar/EventLocation';
+import { formatLongPeriod } from '../utils/eventPeriod';
 import './Notifications.css';
 import FloatingDots from '../components/FloatingDots';
 
-const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'long' });
 const RESPONSE_NAMES = { accepted: 'Accepted', declined: 'Declined' };
-
-const formatWhen = (event) => {
-    const day = dateFormatter.format(new Date(`${event.date}T00:00:00`));
-    if (event.isAllDay || !event.start) return day;
-    return `${day}, ${event.start}–${event.end}`;
-};
 
 // Unanswered invitations first, each group by date.
 const sortInvitations = (items) => [...items].sort((first, second) =>
@@ -118,7 +112,7 @@ export default function Notifications() {
                                         <dl className="notification-details">
                                             <div>
                                                 <dt>When</dt>
-                                                <dd>{formatWhen(event)}</dd>
+                                                <dd>{formatLongPeriod(event)}</dd>
                                             </div>
                                             {event.location && (
                                                 <div>

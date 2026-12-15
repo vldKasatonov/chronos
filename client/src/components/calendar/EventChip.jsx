@@ -1,11 +1,12 @@
 import { EVENT_COLORS } from '../../utils/eventColors';
+import { formatShortPeriod } from '../../utils/eventPeriod';
 import EventCategoryIcon from './EventCategoryIcon';
 import './EventChip.css';
 
 export default function EventChip({ event, onClick }) {
     const colors = EVENT_COLORS[event.color] ?? EVENT_COLORS.blue;
     const label = [
-        event.start ? `${event.start}\u2013${event.end}` : 'All day',
+        formatShortPeriod(event),
         event.title,
         event.description,
     ].filter(Boolean).join(' - ');

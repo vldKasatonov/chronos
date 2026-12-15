@@ -135,15 +135,28 @@
     right: 4px;
     left: 4px;
     z-index: 1;
+    container: week-event / size;
     min-height: 22px;
     padding: 2px var(--space-s);
-    overflow: hidden;
+    /* Not hidden: that would stop the text from sticking to the visible part. */
+    overflow: clip;
     font-size: 0.75rem;
     line-height: 1.3;
     color: var(--event-fg);
     background: var(--event-bg);
     border-radius: 10px;
     box-shadow: 0 1px 3px rgba(43, 43, 43, 0.2);
+}
+
+/* The flat edge is the midnight the event goes through. */
+.week-event.is-continued {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+}
+
+.week-event.is-continuing {
+    border-bottom-right-radius: 0;
+    border-bottom-left-radius: 0;
 }
 
 .week-event strong {
@@ -158,8 +171,45 @@
     margin-right: 4px;
 }
 
-.week-event span {
+.week-event-text {
+    position: sticky;
+    top: calc(var(--week-top-height, 0px) + 2px);
+}
+
+.week-event p {
+    margin: 0;
     opacity: 0.85;
+}
+
+/* Start and end of an event of several days: each on its own line when both do not fit in one. */
+.week-event p span {
+    display: inline-block;
+    margin-right: 0.25em;
+}
+
+/* The time is shown only when all of it fits under the title: in one line, or in two when the event is narrow.
+   Otherwise only the icon and the title are visible; screen readers still get the time. */
+@container week-event (height < 2.6em) or ((width < 6em) and (height < 3.9em)) or (width < 3em) {
+    .week-event p {
+        position: absolute;
+        clip-path: inset(50%);
+    }
+}
+
+/* With the dates of an event of several days the text is longer: two lines, or four in a narrow block. */
+@container week-event ((width < 15em) and (height < 3.9em)) or ((width < 8em) and (height < 6.5em)) {
+    .week-event.is-continued p,
+    .week-event.is-continuing p {
+        position: absolute;
+        clip-path: inset(50%);
+    }
+}
+
+/* A single line stands in the middle. */
+@container week-event (height < 2.6em) {
+    .week-event strong {
+        line-height: 100cqh;
+    }
 }
 
 .week-event[role='button'] {
@@ -186,7 +236,7 @@
 }
 
 .week-event-task.is-completed strong,
-.week-event-task.is-completed span {
+.week-event-task.is-completed p {
     text-decoration: line-through;
     opacity: 0.68;
 }

@@ -7,6 +7,7 @@ import { isMeetingLink } from '../../utils/meetingLink';
 import AttendeeStatus from './AttendeeStatus';
 import EventLocation from './EventLocation';
 import { LOCALE } from '../../utils/date';
+import { isSeveralDays } from '../../utils/eventPeriod';
 import './EventPreview.css';
 
 const CATEGORY_NAMES = { meeting: 'Meeting', reminder: 'Reminder', task: 'Task' };
@@ -81,8 +82,17 @@ export default function EventPreview({
                 </header>
 
                 <dl className="event-preview-details">
-                    <div><dt>{category === 'task' ? 'Due date' : 'Date'}</dt><dd>{formatDay(event.date)}</dd></div>
-                    {event.start && <div><dt>Time</dt><dd>{event.start}–{event.end}</dd></div>}
+                    {isSeveralDays(event) ? (
+                        <>
+                            <div><dt>Starts</dt><dd>{[formatDay(event.date), event.start].filter(Boolean).join(', ')}</dd></div>
+                            <div><dt>Ends</dt><dd>{[formatDay(event.endDate), event.end].filter(Boolean).join(', ')}</dd></div>
+                        </>
+                    ) : (
+                        <>
+                            <div><dt>{category === 'task' ? 'Due date' : 'Date'}</dt><dd>{formatDay(event.date)}</dd></div>
+                            {event.start && <div><dt>Time</dt><dd>{event.start}–{event.end}</dd></div>}
+                        </>
+                    )}
                     {event.reminderTime && <div><dt>Reminder</dt><dd>{event.reminderTime}</dd></div>}
                     <div><dt>Calendar</dt><dd>{calendarName}</dd></div>
                     <div><dt>Category</dt><dd>{CATEGORY_NAMES[category] ?? category}</dd></div>

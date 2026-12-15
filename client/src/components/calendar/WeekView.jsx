@@ -2,18 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { LOCALE, getISOWeekNumber, getWeekDays, isSameDay, toKey } from '../../utils/date';
 import { EVENT_COLORS } from '../../utils/eventColors';
 import { groupEventsByDate } from '../../utils/groupEventsByDate';
-import { layoutOverlappingEvents } from '../../utils/calendarLayout';
+import { layoutDayEvents } from '../../utils/calendarLayout';
+import { getShortPeriodParts } from '../../utils/eventPeriod';
 import EventChip from './EventChip';
 import EventCategoryIcon from './EventCategoryIcon';
 import './WeekView.css';
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 const weekdayFormatter = new Intl.DateTimeFormat(LOCALE, { weekday: 'short' });
-
-const toMinutes = (time) => {
-    const [hours, minutes] = time.split(':').map(Number);
-    return hours * 60 + minutes;
-};
 
 function useNow() {
     const [now, setNow] = useState(() => new Date());
@@ -28,6 +24,7 @@ function useNow() {
 
 export default function WeekView({ date, events, onSelectDate, onEditEvent }) {
     const scrollRef = useRef(null);
+    const topRef = useRef(null);
     const now = useNow();
     // All seven days on every screen: narrow screens get narrow columns, not pages of days.
     const visibleDays = getWeekDays(date);
@@ -42,11 +39,20 @@ export default function WeekView({ date, events, onSelectDate, onEditEvent }) {
         element.scrollTop = hourHeight * 7;
     }, []);
 
+    // The text of a long event stays visible under the header, whose height depends on the all-day events.
+    useEffect(() => {
+        const observer = new ResizeObserver(() => {
+            scrollRef.current?.style.setProperty('--week-top-height', `${topRef.current?.offsetHeight ?? 0}px`);
+        });
+        observer.observe(topRef.current);
+        return () => observer.disconnect();
+    }, []);
+
     return (
         <section className="week-view" aria-label="Week view">
             <div className="week-scroll scroll-rounded" ref={scrollRef}>
                 <div className="week-grid">
-                    <div className="week-top">
+                    <div className="week-top" ref={topRef}>
                         <div className="week-row">
                             <div className="week-number" aria-label={`ISO week ${weekNumber}`}>
                                 W{weekNumber}
@@ -94,7 +100,7 @@ export default function WeekView({ date, events, onSelectDate, onEditEvent }) {
                         {visibleDays.map((day) => {
                             const isToday = isSameDay(day, now);
                             const timed = (byDate.get(toKey(day)) ?? []).filter((event) => event.start);
-                            const layout = layoutOverlappingEvents(timed);
+                            const layout = layoutDayEvents(timed, toKey(day));
 
                             return (
                                 <div
@@ -111,16 +117,15 @@ export default function WeekView({ date, events, onSelectDate, onEditEvent }) {
                                     }}
                                 >
                                     {timed.map((event) => {
-                                        const start = toMinutes(event.start);
-                                        const end = Math.max(toMinutes(event.end), start + 30);
                                         const colors = EVENT_COLORS[event.color] ?? EVENT_COLORS.blue;
-                                        const position = layout.get(event.id) ?? { column: 0, columnCount: 1 };
+                                        const position = layout.get(event.id);
+                                        const { start, end } = position;
                                         const width = 100 / position.columnCount;
 
                                         return (
                                             <div
                                                 key={event.id}
-                                                className={`week-event week-event-${event.category ?? 'meeting'} ${event.completed ? 'is-completed' : ''}`}
+                                                className={`week-event week-event-${event.category ?? 'meeting'} ${event.completed ? 'is-completed' : ''} ${position.startsBefore ? 'is-continued' : ''} ${position.endsAfter ? 'is-continuing' : ''}`}
                                                 role="button"
                                                 tabIndex={0}
                                                 onClick={() => onEditEvent?.(event)}
@@ -140,11 +145,15 @@ export default function WeekView({ date, events, onSelectDate, onEditEvent }) {
                                                     '--event-fg': colors.fg,
                                                 }}
                                             >
-                                                <strong>
-                                                    <EventCategoryIcon category={event.category} completed={event.completed} />
-                                                    {event.title}
-                                                </strong>
-                                                <span>{event.start}&ndash;{event.end}</span>
+                                                <div className="week-event-text">
+                                                    <strong>
+                                                        <EventCategoryIcon category={event.category} completed={event.completed} />
+                                                        {event.title}
+                                                    </strong>
+                                                    <p>
+                                                        {getShortPeriodParts(event).map((part) => <span key={part}>{part} </span>)}
+                                                    </p>
+                                                </div>
                                             </div>
                                         );
                                     })}

@@ -5,6 +5,7 @@ import { resolveCalendarId } from '../../api/calendars';
 import usePendingInvitationCount from '../../hooks/usePendingInvitationCount';
 import Avatar from '../Avatar';
 import ViewSelect from './ViewSelect';
+import { formatDays } from '../../utils/eventPeriod';
 import './Header.css';
 
 const VIEW_OPTIONS = [
@@ -21,12 +22,6 @@ function Chevron({ direction }) {
         </svg>
     );
 }
-
-const searchDateFormatter = new Intl.DateTimeFormat(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-});
 
 export default function Header({
     title,
@@ -147,7 +142,7 @@ export default function Header({
                                                 <button type="button" onClick={() => onSearchResult?.(event)}>
                                                     <span className="header-search-event-title">{event.title}</span>
                                                     <span className="header-search-event-meta">
-                                                        {searchDateFormatter.format(new Date(`${event.date}T00:00:00`))}
+                                                        {formatDays(event)}
                                                         <span aria-hidden="true">·</span>
                                                         {calendar?.name ?? 'Main'}
                                                     </span>
