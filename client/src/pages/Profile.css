@@ -90,58 +90,32 @@
     font-weight: 700;
 }
 
-.profile-avatar-action {
-    display: inline-flex;
-    min-height: 42px;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    padding: 0 14px;
-    color: var(--color-primary-dark);
-    background: #fff;
-    border: 1px solid var(--color-grid-line-soft);
-    border-radius: var(--radius-pill);
-    font-size: 0.8125rem;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.profile-avatar-action:hover {
-    background: #f5fbff;
-}
-
-.profile-avatar-action svg {
-    width: 17px;
-    height: 17px;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.profile-avatar-input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    clip-path: inset(50%);
-}
-
-.profile-avatar-input:focus-visible + .profile-avatar-action {
-    outline: 3px solid var(--color-primary-dark);
-    outline-offset: 3px;
-}
-
-.profile-avatar-remove {
-    min-height: 36px;
-    padding: 0 10px;
-    color: var(--color-placeholder);
-    background: transparent;
+.profile-avatar-button {
+    position: relative;
+    padding: 0;
+    background: none;
     border: 0;
-    font-size: 0.75rem;
+    border-radius: 50%;
     cursor: pointer;
+}
+
+.profile-avatar-button:hover .profile-avatar {
+    filter: brightness(1.08);
+}
+
+.profile-avatar-edit {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    display: grid;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    color: var(--color-primary-dark);
+    background: var(--color-surface);
+    border: 1px solid var(--color-grid-line-soft);
+    border-radius: 50%;
+    box-shadow: 0 3px 10px rgba(58, 111, 216, 0.25);
 }
 
 .profile-summary h2 {

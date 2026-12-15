@@ -1,4 +1,5 @@
 const { Schema, model } = require('mongoose');
+const { AVATARS } = require('./avatars');
 
 const UserSchema = new Schema({
     first_name: { type: String, required: true },
@@ -9,6 +10,8 @@ const UserSchema = new Schema({
     is_verified: { type: Boolean, default: false },
     // ISO 3166-1 alpha-2 country code, the source of the national holidays calendar.
     region: { type: String, required: true, default: "UA", uppercase: true, match: /^[A-Z]{2}$/ },
+    // Accounts created before the avatars have none: the client shows the first letter of the name.
+    avatar: { type: String, enum: AVATARS },
     is_holidays_hidden: { type: Boolean, default: false },
     // Reminder emails can be turned off, push notifications are controlled by the browser subscription.
     email_notifications: { type: Boolean, default: true },

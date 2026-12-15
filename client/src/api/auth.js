@@ -13,6 +13,7 @@ function normalizeUser(user = {}) {
         login: user.login ?? user.username ?? '',
         email: user.email ?? '',
         region: user.region ?? DEFAULT_REGION,
+        avatar: user.avatar ?? '',
     };
 }
 
@@ -80,9 +81,18 @@ export const getCurrentUser = () => {
 };
 
 // Saves the changeable fields of the signed-in user; the profile page shows the errors itself.
-export async function updateProfile({ login: username, region }) {
+export async function updateProfile({ login: username, region, avatar }) {
     if (!getCurrentUser()) return null;
-    const { data } = await http.patch('/users/me', { username, region }, { silent: true });
-    const updated = updateStoredUser({ login: data.username, region: data.region });
+    const { data } = await http.patch('/users/me', {
+        username,
+        region,
+        // An account without an avatar keeps it empty until one is chosen.
+        avatar: avatar || undefined,
+    }, { silent: true });
+    const updated = updateStoredUser({
+        login: data.username,
+        region: data.region,
+        avatar: data.avatar,
+    });
     return updated ? normalizeUser(updated) : null;
 }

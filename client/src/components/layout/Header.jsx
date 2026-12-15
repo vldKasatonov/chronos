@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.js';
 import { resolveCalendarId } from '../../api/calendars';
 import usePendingInvitationCount from '../../hooks/usePendingInvitationCount';
+import Avatar from '../Avatar';
 import ViewSelect from './ViewSelect';
 import './Header.css';
 
@@ -55,7 +56,6 @@ export default function Header({
     const unreadNotifications = usePendingInvitationCount();
     const name = user?.fullName || 'Your Name';
     const login = user?.login || 'username';
-    const initial = name.trim().charAt(0).toUpperCase();
 
     return (
         <header className="header">
@@ -200,13 +200,13 @@ export default function Header({
 
             <div className="header-profile">
                 <button type="button" className="header-profile-trigger"
-                    aria-label={`Open profile of ${name}`}
+                    aria-label={`Open profile of ${name}`} title={`${name} (@${login})`}
                     onClick={() => navigate('/profile')}>
                     <span className="header-profile-text">
                         <span className="header-profile-name" title={name}>{name}</span>
                         <span className="header-profile-login" title={`@${login}`}>@{login}</span>
                     </span>
-                    <span className="header-avatar" title={`${name} (@${login})`} aria-hidden="true">{initial}</span>
+                    <Avatar className="header-avatar" avatar={user?.avatar} name={name} />
                 </button>
             </div>
         </header>

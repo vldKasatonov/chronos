@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { updateProfile } from '../api/auth';
 import { getFieldErrors, notifyApiError } from '../api/errors';
+import Avatar from '../components/Avatar';
+import AvatarPicker from '../components/AvatarPicker';
 import BackToHome from '../components/BackToHome';
 import FloatingDots from '../components/FloatingDots';
 import Input from '../components/Input';
@@ -18,14 +20,16 @@ export default function Profile() {
     const fullName = user?.fullName ?? '';
     const login = user?.login ?? '';
     const email = user?.email ?? '';
-    const [formData, setFormData] = useState({ login, region: user?.region ?? 'UA' });
+    const avatar = user?.avatar ?? '';
+    const [formData, setFormData] = useState({ login, region: user?.region ?? 'UA', avatar });
+    const [pickerOpen, setPickerOpen] = useState(false);
     const [errors, setErrors] = useState({});
     const [saving, setSaving] = useState(false);
     const [loggingOut, setLoggingOut] = useState(false);
     const regionOptions = useRegionOptions(formData.region);
     const hasChanges = formData.login.trim().toLowerCase() !== login
-        || formData.region !== (user?.region ?? 'UA');
-    const initial = fullName.trim().charAt(0).toUpperCase() || '?';
+        || formData.region !== (user?.region ?? 'UA')
+        || formData.avatar !== avatar;
 
     const change = (name, value) => {
         setFormData((current) => ({ ...current, [name]: value }));
@@ -43,9 +47,10 @@ export default function Profile() {
             const updated = await updateProfile({
                 login: formData.login.trim().toLowerCase(),
                 region: formData.region,
+                avatar: formData.avatar,
             });
             if (updated) {
-                setFormData({ login: updated.login, region: updated.region });
+                setFormData({ login: updated.login, region: updated.region, avatar: updated.avatar });
                 notifySuccess('Your changes are saved.');
             }
         } catch (error) {
@@ -81,7 +86,18 @@ export default function Profile() {
                     <div className="profile-summary">
                         <h1 id="profile-title">Profile</h1>
                         <div className="profile-avatar-wrap">
-                            <span className="profile-avatar" aria-hidden="true">{initial}</span>
+                            <button type="button" className="profile-avatar-button"
+                                aria-label="Change avatar" title="Change avatar"
+                                onClick={() => setPickerOpen(true)}>
+                                <Avatar className="profile-avatar" avatar={formData.avatar} name={fullName} />
+                                <span className="profile-avatar-edit" aria-hidden="true">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" strokeWidth="2" strokeLinecap="round"
+                                        strokeLinejoin="round">
+                                        <path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19 4 20M14.5 6l3.5 3.5" />
+                                    </svg>
+                                </span>
+                            </button>
                         </div>
                         <h2>{fullName.trim() || 'Your name'}</h2>
                         <p>@{login || 'username'}</p>
@@ -119,6 +135,13 @@ export default function Profile() {
                     </form>
                 </div>
             </section>
+            {pickerOpen && (
+                <AvatarPicker value={formData.avatar} onClose={() => setPickerOpen(false)}
+                    onSelect={(id) => {
+                        change('avatar', id);
+                        setPickerOpen(false);
+                    }} />
+            )}
         </main>
     );
 }
