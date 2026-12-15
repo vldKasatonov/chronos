@@ -113,17 +113,17 @@ export default function CalendarModal({ calendar = null, onSave, onClose }) {
                     {errors.description && <small className="calendar-modal-error">{errors.description}</small>}
                 </label>
                 <fieldset className="calendar-modal-colors">
-                    <legend>Event color</legend>
+                    <legend>Calendar color</legend>
                     {Object.entries(EVENT_COLORS).map(([name, colors]) => (
-                        <label key={name} title={name}>
-                            <input type="radio" name="calendarColor" value={name} checked={color === name}
+                        <label key={name}>
+                            <input type="radio" name="calendarColor" value={name} aria-label={name} checked={color === name}
                                 onChange={() => setColor(name)} />
                             <span style={{ background: colors.bg }} />
                         </label>
                     ))}
                 </fieldset>
                 <div className="calendar-modal-coauthors">
-                    <label htmlFor="calendar-coauthor">Co-author email</label>
+                    <label htmlFor="calendar-coauthor">Participant email</label>
                     <div className="calendar-modal-coauthor-input">
                         <input id="calendar-coauthor" type="email" value={coauthorEmail}
                             onChange={(event) => {

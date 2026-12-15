@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { getISOWeekNumber, getWeekDays, isSameDay, toKey } from '../../utils/date';
+import { LOCALE, getISOWeekNumber, getWeekDays, isSameDay, toKey } from '../../utils/date';
 import { EVENT_COLORS } from '../../utils/eventColors';
 import { groupEventsByDate } from '../../utils/groupEventsByDate';
 import { layoutOverlappingEvents } from '../../utils/calendarLayout';
@@ -8,7 +8,7 @@ import EventCategoryIcon from './EventCategoryIcon';
 import './WeekView.css';
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
-const weekdayFormatter = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
+const weekdayFormatter = new Intl.DateTimeFormat(LOCALE, { weekday: 'short' });
 
 const toMinutes = (time) => {
     const [hours, minutes] = time.split(':').map(Number);
@@ -107,7 +107,7 @@ export default function WeekView({ date, events, onSelectDate, onEditEvent }) {
                                         const hour = Math.max(0, Math.min(23, Math.floor(ratio * 24)));
                                         const selected = new Date(day);
                                         selected.setHours(hour, 0, 0, 0);
-                                        onSelectDate?.(selected, { x: event.clientX, y: event.clientY });
+                                        onSelectDate?.(selected);
                                     }}
                                 >
                                     {timed.map((event) => {

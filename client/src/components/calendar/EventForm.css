@@ -24,14 +24,48 @@
     color: #ffffff;
     background: var(--color-primary);
 }
-.event-category-switch button:focus-visible,
-.slot-popover-category button:focus-visible {
+.event-category-switch button:focus-visible {
     outline: 2px solid var(--color-primary-dark);
     outline-offset: 2px;
+}
+.event-form-location-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+.event-form-format {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    background: var(--color-grid-bg);
+    border-radius: var(--radius-pill);
+}
+.event-form-format button {
+    min-height: 28px;
+    padding: 2px 12px;
+    color: var(--color-primary-dark);
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-pill);
+    font: inherit;
+    font-size: 0.8125rem;
+    cursor: pointer;
+}
+.event-form-format button.is-selected {
+    color: #ffffff;
+    background: var(--color-primary);
+}
+.event-form-format button:focus-visible {
+    outline: 2px solid var(--color-primary-dark);
+    outline-offset: 1px;
 }
 .event-form-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
+    /* A note under one field must not stretch the other. */
+    align-items: start;
     gap: var(--space-m);
 }
 .event-form-field {
@@ -42,7 +76,6 @@
     font-weight: 600;
 }
 .event-form-field input,
-.event-form-field select,
 .event-form-field textarea {
     width: 100%;
     min-height: 44px;
@@ -53,16 +86,35 @@
     border-radius: 12px;
     font-family: var(--font-main);
 }
-.event-form-field textarea { resize: vertical; }
+.event-form-field textarea { resize: none; }
+/* The field looks like the others of the form; its list is the one of the country in the profile. */
+.event-form .search-select {
+    gap: 6px;
+}
+.event-form .search-select .form-label {
+    padding-left: 0;
+    color: var(--color-text-dark);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+.event-form .search-select .search-select-input {
+    padding-right: 40px;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+.event-form .search-select .form-error-text {
+    padding-left: 0;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
 .event-form-field input:focus,
-.event-form-field select:focus,
 .event-form-field textarea:focus {
     outline: none;
     border-color: var(--color-primary-dark);
     box-shadow: 0 0 0 3px rgba(101, 150, 243, 0.18);
 }
 .event-form-field input[aria-invalid='true'],
-.event-form-field select[aria-invalid='true'] {
+.event-form .search-select-input[aria-invalid='true'] {
     border-color: var(--color-error);
 }
 .event-form-error {
@@ -100,6 +152,7 @@
 .event-form-colors {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 10px;
     margin: 0;
     padding: 0;
@@ -107,6 +160,7 @@
 }
 .event-form-colors legend {
     margin-bottom: 8px;
+    padding: 0;
     font-size: 0.875rem;
     font-weight: 600;
 }
@@ -130,6 +184,26 @@
 .event-form-colors button.is-selected {
     box-shadow: 0 0 0 3px var(--color-primary-dark);
 }
+/* The color of the calendar stands apart from the palette. */
+.event-form-colors .event-form-default-color {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: auto;
+    height: 40px;
+    padding: 0 12px 0 7px;
+    color: var(--color-text-dark);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    background: rgba(101, 150, 243, 0.16);
+    border-radius: 12px;
+}
+.event-form-colors .event-form-default-color.is-selected {
+    box-shadow: none;
+}
+.event-form-default-color.is-selected span {
+    box-shadow: 0 0 0 3px var(--color-primary-dark);
+}
 .event-form-colors button:focus-visible {
     outline: 2px solid var(--color-primary-dark);
     outline-offset: 3px;
@@ -140,15 +214,6 @@
     align-items: center;
     gap: 8px;
 }
-.event-form-actions.has-delete {
-    justify-content: space-between;
-}
-.event-form-primary-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-left: auto;
-}
 .event-form-actions button {
     min-height: 40px;
     padding: 0 var(--space-m);
@@ -157,38 +222,9 @@
     font-weight: 600;
     cursor: pointer;
 }
-.event-form-cancel {
-    color: var(--color-text-dark);
-    background: var(--color-grid-bg);
-}
 .event-form-submit {
     color: #ffffff;
     background: var(--color-primary-dark);
-}
-.event-form-actions .event-form-delete {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    padding: 0 12px;
-    color: var(--color-error);
-    background: transparent;
-    border: 1px solid rgba(220, 75, 75, 0.28);
-}
-.event-form-delete svg {
-    width: 16px;
-    height: 16px;
-    stroke: currentColor;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-width: 1.6;
-}
-.event-form-actions .event-form-delete:hover {
-    background: rgba(220, 75, 75, 0.08);
-    filter: none;
-}
-.event-form-actions .event-form-delete:focus-visible {
-    outline-color: var(--color-error);
 }
 .event-form-actions button:focus-visible,
 .event-form-actions button:hover {
@@ -201,8 +237,5 @@
 @media (max-width: 600px) {
     .event-form-row {
         grid-template-columns: 1fr;
-    }
-    .event-form-actions.has-delete {
-        flex-wrap: wrap;
     }
 }

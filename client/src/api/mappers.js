@@ -43,7 +43,7 @@ export function colorNameToHex(name) {
 }
 
 // "2026-12-24" in the local time zone.
-export const toLocalDateKey = (date) =>
+const toLocalDateKey = (date) =>
     `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
 const toLocalTime = (date) => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
@@ -121,6 +121,8 @@ export function eventFromApi(event) {
         isAllDay,
         color: hexToColorName(event.color),
         colorHex: event.color ?? null,
+        // Empty when the event takes the color of its calendar: the form keeps it so.
+        ownColor: event.has_own_color ? hexToColorName(event.color) : '',
         location: event.location ?? '',
         reminders: event.reminders ?? [],
         attendees: (event.attendees ?? []).map((attendee) => ({
@@ -145,8 +147,6 @@ export function eventFromApi(event) {
             start: '',
             end: '',
             reminderTime: startTime,
-            reminderText: mapped.description,
-            description: '',
         };
     }
     // A task has a due date only.
@@ -155,11 +155,6 @@ export function eventFromApi(event) {
     }
     return mapped;
 }
-
-const splitEmails = (value) => [...new Set(String(value ?? '')
-    .split(',')
-    .map((email) => email.trim().toLowerCase())
-    .filter(Boolean))];
 
 // Fields shared by create and update, from the UI event (or the event form).
 function eventFieldsToApi(event) {
@@ -175,7 +170,7 @@ function eventFieldsToApi(event) {
         const moment = toApiDateTime(event.date, event.reminderTime);
         return {
             ...payload,
-            description: (event.reminderText ?? '').trim(),
+            description: (event.description ?? '').trim(),
             location: '',
             is_all_day: false,
             start_at: moment,
@@ -211,14 +206,15 @@ function eventFieldsToApi(event) {
 export function eventToCreatePayload(event) {
     const payload = eventFieldsToApi(event);
     if (payload.color === null) delete payload.color;
-    const attendees = (event.category ?? 'meeting') === 'meeting' ? splitEmails(event.inviteEmail) : [];
+    const attendees = (event.category ?? 'meeting') === 'meeting' ? (event.attendees ?? []).map(({ email }) => email) : [];
     if (attendees.length) payload.attendees = attendees;
     return payload;
 }
 
-// Body of PATCH /events/:id.
+// Body of PATCH /events/:id. The category of a saved event never changes.
 export function eventToUpdatePayload(event) {
     const payload = eventFieldsToApi(event);
+    delete payload.category;
     if ((event.category ?? 'meeting') === 'task') payload.is_completed = Boolean(event.completed);
     return payload;
 }

@@ -1,9 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
 import { EVENT_COLORS } from '../../utils/eventColors';
+import { getCurrentUser } from '../../api/auth';
 import { getFieldErrors } from '../../api/errors';
 import { FIELD_LIMITS } from '../../utils/fieldLimits';
-import { createInitialEventForm, eventFormErrorsFromApi } from './EventFormUtils';
+import {
+    addInvitees, createInitialEventForm, eventFormErrorsFromApi, getFormLocation, isShortMeeting,
+    withDate, withEndDate, withEndTime, withStartTime,
+} from './EventFormUtils';
+import SearchSelect from '../SearchSelect';
+import DateInput from './DateInput';
+import InviteParticipants from './InviteParticipants';
+import TimeInput from './TimeInput';
 import './EventForm.css';
+
+const MEETING_FORMATS = [
+    { label: 'Offline', isOnline: false },
+    { label: 'Online', isOnline: true },
+];
+
+const END_ERROR = 'End time must be after the start time';
+const END_DATE_ERROR = 'End date cannot be before the start date';
+
+const DESCRIPTION_PLACEHOLDERS = {
+    meeting: 'Meeting details',
+    reminder: 'Reminder details',
+    task: 'Task details',
+};
 
 const CATEGORY_LABELS = {
     meeting: 'Meeting',
@@ -16,8 +38,6 @@ export default function EventForm({
     defaults = {},
     calendars = [],
     onSubmit,
-    onCancel,
-    onDelete,
     submitLabel,
     compact = false,
 }) {
@@ -34,10 +54,52 @@ export default function EventForm({
     }, []);
 
     const selectedCalendar = calendars.find((calendar) => calendar.id === form.calendarId);
+    // The calendar of the event stays in the list even when it is hidden in the sidebar.
+    const calendarOptions = calendars
+        .filter((calendar) => editableCalendars.includes(calendar) || calendar === selectedCalendar)
+        .map((calendar) => ({
+            value: calendar.id,
+            label: `${calendar.name}${['editor', 'viewer'].includes(calendar.role) ? ' (shared)' : ''}`,
+        }));
 
     const change = (field, value) => {
         setForm((current) => ({ ...current, [field]: value }));
         setErrors((current) => ({ ...current, [field]: undefined }));
+    };
+
+    const changeDate = (date) => {
+        setForm((current) => withDate(current, date));
+        setErrors((current) => ({ ...current, date: undefined, endDate: undefined, end: undefined }));
+    };
+
+    const changeEndDate = (endDate) => {
+        setForm((current) => withEndDate(current, endDate));
+        setErrors((current) => ({ ...current, endDate: undefined, end: undefined }));
+    };
+
+    const changeStart = (start) => {
+        setForm((current) => withStartTime(current, start));
+        setErrors((current) => ({ ...current, start: undefined, end: undefined }));
+    };
+
+    const changeLocation = (values) => {
+        setForm((current) => ({ ...current, ...values }));
+        setErrors((current) => ({ ...current, location: undefined }));
+    };
+
+    const changeEnd = (end) => {
+        setForm((current) => withEndTime(current, end));
+        setErrors((current) => ({ ...current, end: undefined }));
+    };
+
+    // The people of the meeting together with the email that is typed but not added yet.
+    const withTypedInvitees = () => addInvitees(form.attendees, form.inviteEmail, getCurrentUser()?.email);
+
+    const invite = () => {
+        const { attendees, error } = withTypedInvitees();
+        const message = form.inviteEmail.trim() ? error : 'Enter an email address';
+        if (!message) setForm((current) => ({ ...current, attendees, inviteEmail: '' }));
+        setErrors((current) => ({ ...current, inviteEmail: message || undefined }));
     };
 
     const validate = () => {
@@ -47,24 +109,20 @@ export default function EventForm({
         if (!form.calendarId) nextErrors.calendarId = 'Choose a calendar';
         if (form.category === 'meeting') {
             if (!form.start) nextErrors.start = 'Select a start time';
+            if (!form.endDate) nextErrors.endDate = 'Select a date';
+            else if (form.endDate < form.date) nextErrors.endDate = END_DATE_ERROR;
             if (!form.end) nextErrors.end = 'Select an end time';
-            if (form.start && form.end && (
-                form.endDate < form.date ||
-                (form.endDate === form.date && form.end < form.start)
-            )) {
-                nextErrors.end = 'End time cannot be earlier than start time';
+            if (form.start && form.end && form.endDate === form.date && form.end <= form.start) {
+                nextErrors.end = END_ERROR;
             }
-            const invitations = form.inviteEmail
-                .split(',')
-                .map((email) => email.trim())
-                .filter(Boolean);
-            if (invitations.some((email) => !/^\S+@\S+\.\S+$/.test(email))) {
-                nextErrors.inviteEmail = 'Enter valid email addresses separated by commas';
+            if (form.isOnline && !getFormLocation(form)) {
+                nextErrors.location = form.meetingLink.trim() ? 'Enter a valid link' : 'Paste the meeting link';
             }
+            const { error } = withTypedInvitees();
+            if (error) nextErrors.inviteEmail = error;
         }
         if (form.category === 'reminder') {
             if (!form.reminderTime) nextErrors.reminderTime = 'Select a reminder time';
-            if (!form.reminderText.trim()) nextErrors.reminderText = 'Enter reminder text';
         }
         if (form.category === 'task' && !form.dueDate) {
             nextErrors.dueDate = 'Select a due date';
@@ -84,6 +142,8 @@ export default function EventForm({
                 ...form,
                 title: form.title.trim(),
                 description: form.description.trim(),
+                location: form.category === 'meeting' ? getFormLocation(form) : '',
+                attendees: withTypedInvitees().attendees,
                 // Empty means "use the calendar color", which follows later changes of the calendar.
                 color: form.color,
             });
@@ -94,18 +154,32 @@ export default function EventForm({
         }
     };
 
+    const descriptionField = (
+        <label className="event-form-field">
+            <span>Description</span>
+            <textarea value={form.description}
+                onChange={(event) => change('description', event.target.value)}
+                rows="3" maxLength={FIELD_LIMITS.eventDescription}
+                aria-invalid={Boolean(errors.description)} placeholder={DESCRIPTION_PLACEHOLDERS[form.category]} />
+            {errors.description && <small className="event-form-error">{errors.description}</small>}
+        </label>
+    );
+
     return (
         <form className={`event-form ${compact ? 'is-compact' : ''}`} onSubmit={submit} noValidate>
-            <div className="event-category-switch" role="group" aria-label="Event category">
-                {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
-                    <button key={value} type="button"
-                        className={form.category === value ? 'is-selected' : ''}
-                        aria-pressed={form.category === value}
-                        onClick={() => change('category', value)}>
-                        {label}
-                    </button>
-                ))}
-            </div>
+            {/* The category is chosen once: a saved meeting does not become a task. */}
+            {!event && (
+                <div className="event-category-switch" role="group" aria-label="Event category">
+                    {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
+                        <button key={value} type="button"
+                            className={form.category === value ? 'is-selected' : ''}
+                            aria-pressed={form.category === value}
+                            onClick={() => change('category', value)}>
+                            {label}
+                        </button>
+                    ))}
+                </div>
+            )}
 
             <label className="event-form-field">
                 <span>Name</span>
@@ -118,163 +192,109 @@ export default function EventForm({
             {form.category === 'meeting' && (
                 <>
                     <div className="event-form-row">
-                        <label className="event-form-field">
-                            <span>Start date</span>
-                            <input type="date" value={form.date}
-                                onChange={(event) => change('date', event.target.value)}
-                                aria-invalid={Boolean(errors.date)} />
-                            {errors.date && <small className="event-form-error">{errors.date}</small>}
-                        </label>
-                        <label className="event-form-field">
-                            <span>End date</span>
-                            <input type="date" value={form.endDate}
-                                onChange={(event) => change('endDate', event.target.value)} />
-                        </label>
+                        <DateInput label="Start date" value={form.date} error={errors.date}
+                            onChange={changeDate} />
+                        <DateInput label="End date" value={form.endDate} error={errors.endDate} min={form.date}
+                            onChange={changeEndDate} />
                     </div>
                     <div className="event-form-row">
-                        <label className="event-form-field">
-                            <span>Start time</span>
-                            <input type="time" step="60" value={form.start}
-                                onChange={(event) => change('start', event.target.value)}
-                                aria-invalid={Boolean(errors.start)} />
-                            {errors.start && <small className="event-form-error">{errors.start}</small>}
-                        </label>
-                        <label className="event-form-field">
-                            <span>End time</span>
-                            <input type="time" step="60" value={form.end}
-                                onChange={(event) => change('end', event.target.value)}
-                                aria-invalid={Boolean(errors.end)} />
-                            {errors.end && <small className="event-form-error">{errors.end}</small>}
-                        </label>
+                        <TimeInput label="Start time" value={form.start} error={errors.start}
+                            onChange={changeStart} />
+                        <TimeInput label="End time" value={form.end} error={errors.end}
+                            after={isShortMeeting(form) ? form.start : ''}
+                            onChange={changeEnd} />
                     </div>
-                    <label className="event-form-field">
-                        <span>Location</span>
-                        <input value={form.location} maxLength={FIELD_LIMITS.eventLocation}
-                            onChange={(event) => change('location', event.target.value)}
-                            aria-invalid={Boolean(errors.location)} placeholder="Room or address" />
-                        {errors.location && <small className="event-form-error">{errors.location}</small>}
-                    </label>
-                    <label className="event-form-field">
-                        <span>Description</span>
-                        <textarea value={form.description}
-                            onChange={(event) => change('description', event.target.value)}
-                            rows="3" maxLength={FIELD_LIMITS.eventDescription}
-                            aria-invalid={Boolean(errors.description)} placeholder="Meeting details" />
-                        {errors.description && <small className="event-form-error">{errors.description}</small>}
-                    </label>
-                    <label className="event-form-field">
-                        <span>Invite participants</span>
-                        <input type="text" value={form.inviteEmail}
-                            onChange={(event) => {
-                                change('inviteEmail', event.target.value);
-                            }}
-                            aria-invalid={Boolean(errors.inviteEmail)}
-                            placeholder="name@example.com, other@example.com" />
-                        {errors.inviteEmail && <small className="event-form-error">{errors.inviteEmail}</small>}
-                        {!errors.inviteEmail && form.inviteEmail && (
-                            <small className="event-form-hint">Separate multiple addresses with commas</small>
+                    <div className="event-form-field">
+                        <div className="event-form-location-header">
+                            <span>Location</span>
+                            <div className="event-form-format" role="group" aria-label="Meeting format">
+                                {MEETING_FORMATS.map(({ label, isOnline }) => (
+                                    <button key={label} type="button"
+                                        className={form.isOnline === isOnline ? 'is-selected' : ''}
+                                        aria-pressed={form.isOnline === isOnline}
+                                        onClick={() => changeLocation({ isOnline })}>
+                                        {label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                        {form.isOnline ? (
+                            <input key="link" type="url" value={form.meetingLink} maxLength={FIELD_LIMITS.eventLocation}
+                                onChange={(event) => changeLocation({ meetingLink: event.target.value })}
+                                aria-label="Meeting link" aria-invalid={Boolean(errors.location)}
+                                placeholder="https://..." />
+                        ) : (
+                            <input key="address" value={form.location} maxLength={FIELD_LIMITS.eventLocation}
+                                onChange={(event) => changeLocation({ location: event.target.value })}
+                                aria-label="Address" aria-invalid={Boolean(errors.location)}
+                                placeholder="Address" />
                         )}
-                    </label>
+                        {errors.location && <small className="event-form-error">{errors.location}</small>}
+                    </div>
+                    {descriptionField}
+                    <InviteParticipants
+                        attendees={form.attendees}
+                        email={form.inviteEmail}
+                        invitedEmails={(event?.attendees ?? []).map((attendee) => attendee.email)}
+                        error={errors.inviteEmail}
+                        onEmailChange={(value) => change('inviteEmail', value)}
+                        onInvite={invite}
+                        onRemove={(email) => change('attendees', form.attendees.filter((item) => item.email !== email))}
+                    />
                 </>
             )}
 
             {form.category === 'reminder' && (
                 <>
-                    <label className="event-form-field">
-                        <span>Date</span>
-                        <input type="date" value={form.date}
-                            onChange={(event) => change('date', event.target.value)}
-                            aria-invalid={Boolean(errors.date)} />
-                        {errors.date && <small className="event-form-error">{errors.date}</small>}
-                    </label>
-                    <label className="event-form-field">
-                        <span>Reminder time</span>
-                        <input type="time" step="60" value={form.reminderTime}
-                            onChange={(event) => change('reminderTime', event.target.value)}
-                            aria-invalid={Boolean(errors.reminderTime)} />
-                        {errors.reminderTime && <small className="event-form-error">{errors.reminderTime}</small>}
-                    </label>
-                    <label className="event-form-field">
-                        <span>Reminder text</span>
-                        <textarea value={form.reminderText}
-                            onChange={(event) => change('reminderText', event.target.value)}
-                            rows="3" maxLength={FIELD_LIMITS.eventDescription}
-                            aria-invalid={Boolean(errors.reminderText)} />
-                        {errors.reminderText && <small className="event-form-error">{errors.reminderText}</small>}
-                    </label>
+                    <DateInput label="Date" value={form.date} error={errors.date}
+                        onChange={changeDate} />
+                    <TimeInput label="Reminder time" value={form.reminderTime} error={errors.reminderTime}
+                        onChange={(value) => change('reminderTime', value)} />
+                    {descriptionField}
                 </>
             )}
 
             {form.category === 'task' && (
                 <>
-                    <label className="event-form-field">
-                        <span>Description</span>
-                        <textarea value={form.description}
-                            onChange={(event) => change('description', event.target.value)}
-                            rows="3" maxLength={FIELD_LIMITS.eventDescription}
-                            aria-invalid={Boolean(errors.description)} placeholder="Task details" />
-                        {errors.description && <small className="event-form-error">{errors.description}</small>}
-                    </label>
-                    <label className="event-form-field">
-                        <span>Due date</span>
-                        <input type="date" value={form.dueDate}
-                            onChange={(event) => change('dueDate', event.target.value)}
-                            aria-invalid={Boolean(errors.dueDate)} />
-                        {errors.dueDate && <small className="event-form-error">{errors.dueDate}</small>}
-                    </label>
-                    <label className="event-form-checkbox">
-                        <input type="checkbox" checked={form.completed}
-                            onChange={(event) => change('completed', event.target.checked)} />
-                        <span>Completed</span>
-                    </label>
+                    {descriptionField}
+                    <DateInput label="Due date" value={form.dueDate} error={errors.dueDate}
+                        onChange={(value) => change('dueDate', value)} />
+                    {/* A new task is never done yet. */}
+                    {event && (
+                        <label className="event-form-checkbox">
+                            <input type="checkbox" checked={form.completed}
+                                onChange={(changeEvent) => change('completed', changeEvent.target.checked)} />
+                            <span>Completed</span>
+                        </label>
+                    )}
                 </>
             )}
 
-            <label className="event-form-field">
-                <span>Calendar</span>
-                <select value={form.calendarId}
-                    onChange={(event) => change('calendarId', event.target.value)}
-                    aria-invalid={Boolean(errors.calendarId)}>
-                    {editableCalendars.map((calendar) => (
-                        <option key={calendar.id} value={calendar.id}>
-                            {calendar.name}{['editor', 'viewer'].includes(calendar.role) ? ' (shared)' : ''}
-                        </option>
-                    ))}
-                </select>
-                {errors.calendarId && <small className="event-form-error">{errors.calendarId}</small>}
-            </label>
+            <SearchSelect label="Calendar" name="event-calendar" value={form.calendarId} options={calendarOptions}
+                error={errors.calendarId} onChange={(value) => change('calendarId', value)} />
 
             <fieldset className="event-form-colors">
                 <legend>Event color</legend>
-                <button type="button" className={!form.color ? 'is-selected' : ''}
-                    onClick={() => change('color', '')} title="Use calendar color">
-                    <span className="event-form-calendar-color"
-                        style={{ background: EVENT_COLORS[selectedCalendar?.color ?? 'blue'].bg }} />
+                <button type="button" className={`event-form-default-color ${!form.color ? 'is-selected' : ''}`}
+                    aria-label="Default, the calendar color" aria-pressed={!form.color}
+                    onClick={() => change('color', '')}>
+                    <span style={{ background: EVENT_COLORS[selectedCalendar?.color ?? 'blue'].bg }} />
+                    Default
                 </button>
                 {Object.entries(EVENT_COLORS).map(([name, colors]) => (
                     <button type="button" key={name}
                         className={form.color === name ? 'is-selected' : ''}
-                        onClick={() => change('color', name)} title={name}>
+                        aria-label={name} aria-pressed={form.color === name}
+                        onClick={() => change('color', name)}>
                         <span style={{ background: colors.bg }} />
                     </button>
                 ))}
             </fieldset>
 
-            <footer className={`event-form-actions ${onDelete ? 'has-delete' : ''}`}>
-                {onDelete && (
-                    <button type="button" className="event-form-delete" onClick={onDelete}>
-                        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                            <path d="M3.75 5.5h12.5M8 5.5V3.75h4V5.5m2.5 0-.65 10.1a1.5 1.5 0 0 1-1.5 1.4h-4.7a1.5 1.5 0 0 1-1.5-1.4L5.5 5.5m2.75 3v5m3.5-5v5" />
-                        </svg>
-                        Delete event
-                    </button>
-                )}
-                <div className="event-form-primary-actions">
-                    {onCancel && <button type="button" className="event-form-cancel" onClick={onCancel}>Cancel</button>}
-                    <button type="submit" className="event-form-submit" disabled={saving}>
-                        {saving ? 'Saving...' : submitLabel ?? 'Save'}
-                    </button>
-                </div>
+            <footer className="event-form-actions">
+                <button type="submit" className="event-form-submit" disabled={saving}>
+                    {saving ? 'Saving...' : submitLabel ?? 'Save'}
+                </button>
             </footer>
         </form>
     );

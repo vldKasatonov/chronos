@@ -1,0 +1,188 @@
+.picker-field {
+    position: relative;
+}
+
+.picker-field input {
+    cursor: pointer;
+}
+
+.picker-field-icon {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    width: 18px;
+    height: 18px;
+    stroke: var(--color-primary-dark);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.picker-field-popup {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 30;
+    overflow: hidden;
+    background: var(--color-surface);
+    border: 1px solid var(--color-grid-line-soft);
+    border-radius: 12px;
+    box-shadow: 0 12px 28px rgba(43, 43, 43, 0.16);
+}
+
+/* A popup wider than its field grows to the left in the right column. */
+.event-form-row > :last-child .picker-field-popup {
+    right: 0;
+    left: auto;
+}
+
+.time-popup {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 240px;
+    padding: 8px;
+    gap: 4px;
+}
+
+/* A grey band, like the weekdays of the month. */
+.time-column-title {
+    display: block;
+    margin-bottom: 4px;
+    padding: 4px 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: center;
+    color: var(--color-placeholder);
+    background: rgba(43, 43, 43, 0.06);
+    border-radius: 8px;
+}
+
+.time-list {
+    position: relative;
+    height: 224px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* The same space on the left as the scrollbar takes on the right keeps the numbers under the title. */
+    scrollbar-gutter: stable both-edges;
+    list-style: none;
+}
+
+.time-list li {
+    border-radius: 8px;
+    font-weight: 500;
+    line-height: 32px;
+    text-align: center;
+    cursor: pointer;
+}
+
+.time-list .time-list-divider {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 24px;
+    color: var(--color-placeholder);
+    background: none;
+    cursor: default;
+}
+
+.time-list li:hover {
+    background: var(--color-grid-bg);
+}
+
+.time-list li[aria-disabled='true'] {
+    background: none;
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.time-list li[aria-selected='true'] {
+    color: #ffffff;
+    background: var(--color-primary-dark);
+}
+
+/* Six weeks high, so the arrows stay in place while the months change. */
+.date-popup {
+    position: relative;
+    width: 272px;
+    min-height: 274px;
+    padding: 12px;
+}
+
+.date-popup .mini-calendar {
+    font-size: 0.8125rem;
+}
+
+.date-popup .mini-calendar-title {
+    padding: 4px 0 12px;
+    font-weight: 600;
+}
+
+.date-popup .mini-calendar-day {
+    width: 30px;
+    height: 30px;
+}
+
+/* In the sidebar the opened day has only an outline; here it is the value of the field. */
+.date-popup .mini-calendar-day.is-today {
+    color: var(--color-primary-dark);
+    background: none;
+}
+
+.date-popup .mini-calendar-day:hover {
+    background: var(--color-bg);
+}
+
+.date-popup .mini-calendar-day[aria-disabled='true']:hover {
+    background: none;
+}
+
+.date-popup .mini-calendar-day.is-selected {
+    color: #ffffff;
+    background: var(--color-primary-dark);
+    opacity: 1;
+}
+
+.date-popup-arrow {
+    position: absolute;
+    top: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    color: var(--color-primary-dark);
+    background: var(--color-grid-bg);
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.date-popup-arrow:hover {
+    background: var(--color-bg);
+}
+
+.date-popup-arrow[aria-disabled='true'] {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.date-popup-arrow.is-previous {
+    left: 12px;
+}
+
+.date-popup-arrow.is-next {
+    right: 12px;
+}
+
+.date-popup-arrow svg {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}

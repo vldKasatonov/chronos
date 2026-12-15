@@ -2,7 +2,8 @@
 export const FIELD_LIMITS = {
     eventTitle: 100,
     eventDescription: 2000,
-    eventLocation: 200,
+    // Links to calls (Teams) are long.
+    eventLocation: 1000,
     calendarName: 32,
     calendarDescription: 128,
 };

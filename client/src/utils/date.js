@@ -1,8 +1,11 @@
 // Weeks start on Monday (0 = Sunday, 1 = Monday, as in Date.getDay()).
 export const WEEK_START = 1;
 
-const monthYearFormatter = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' });
-const shortMonthFormatter = new Intl.DateTimeFormat('en-US', { month: 'short' });
+// English with the day before the month: 16 Dec 2026.
+export const LOCALE = 'en-GB';
+
+const monthYearFormatter = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' });
+const shortMonthFormatter = new Intl.DateTimeFormat(LOCALE, { month: 'short' });
 
 export const addDays = (date, amount) =>
     new Date(date.getFullYear(), date.getMonth(), date.getDate() + amount);
@@ -14,6 +17,19 @@ export const isSameDay = (a, b) =>
 
 export const toKey = (date) =>
     `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+// "HH:mm" in the local time zone.
+export const toTimeKey = (date) =>
+    `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+
+// The start of a new event on the given day: the next :00 or :30 from now (22:03 -> 22:30, 22:30 -> 23:00).
+// Late in the evening that is already tomorrow, so an event for today moves there; another day stays.
+export const getNextHalfHour = (day, now = new Date()) => {
+    const next = new Date(now.getFullYear(), now.getMonth(), now.getDate(),
+        now.getHours(), now.getMinutes() < 30 ? 30 : 60);
+    if (isSameDay(day, now)) return next;
+    return new Date(day.getFullYear(), day.getMonth(), day.getDate(), next.getHours(), next.getMinutes());
+};
 
 export const startOfWeek = (date) => addDays(date, -((date.getDay() - WEEK_START + 7) % 7));
 
@@ -61,9 +77,10 @@ export const getDaysLeft = (from, to) => {
     return Math.round((end - start) / 86400000);
 };
 
-export const getWeekdayLabels = (weekday = 'short') => {
-    const formatter = new Intl.DateTimeFormat('en-US', { weekday });
-    return getWeekDays(new Date()).map((day) => formatter.format(day));
+// Mon, Tue ... or Mo, Tu ... where there is little space; with one letter T and S would repeat.
+export const getWeekdayLabels = (letters = 3) => {
+    const formatter = new Intl.DateTimeFormat(LOCALE, { weekday: 'short' });
+    return getWeekDays(new Date()).map((day) => formatter.format(day).slice(0, letters));
 };
 
 export function formatPeriodTitle(view, date) {

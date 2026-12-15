@@ -59,6 +59,7 @@
     left: 0;
     z-index: 30;
     max-height: 240px;
+    scroll-margin-block: 16px;
     margin: 0;
     padding: 4px;
     overflow-y: auto;

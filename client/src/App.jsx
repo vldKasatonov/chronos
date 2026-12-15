@@ -8,7 +8,6 @@ import GuestRoute from './routes/GuestRoute'
 import CalendarLinkRedirect from './routes/CalendarLinkRedirect'
 import HomeRoute from './routes/HomeRoute'
 import AuthProvider from './context/AuthProvider'
-import EventEditor from './pages/EventEditor'
 import Notifications from './pages/Notifications'
 import Profile from './pages/Profile'
 import NotFound from './pages/NotFound'
@@ -44,8 +43,6 @@ function App() {
             <Route element={<ProtectedRoute />}>
               <Route path="/calendar" element={<CalendarLinkRedirect />} />
               <Route path="/profile" element={<Profile />} />
-              <Route path="/events/new" element={<EventEditor />} />
-              <Route path="/events/:id/edit" element={<EventEditor />} />
               <Route path="/invitations" element={<Navigate to="/notifications" replace />} />
               <Route path="/notifications" element={<Notifications />} />
             </Route>

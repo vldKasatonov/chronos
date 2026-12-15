@@ -1,17 +1,67 @@
-function addMeetingHour(time, date) {
-    if (!time) return { end: '', endDate: date };
-    const [hours, minutes] = time.split(':').map(Number);
-    const endHours = (hours + 1) % 24;
-    let endDate = date;
-    if (hours === 23 && date) {
-        const nextDay = new Date(`${date}T00:00:00`);
-        nextDay.setDate(nextDay.getDate() + 1);
-        endDate = `${nextDay.getFullYear()}-${String(nextDay.getMonth() + 1).padStart(2, '0')}-${String(nextDay.getDate()).padStart(2, '0')}`;
+import { addDays, getDaysLeft, toKey } from '../../utils/date';
+import { isMeetingLink, normalizeMeetingLink } from '../../utils/meetingLink';
+import { fromKey } from './dateInputUtils';
+import { getDuration, isEndAllowed, toMinutes, toTime } from './timeInputUtils';
+
+const DEFAULT_MINUTES = 60;
+const LAST_MINUTE = 24 * 60 - 1;
+
+const moveDay = (date, days) => (date ? toKey(addDays(fromKey(date), days)) : date);
+
+function endAfter(date, start, minutes) {
+    const end = toMinutes(start) + minutes;
+    return { end: toTime(end), endDate: moveDay(date, Math.floor(end / (24 * 60))) };
+}
+
+// A meeting within one day or past midnight: its end date follows from the end time.
+// With any other end date, chosen by the user, the end time can be anything and the date stays.
+export const isShortMeeting = (form) => form.endDate === form.date
+    || (form.endDate === moveDay(form.date, 1) && form.end < form.start && isEndAllowed(form.start, form.end));
+
+// The end date moves with the start date, so the meeting keeps its length in days.
+export function withDate(form, date) {
+    const days = form.date && form.endDate ? getDaysLeft(fromKey(form.date), fromKey(form.endDate)) : 0;
+    return { ...form, date, endDate: moveDay(date, days) };
+}
+
+// Back on the day of the start, an end that is not after the start moves after it.
+export function withEndDate(form, endDate) {
+    if (endDate !== form.date || !form.start || !form.end || form.end > form.start) return { ...form, endDate };
+    const end = Math.min(toMinutes(form.start) + DEFAULT_MINUTES, LAST_MINUTE);
+    return { ...form, endDate, end: toTime(end) };
+}
+
+// The end stays as it is while it is after the new start. Otherwise the meeting lasts an hour.
+export function withStartTime(form, start) {
+    if (!start) return { ...form, start };
+    const isEndValid = form.endDate === form.date
+        ? form.end > start
+        : !isShortMeeting(form) || (form.end < start && isEndAllowed(start, form.end));
+    if (form.end && isEndValid) return { ...form, start };
+    return { ...form, start, ...endAfter(form.date, start, DEFAULT_MINUTES) };
+}
+
+// An end time earlier than the start belongs to the next day.
+export function withEndTime(form, end) {
+    if (!end || !form.start || !isShortMeeting(form)) return { ...form, end };
+    return { ...form, ...endAfter(form.date, form.start, getDuration(form.start, end)) };
+}
+
+// The location to save: the address, or the link of an online meeting (null when it is not a link).
+export const getFormLocation = (form) =>
+    (form.isOnline ? normalizeMeetingLink(form.meetingLink) : form.location.trim());
+
+// Adds the typed emails (one, or several pasted ones) to the people of the meeting.
+export function addInvitees(attendees, text, ownEmail = '') {
+    const emails = [...new Set(text.toLowerCase().split(/[\s,;]+/).filter(Boolean))];
+    for (const email of emails) {
+        if (!/^\S+@\S+\.\S+$/.test(email)) return { attendees, error: `"${email}" is not a valid email address` };
+        if (email === ownEmail.trim().toLowerCase()) return { attendees, error: 'You are already in this event' };
+        if (attendees.some((attendee) => attendee.email === email)) {
+            return { attendees, error: `${email} is already invited` };
+        }
     }
-    return {
-        end: `${String(endHours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`,
-        endDate,
-    };
+    return { attendees: [...attendees, ...emails.map((email) => ({ email, status: 'pending' }))], error: '' };
 }
 
 const API_FIELDS = {
@@ -26,7 +76,7 @@ const API_FIELDS = {
 };
 // Reminders and tasks keep the same API fields in other form fields.
 const CATEGORY_FIELDS = {
-    reminder: { description: 'reminderText', start: 'reminderTime', end: 'reminderTime' },
+    reminder: { start: 'reminderTime', end: 'reminderTime' },
     task: { start: 'dueDate', end: 'dueDate' },
 };
 
@@ -53,7 +103,8 @@ export function createInitialEventForm(event = null, defaults = {}, calendars = 
     const initialStart = event?.start ?? defaults.start ?? '';
     const initialDate = event?.date ?? defaults.date ?? '';
     const defaultMeetingEnd = initialCategory === 'meeting' && !(event?.end ?? defaults.end)
-        ? addMeetingHour(initialStart, event?.endDate ?? initialDate)
+        && initialStart
+        ? endAfter(initialDate, initialStart, DEFAULT_MINUTES)
         : null;
     return {
         title: event?.title ?? '',
@@ -64,12 +115,15 @@ export function createInitialEventForm(event = null, defaults = {}, calendars = 
         end: event?.end ?? defaults.end ?? defaultMeetingEnd?.end ?? '',
         category: initialCategory,
         calendarId: event?.calendarId ?? defaults.calendarId ?? fallbackCalendar?.id ?? '',
-        location: event?.location ?? '',
-        inviteEmail: event?.inviteEmail ?? '',
+        // One API field, two form fields: switching the format keeps what was typed in the other one.
+        isOnline: isMeetingLink(event?.location),
+        location: isMeetingLink(event?.location) ? '' : event?.location ?? '',
+        meetingLink: isMeetingLink(event?.location) ? event.location : '',
+        attendees: event?.attendees ?? [],
+        inviteEmail: '',
         reminderTime: event?.reminderTime ?? defaults.start ?? '',
-        reminderText: event?.reminderText ?? '',
         dueDate: event?.dueDate ?? event?.date ?? defaults.date ?? '',
         completed: event?.completed ?? false,
-        color: event?.color ?? '',
+        color: event?.ownColor ?? '',
     };
 }

@@ -13,6 +13,8 @@ const toEventDto = (event, { color, isReadonly, myStatus = null, shareUrl = null
     end_at: event.end_at.toISOString(),
     is_all_day: event.is_all_day,
     color,
+    // false = color is the one of the calendar and follows its changes.
+    has_own_color: Boolean(event.color),
     location: event.location ?? "",
     reminders: event.reminders ?? [],
     is_completed: event.category === "task" ? Boolean(event.is_completed) : undefined,

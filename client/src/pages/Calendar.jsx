@@ -1,12 +1,10 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import AppLayout from '../components/layout/AppLayout';
 import WeekView from '../components/calendar/WeekView';
 import MonthView from '../components/calendar/MonthView';
 import YearView from '../components/calendar/YearView';
 import EventModal from '../components/calendar/EventModal';
 import EventPreview from '../components/calendar/EventPreview';
-import SlotPopover from '../components/calendar/SlotPopover';
 import CalendarInfo from '../components/layout/CalendarInfo';
 import CalendarModal from '../components/layout/CalendarModal';
 import { getCurrentUser } from '../api/auth';
@@ -36,7 +34,7 @@ import {
 } from '../api/events';
 import { respondToInvitation } from '../api/invitations';
 import { colorNameToHex } from '../api/mappers';
-import { formatPeriodTitle, getVisibleRange, shiftDate, toKey } from '../utils/date';
+import { formatPeriodTitle, getNextHalfHour, getVisibleRange, shiftDate, toKey, toTimeKey } from '../utils/date';
 import { filterVisibleEvents } from '../utils/eventFilters';
 import { EVENT_CATEGORY_OPTIONS } from '../data/eventCategories';
 import './Calendar.css';
@@ -59,7 +57,6 @@ const atHour = (day, hour) => new Date(day.getFullYear(), day.getMonth(), day.ge
 
 export default function Calendar() {
     const { user: authUser } = useAuth();
-    const navigate = useNavigate();
     const getInitialView = () => {
         const value = new URLSearchParams(window.location.search).get('view');
         return ['week', 'month', 'year'].includes(value) ? value : 'week';
@@ -82,7 +79,6 @@ export default function Calendar() {
     // The key of the last finished events request and its error.
     const [eventsLoad, setEventsLoad] = useState({ key: null, error: '' });
     const [previewEvent, setPreviewEvent] = useState(null);
-    const [slot, setSlot] = useState(null);
     const [syncNotice, setSyncNotice] = useState('');
     // The answer of the last search, with the query it belongs to.
     const [searchResult, setSearchResult] = useState({ key: '', matches: [] });
@@ -180,6 +176,14 @@ export default function Calendar() {
     const reloadCalendars = useEffectEvent(() => loadCalendars());
     const reloadEvents = useEffectEvent((options) => loadEvents(options));
     const openWithAccess = useEffectEvent((event) => setPreviewEvent(withAccess(event)));
+
+    // The same window for the header button, the E key and a click on a free place in the grid.
+    const openCreateModal = (start) => {
+        // Without calendars there is nowhere to save the event; their loading error is on the page.
+        if (!calendarsLoading && !calendars.length) return;
+        setEventModal({ date: toKey(start), start: toTimeKey(start), event: null });
+    };
+    const createFromShortcut = useEffectEvent(() => openCreateModal(getNextHalfHour(date)));
 
     // Both loaders set state only after their request (after await), not while the effect runs;
     // the rule cannot see that, so it is turned off for these two calls.
@@ -279,11 +283,11 @@ export default function Calendar() {
             // An open window may hold text that is not saved yet.
             if (typing || document.querySelector('form, [role="dialog"], [role="alertdialog"]')) return;
             event.preventDefault();
-            navigate(`/events/new?date=${toKey(date)}&view=${view}`);
+            createFromShortcut();
         };
         window.addEventListener('keydown', handleShortcut);
         return () => window.removeEventListener('keydown', handleShortcut);
-    }, [date, navigate, view]);
+    }, []);
 
     const activeCalendarIds = new Set(
         calendars.filter((calendar) => calendar.checked !== false).map((calendar) => calendar.id)
@@ -359,7 +363,6 @@ export default function Calendar() {
             return;
         }
         setEvents((current) => current.filter((item) => item.id !== event.id));
-        setEventModal(null);
         setPreviewEvent(null);
         loadEvents({ silent: true });
     };
@@ -470,20 +473,6 @@ export default function Calendar() {
         }
     };
 
-    const openSlot = (selectedDate, position) => {
-        setSlot({
-            date: toKey(selectedDate),
-            start: selectedDate.getHours ? `${String(selectedDate.getHours()).padStart(2, '0')}:${String(selectedDate.getMinutes()).padStart(2, '0')}` : '',
-            position,
-        });
-    };
-
-    const saveSlotEvent = async (values) => {
-        await createEvent(values);
-        setSlot(null);
-        await loadEvents({ silent: true });
-    };
-
     // Applies a change of the opened event and puts the server's answer in the view.
     const changePreviewEvent = async (request) => {
         const opened = previewEvent;
@@ -527,7 +516,7 @@ export default function Calendar() {
         onPrev: () => setDate((current) => shiftDate(view, current, -1)),
         onNext: () => setDate((current) => shiftDate(view, current, 1)),
         onToday: () => setDate(new Date()),
-        onCreateEvent: () => navigate(`/events/new?date=${toKey(date)}&view=${view}`),
+        onCreateEvent: () => openCreateModal(getNextHalfHour(date)),
         search,
         onSearchChange: handleSearchChange,
         searchResults,
@@ -581,13 +570,13 @@ export default function Calendar() {
                 {busy && <span className="calendar-loading" role="status">Loading events…</span>}
                 {view === 'week' && (
                     <WeekView date={date} events={shownEvents}
-                        onSelectDate={(selectedDate, position) => openSlot(selectedDate, position)}
+                        onSelectDate={openCreateModal}
                         onEditEvent={(event) => setPreviewEvent(withAccess(event))} />
 
                 )}
                 {view === 'month' && (
                     <MonthView date={date} events={shownEvents}
-                        onSelectDate={(selectedDate, position) => openSlot(atHour(selectedDate, MONTH_EVENT_HOUR), position)}
+                        onSelectDate={(selectedDate) => openCreateModal(atHour(selectedDate, MONTH_EVENT_HOUR))}
                         onOpenWeek={(selectedDate) => handleSelectDate(selectedDate, 'week')}
                         onEditEvent={(event) => setPreviewEvent(withAccess(event))} />
 
@@ -597,13 +586,14 @@ export default function Calendar() {
                 )}
             </div>
 
-            {eventModal && (
+            {/* The form picks its calendar when it opens, so it waits for the list. */}
+            {eventModal && !calendarsLoading && (
                 <EventModal
                     date={eventModal.date}
+                    defaults={{ start: eventModal.start }}
                     event={eventModal.event}
                     calendars={calendars}
                     onSave={saveEventModal}
-                    onDelete={removeEvent}
                     onClose={() => setEventModal(null)}
                 />
             )}
@@ -620,16 +610,6 @@ export default function Calendar() {
                     onToggleCompleted={changeTaskCompletion}
                     onRespond={respondToPreviewInvitation}
                     onClose={() => setPreviewEvent(null)}
-                />
-            )}
-            {slot && (
-                <SlotPopover
-                    date={slot.date}
-                    start={slot.start}
-                    position={slot.position}
-                    calendars={calendars}
-                    onSave={saveSlotEvent}
-                    onClose={() => setSlot(null)}
                 />
             )}
             {openedCalendar && !calendarModal && (

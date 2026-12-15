@@ -20,6 +20,11 @@ export default function SearchSelect({
     const describedBy = [hint && `${name}-hint`, error && `${name}-error`].filter(Boolean).join(' ') || undefined;
 
     useEffect(() => {
+        // The list may open below the visible part of a window.
+        if (open) listRef.current?.scrollIntoView({ block: 'nearest' });
+    }, [open]);
+
+    useEffect(() => {
         if (!open) return;
         listRef.current?.children[activeIndex]?.scrollIntoView({ block: 'nearest' });
     }, [open, activeIndex]);

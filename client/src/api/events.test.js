@@ -1,17 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { newInvitees } from './events';
+import { planAttendeeChanges } from './events';
 
-describe('new invitees', () => {
-    it('takes new, unique, lowercased emails of a meeting', () => {
-        const known = new Set(['me@example.com', 'old@example.com']);
-        expect(newInvitees({
-            category: 'meeting',
-            inviteEmail: 'New@Example.com, old@example.com, me@example.com, new@example.com, ',
-        }, known)).toEqual(['new@example.com']);
+const people = (...names) => ({ attendees: names.map((name) => ({ email: `${name}@example.com`, status: 'pending' })) });
+
+describe('attendee changes', () => {
+    it('finds who was added and removed in the form', () => {
+        expect(planAttendeeChanges(people('old', 'gone'), people('old', 'gone'), people('old', 'new')))
+            .toEqual({ added: ['new@example.com'], removed: ['gone@example.com'] });
     });
 
-    it('ignores invitations for reminders and tasks', () => {
-        expect(newInvitees({ category: 'task', inviteEmail: 'a@example.com' })).toEqual([]);
-        expect(newInvitees({ category: 'reminder', inviteEmail: 'a@example.com' })).toEqual([]);
+    it('keeps the people who joined or left while the form was open, also on a second try', () => {
+        expect(planAttendeeChanges(people('left'), people('joined'), people('left'))).toEqual({ added: [], removed: [] });
+        expect(planAttendeeChanges(people('gone'), people('new'), people('new'))).toEqual({ added: [], removed: [] });
+    });
+
+    it('changes nothing for reminders and tasks', () => {
+        for (const category of ['task', 'reminder']) {
+            expect(planAttendeeChanges(people('a'), people('a'), { category, ...people('b') }))
+                .toEqual({ added: [], removed: [] });
+        }
     });
 });

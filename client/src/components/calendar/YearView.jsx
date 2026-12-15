@@ -1,16 +1,16 @@
 import { useToday } from '../../hooks/useToday';
-import { getMonthWeeks, getWeekdayLabels, isSameDay, toKey } from '../../utils/date';
+import { LOCALE, getMonthWeeks, getWeekdayLabels, isSameDay, toKey } from '../../utils/date';
 import { EVENT_COLORS } from '../../utils/eventColors';
 import { groupEventsByDate } from '../../utils/groupEventsByDate';
 import './YearView.css';
 
 const MONTHS = Array.from({ length: 12 }, (_, month) => month);
-const monthFormatter = new Intl.DateTimeFormat('en-US', { month: 'long' });
-const fullDateFormatter = new Intl.DateTimeFormat('en-US', { dateStyle: 'full' });
+const monthFormatter = new Intl.DateTimeFormat(LOCALE, { month: 'long' });
+const fullDateFormatter = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'full' });
 
 export default function YearView({ date, events, onSelectDate }) {
     const year = date.getFullYear();
-    const weekdays = getWeekdayLabels('narrow');
+    const weekdays = getWeekdayLabels(2);
     const byDate = groupEventsByDate(events);
     const today = useToday();
 

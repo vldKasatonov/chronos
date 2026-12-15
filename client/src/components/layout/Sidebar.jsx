@@ -73,12 +73,12 @@ export default function Sidebar({
                 <Button type="button" onClick={onCreateCalendar}>+ Create calendar</Button>
             </div>
 
-            <CalendarList id="my-calendars" title="My calendars:"
+            <CalendarList id="my-calendars" title="My calendars"
                 items={calendars.filter((calendar) => calendar.role === 'owner' || calendar.fixed)}
                 onToggle={onToggleCalendar} onOpen={onOpenCalendar} />
             <CalendarList
                 id="other-calendars"
-                title="Other calendars:"
+                title="Other calendars"
                 items={calendars.filter((calendar) =>
                     ['editor', 'viewer'].includes(calendar.role)
                 )}

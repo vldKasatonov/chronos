@@ -1,0 +1,65 @@
+.invite-participants-add {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+}
+
+.invite-participants-add button {
+    min-width: 80px;
+    min-height: 44px;
+    padding: 0 var(--space-m);
+    color: #ffffff;
+    background: var(--color-primary-dark);
+    border: 0;
+    border-radius: var(--radius-pill);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.invite-participants-list {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.invite-participants-list li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px 6px 12px;
+    background: var(--color-grid-bg);
+    border-radius: 12px;
+}
+
+.invite-participants-list li > span:first-child {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.invite-participants-list .attendee-status {
+    background: var(--color-surface);
+}
+
+.invite-participants-list button {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    color: var(--color-close);
+    background: var(--color-surface);
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.invite-participants-list button:hover {
+    color: var(--color-error);
+    background: var(--color-close-bg-hover);
+}

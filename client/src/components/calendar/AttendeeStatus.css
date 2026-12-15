@@ -1,0 +1,19 @@
+.attendee-status {
+    flex-shrink: 0;
+    padding: 3px 8px;
+    color: var(--color-placeholder);
+    background: var(--color-grid-bg);
+    border-radius: var(--radius-pill);
+    font-size: 0.6875rem;
+    font-weight: 700;
+}
+
+.attendee-status.is-accepted {
+    color: #246b45;
+    background: rgba(131, 179, 102, 0.18);
+}
+
+.attendee-status.is-declined {
+    color: var(--color-error);
+    background: rgba(195, 40, 40, 0.1);
+}

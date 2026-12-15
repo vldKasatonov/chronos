@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useToday } from '../../hooks/useToday';
-import { getMonthWeeks, getWeekdayLabels, isSameDay, toKey } from '../../utils/date';
+import { LOCALE, getMonthWeeks, getWeekdayLabels, isSameDay, toKey } from '../../utils/date';
 import { groupEventsByDate } from '../../utils/groupEventsByDate';
 import EventChip from './EventChip';
 import './MonthView.css';
 
-const shortMonthFormatter = new Intl.DateTimeFormat('en-US', { month: 'short' });
-const fullDateFormatter = new Intl.DateTimeFormat('en-US', { dateStyle: 'full' });
+const shortMonthFormatter = new Intl.DateTimeFormat(LOCALE, { month: 'short' });
+const fullDateFormatter = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'full' });
 
 const MIN_ROW_HEIGHT = 96;
 const CELL_CHROME = 42;
@@ -46,7 +46,7 @@ export default function MonthView({ date, events, onSelectDate, onOpenWeek, onEd
     const gridRef = useRef(null);
 
     const weeks = getMonthWeeks(date);
-    const weekdays = getWeekdayLabels('short');
+    const weekdays = getWeekdayLabels();
     const byDate = groupEventsByDate(events);
     const today = useToday();
     const maxVisible = useMaxVisible(gridRef, weeks.length);
@@ -89,14 +89,13 @@ export default function MonthView({ date, events, onSelectDate, onOpenWeek, onEd
                             }. Create an event`}
                             onClick={(event) => {
                                 if (event.target.closest('.event-chip, button')) return;
-                                onSelectDate?.(day, { x: event.clientX, y: event.clientY });
+                                onSelectDate?.(day);
                             }}
                             onKeyDown={(e) => {
                                 if (e.target !== e.currentTarget) return;
                                 if (e.key === 'Enter' || e.key === ' ') {
                                     e.preventDefault();
-                                    const cell = e.currentTarget.getBoundingClientRect();
-                                    onSelectDate?.(day, { x: cell.left, y: cell.bottom });
+                                    onSelectDate?.(day);
                                 }
                             }}
                         >
@@ -105,7 +104,7 @@ export default function MonthView({ date, events, onSelectDate, onOpenWeek, onEd
                                 onClick={() => onOpenWeek?.(day)}>
                                 <time dateTime={key}>
                                     {day.getDate() === 1
-                                        ? `${shortMonthFormatter.format(day)} 1`
+                                        ? `1 ${shortMonthFormatter.format(day)}`
                                         : day.getDate()}
                                 </time>
                             </button>

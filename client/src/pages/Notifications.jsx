@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fetchInvitations, respondToInvitation } from '../api/invitations';
+import EventLocation from '../components/calendar/EventLocation';
 import './Notifications.css';
 import FloatingDots from '../components/FloatingDots';
 
@@ -122,7 +123,7 @@ export default function Notifications() {
                                             {event.location && (
                                                 <div>
                                                     <dt>Where</dt>
-                                                    <dd>{event.location}</dd>
+                                                    <dd><EventLocation location={event.location} /></dd>
                                                 </div>
                                             )}
                                         </dl>

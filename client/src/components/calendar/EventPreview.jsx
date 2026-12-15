@@ -3,12 +3,16 @@ import { createPortal } from 'react-dom';
 import { EVENT_COLORS } from '../../utils/eventColors';
 import EventCategoryIcon from './EventCategoryIcon';
 import { getEventCategory } from '../../data/eventCategories';
+import { isMeetingLink } from '../../utils/meetingLink';
+import AttendeeStatus from './AttendeeStatus';
+import EventLocation from './EventLocation';
+import { LOCALE } from '../../utils/date';
 import './EventPreview.css';
 
 const CATEGORY_NAMES = { meeting: 'Meeting', reminder: 'Reminder', task: 'Task' };
-const STATUS_NAMES = { accepted: 'accepted', declined: 'declined', pending: 'pending' };
 
-const dateFormatter = new Intl.DateTimeFormat('en-US', { dateStyle: 'full' });
+const dateFormatter = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'full' });
+const formatDay = (key) => dateFormatter.format(new Date(`${key}T00:00:00`));
 
 export default function EventPreview({
     event,
@@ -77,28 +81,28 @@ export default function EventPreview({
                 </header>
 
                 <dl className="event-preview-details">
-                    <div><dt>Date</dt><dd>{dateFormatter.format(new Date(`${event.date}T00:00:00`))}</dd></div>
+                    <div><dt>{category === 'task' ? 'Due date' : 'Date'}</dt><dd>{formatDay(event.date)}</dd></div>
                     {event.start && <div><dt>Time</dt><dd>{event.start}–{event.end}</dd></div>}
                     {event.reminderTime && <div><dt>Reminder</dt><dd>{event.reminderTime}</dd></div>}
-                    {event.dueDate && <div><dt>Due date</dt><dd>{event.dueDate}</dd></div>}
                     <div><dt>Calendar</dt><dd>{calendarName}</dd></div>
                     <div><dt>Category</dt><dd>{CATEGORY_NAMES[category] ?? category}</dd></div>
-                    {event.location && <div><dt>Location</dt><dd>{event.location}</dd></div>}
+                    {event.location && (
+                        <div>
+                            <dt>{isMeetingLink(event.location) ? 'Online' : 'Location'}</dt>
+                            <dd><EventLocation location={event.location} /></dd>
+                        </div>
+                    )}
                     {event.description && <div><dt>Description</dt><dd>{event.description}</dd></div>}
-                    {event.reminderText && <div><dt>Reminder text</dt><dd>{event.reminderText}</dd></div>}
                     {attendees.length > 0 && (
                         <div className="event-preview-participants">
                             <dt>Participants</dt>
                             <dd>
-                                {attendees.map((attendee) => {
-                                    const status = STATUS_NAMES[attendee.status] ?? 'pending';
-                                    return (
-                                        <span key={attendee.email}>
-                                            <span>{attendee.email}</span>
-                                            <span className={`event-preview-status is-${status}`}>{status}</span>
-                                        </span>
-                                    );
-                                })}
+                                {attendees.map((attendee) => (
+                                    <span key={attendee.email}>
+                                        <span>{attendee.email}</span>
+                                        <AttendeeStatus status={attendee.status} />
+                                    </span>
+                                ))}
                             </dd>
                         </div>
                     )}

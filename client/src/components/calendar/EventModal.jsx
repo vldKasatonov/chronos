@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import EventForm from './EventForm';
+import { getEventCategory } from '../../data/eventCategories';
 import './EventModal.css';
 
 export default function EventModal({
@@ -9,10 +10,8 @@ export default function EventModal({
     calendars = [],
     defaults,
     onSave,
-    onDelete,
     onClose,
 }) {
-    const closeButtonRef = useRef(null);
     const onCloseRef = useRef(onClose);
 
     useEffect(() => {
@@ -20,9 +19,14 @@ export default function EventModal({
     }, [onClose]);
 
     useEffect(() => {
-        closeButtonRef.current?.focus();
         const handleKey = (keyboardEvent) => {
-            if (keyboardEvent.key === 'Escape') onCloseRef.current();
+            if (keyboardEvent.key !== 'Escape' || keyboardEvent.isComposing) return;
+            // Here Escape may be closing the date picker of the phone: the next one closes the window.
+            if (keyboardEvent.target?.matches?.('input[type="date"]')) {
+                keyboardEvent.target.blur();
+                return;
+            }
+            onCloseRef.current();
         };
         window.addEventListener('keydown', handleKey);
         return () => window.removeEventListener('keydown', handleKey);
@@ -38,9 +42,8 @@ export default function EventModal({
                 onMouseDown={(mouseEvent) => mouseEvent.stopPropagation()}
             >
                 <header className="event-modal-header">
-                    <h2 id="event-modal-title">{event ? 'Edit event' : 'Create event'}</h2>
+                    <h2 id="event-modal-title">{event ? `Edit ${getEventCategory(event)}` : 'Create event'}</h2>
                     <button
-                        ref={closeButtonRef}
                         type="button"
                         onClick={onClose}
                         aria-label="Close"
@@ -56,8 +59,6 @@ export default function EventModal({
                     defaults={{ date, ...defaults }}
                     calendars={calendars}
                     onSubmit={onSave}
-                    onCancel={onClose}
-                    onDelete={event && onDelete ? () => onDelete(event) : undefined}
                     submitLabel={event ? 'Save changes' : 'Create event'}
                 />
             </div>

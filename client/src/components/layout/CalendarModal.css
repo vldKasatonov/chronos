@@ -57,7 +57,7 @@
 }
 .calendar-modal-colors legend {
     margin-bottom: 8px;
-    font-size: 0.875rem;
+    padding: 0;
     font-weight: 600;
 }
 .calendar-modal-colors label {

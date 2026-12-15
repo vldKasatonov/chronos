@@ -47,7 +47,7 @@ describe('MiniCalendar', () => {
 
     it('handles a leap February, a four-week and a six-week month', () => {
         vi.setSystemTime(new Date(2026, 11, 15));
-        expect(readRows(render(new Date(2028, 1, 1))).flat().some(({ label }) => label === 'Tuesday, February 29, 2028')).toBe(true);
+        expect(readRows(render(new Date(2028, 1, 1))).flat().some(({ label }) => label === 'Tuesday, 29 February 2028')).toBe(true);
         expect(readRows(render(new Date(2027, 1, 1)))).toHaveLength(4);
         expect(readRows(render(new Date(2027, 7, 1)))).toHaveLength(6);
     });
@@ -58,6 +58,6 @@ describe('MiniCalendar', () => {
         expect(markup).toContain('>March 2027</caption>');
         expect(markup).not.toContain('is-today');
         expect(markup.match(/is-selected/g)).toHaveLength(1);
-        expect(markup).toContain('aria-label="Wednesday, March 10, 2027" aria-pressed="true"');
+        expect(markup).toContain('aria-label="Wednesday, 10 March 2027" aria-pressed="true"');
     });
 });

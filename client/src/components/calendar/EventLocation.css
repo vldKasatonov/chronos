@@ -1,0 +1,15 @@
+/* Links to calls can be hundreds of characters long: one line is enough. */
+.event-location-link {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--color-primary-dark);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+}
+
+.event-location-link:focus-visible {
+    outline: 2px solid var(--color-primary-dark);
+    outline-offset: 2px;
+}

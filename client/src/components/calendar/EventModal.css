@@ -67,7 +67,6 @@
 }
 
 .event-modal input:not([type='checkbox']),
-.event-modal select,
 .event-modal textarea {
     width: 100%;
     min-height: 44px;
@@ -81,11 +80,10 @@
 
 .event-modal textarea {
     min-height: 84px;
-    resize: vertical;
+    resize: none;
 }
 
 .event-modal input:not([type='checkbox']):focus,
-.event-modal select:focus,
 .event-modal textarea:focus {
     outline: none;
     border-color: var(--color-primary-dark);

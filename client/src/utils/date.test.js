@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, getDaysLeft, getISOWeekNumber, getMonthMatrix, getMonthWeeks, isSameDay } from './date';
+import { addDays, getDaysLeft, getISOWeekNumber, getMonthMatrix, getMonthWeeks, getNextHalfHour, isSameDay } from './date';
 
 describe('date utilities', () => {
     it('builds a complete month matrix', () => {
@@ -12,6 +12,18 @@ describe('date utilities', () => {
         expect(addDays(new Date(2024, 1, 28), 1)).toEqual(new Date(2024, 1, 29));
         expect(getMonthWeeks(new Date(2024, 1, 1)).flat().some((day) => day.getDate() === 29)).toBe(true);
         expect(isSameDay(new Date(2023, 11, 31), new Date(2023, 11, 31))).toBe(true);
+    });
+
+    it('starts a new event at the next half hour', () => {
+        const today = new Date(2026, 11, 15);
+        const next = (hours, minutes, day = today) => getNextHalfHour(day, new Date(2026, 11, 15, hours, minutes));
+
+        expect(next(22, 3)).toEqual(new Date(2026, 11, 15, 22, 30));
+        expect(next(22, 30)).toEqual(new Date(2026, 11, 15, 23, 0));
+        expect(next(22, 41)).toEqual(new Date(2026, 11, 15, 23, 0));
+        expect(next(23, 45)).toEqual(new Date(2026, 11, 16, 0, 0));
+        expect(next(22, 3, new Date(2026, 11, 24))).toEqual(new Date(2026, 11, 24, 22, 30));
+        expect(next(23, 45, new Date(2026, 11, 24))).toEqual(new Date(2026, 11, 24, 0, 0));
     });
 
     it('calculates ISO week numbers', () => {

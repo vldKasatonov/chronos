@@ -22,6 +22,7 @@ const apiEvent = (overrides = {}) => ({
     end_at: toApiDateTime('2026-12-14', '11:30'),
     is_all_day: false,
     color: '#3a6fd8',
+    has_own_color: true,
     location: 'Room 1',
     reminders: [],
     attendees: [{ email: 'a@example.com', status: 'pending', user_id: null }],
@@ -127,6 +128,12 @@ describe('calendars', () => {
 });
 
 describe('events from the API', () => {
+    it('tells the own color of an event from the color of its calendar', () => {
+        expect(eventFromApi(apiEvent({ color: '#83b366' }))).toMatchObject({ color: 'green', ownColor: 'green' });
+        expect(eventFromApi(apiEvent({ color: '#83b366', has_own_color: false })))
+            .toMatchObject({ color: 'green', ownColor: '' });
+    });
+
     it('maps a timed arrangement to local date and time', () => {
         expect(eventFromApi(apiEvent())).toMatchObject({
             id: '66aa00000000000000000001',
@@ -158,7 +165,7 @@ describe('events from the API', () => {
         expect(eventFromApi(apiEvent({
             category: 'reminder', start_at: moment, end_at: moment, description: 'Call mom',
         }))).toMatchObject({
-            category: 'reminder', start: '', end: '', reminderTime: '09:15', reminderText: 'Call mom', description: '',
+            category: 'reminder', start: '', end: '', reminderTime: '09:15', description: 'Call mom',
         });
     });
 
@@ -201,7 +208,7 @@ describe('events to the API', () => {
         end: '11:30',
         calendarId: '66aa00000000000000000010',
         location: ' Room 1 ',
-        inviteEmail: 'A@example.com, b@example.com, a@example.com',
+        attendees: [{ email: 'a@example.com' }, { email: 'b@example.com' }],
         color: 'red',
     };
 
@@ -227,14 +234,14 @@ describe('events to the API', () => {
     });
 
     it('sends an arrangement without times as an all-day event', () => {
-        expect(eventToCreatePayload({ ...meeting, start: '', end: '', endDate: '2026-12-16', inviteEmail: '' }))
+        expect(eventToCreatePayload({ ...meeting, start: '', end: '', endDate: '2026-12-16', attendees: [] }))
             .toMatchObject({ is_all_day: true, start_at: '2026-12-14', end_at: '2026-12-16' });
     });
 
     it('sends a reminder as a moment and a task as an all-day due date', () => {
         expect(eventToCreatePayload({
             title: 'Call', category: 'reminder', date: '2026-12-14', reminderTime: '09:15',
-            reminderText: ' Call mom ', calendarId: 'main', inviteEmail: 'x@example.com',
+            description: ' Call mom ', calendarId: 'main', attendees: [{ email: 'x@example.com' }],
         })).toMatchObject({
             category: 'reminder',
             description: 'Call mom',
@@ -254,6 +261,7 @@ describe('events to the API', () => {
         expect(payload.color).toBeNull();
         expect(payload).not.toHaveProperty('calendar_id');
         expect(payload).not.toHaveProperty('attendees');
+        expect(payload).not.toHaveProperty('category');
         expect(eventToCreatePayload({ ...meeting, color: '' })).not.toHaveProperty('color');
     });
 });

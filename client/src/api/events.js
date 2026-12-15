@@ -1,5 +1,4 @@
 import http from './axiosInstance';
-import { getCurrentUser } from './auth';
 import {
     eventFromApi,
     eventRangeToQuery,
@@ -38,18 +37,16 @@ export async function createEvent(values) {
     return eventFromApi(data);
 }
 
-// Saves the form values; new invitees of an arrangement are added after the event itself.
+// Saves the form values; the people of an arrangement are added and removed after the event itself.
 export async function updateEvent(event, values) {
     const { data } = await http.patch(`/events/${event.id}`, eventToUpdatePayload(values));
-    // The API refuses (409) a request that has nobody new: the author and invited people are skipped.
-    const known = new Set([
-        getCurrentUser()?.email,
-        ...(event.attendees ?? []).map((attendee) => attendee.email),
-    ].filter(Boolean).map((email) => email.toLowerCase()));
-    const emails = newInvitees(values, known);
-    if (!emails.length) return eventFromApi(data);
-    const { data: withAttendees } = await http.post(`/events/${event.id}/attendees`, { emails });
-    return eventFromApi(withAttendees);
+    const { added, removed } = planAttendeeChanges(event, data, values);
+    let saved = data;
+    if (added.length) ({ data: saved } = await http.post(`/events/${event.id}/attendees`, { emails: added }));
+    for (const email of removed) {
+        ({ data: saved } = await http.delete(`/events/${event.id}/attendees/${encodeURIComponent(email)}`));
+    }
+    return eventFromApi(saved);
 }
 
 export async function deleteEvent(id) {
@@ -66,10 +63,16 @@ export async function setTaskCompleted(id, completed) {
     return eventFromApi(data);
 }
 
-export function newInvitees(values, known = new Set()) {
-    if ((values.category ?? 'meeting') !== 'meeting') return [];
-    return [...new Set(String(values.inviteEmail ?? '')
-        .split(',')
-        .map((email) => email.trim().toLowerCase())
-        .filter((email) => email && !known.has(email)))];
+// What changed in the form (values) since it was opened (original). saved is the event as the server has it now:
+// someone may have joined or left meanwhile, and the API refuses to add or remove a person twice.
+export function planAttendeeChanges(original, saved, values) {
+    if ((values.category ?? 'meeting') !== 'meeting') return { added: [], removed: [] };
+    const toEmails = (event) => (event.attendees ?? []).map((attendee) => attendee.email);
+    const before = toEmails(original);
+    const now = toEmails(saved);
+    const wanted = toEmails(values);
+    return {
+        added: wanted.filter((email) => !before.includes(email) && !now.includes(email)),
+        removed: before.filter((email) => !wanted.includes(email) && now.includes(email)),
+    };
 }

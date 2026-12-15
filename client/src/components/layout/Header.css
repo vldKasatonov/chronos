@@ -121,7 +121,7 @@
 @media (hover: hover) {
     .header-create-button:hover .header-create-hint {
         display: block;
-        animation: header-create-hint 0.2s ease 0.8s backwards;
+        animation: header-create-hint 0.2s ease 0.2s backwards;
     }
 }
 
