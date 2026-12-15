@@ -31,7 +31,7 @@ export default function EventModal({
     return createPortal(
         <div className="event-modal-backdrop" onMouseDown={onClose}>
             <div
-                className="event-modal"
+                className="event-modal scroll-card"
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="event-modal-title"

@@ -29,7 +29,7 @@ export default function AvatarPicker({ value, onSelect, onClose }) {
 
     return createPortal(
         <div className="avatar-picker-backdrop" onMouseDown={onClose}>
-            <div ref={dialogRef} className="avatar-picker" role="dialog" aria-modal="true"
+            <div ref={dialogRef} className="avatar-picker scroll-card" role="dialog" aria-modal="true"
                 aria-labelledby="avatar-picker-title" onKeyDown={handleKeyDown}
                 onMouseDown={(event) => event.stopPropagation()}>
                 <header className="avatar-picker-header">

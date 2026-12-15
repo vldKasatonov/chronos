@@ -89,7 +89,7 @@ export default function CalendarModal({ calendar = null, onSave, onClose }) {
 
     return createPortal(
         <div className="calendar-modal-backdrop" onMouseDown={onClose}>
-            <form className="calendar-modal" onSubmit={submit} noValidate onMouseDown={(event) => event.stopPropagation()}>
+            <form className="calendar-modal scroll-card" onSubmit={submit} noValidate onMouseDown={(event) => event.stopPropagation()}>
                 <h2>{calendar ? 'Edit calendar' : 'Create calendar'}</h2>
                 <label>
                     Name

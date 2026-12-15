@@ -61,7 +61,7 @@ export default function MonthView({ date, events, onSelectDate, onOpenWeek, onEd
 
             <div
                 ref={gridRef}
-                className="month-grid"
+                className="month-grid scroll-rounded"
                 style={{ '--weeks': weeks.length }}
             >
                 {weeks.flat().map((day) => {

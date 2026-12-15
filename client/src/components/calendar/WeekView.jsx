@@ -44,7 +44,7 @@ export default function WeekView({ date, events, onSelectDate, onEditEvent }) {
 
     return (
         <section className="week-view" aria-label="Week view">
-            <div className="week-scroll" ref={scrollRef}>
+            <div className="week-scroll scroll-rounded" ref={scrollRef}>
                 <div className="week-grid">
                     <div className="week-top">
                         <div className="week-row">

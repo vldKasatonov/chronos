@@ -55,7 +55,7 @@ export default function EventPreview({
     return createPortal(
         <div className="event-preview-backdrop" onMouseDown={onClose}>
             <section
-                className="event-preview"
+                className="event-preview scroll-card"
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="event-preview-title"

@@ -11,9 +11,6 @@
 
 .event-preview {
     width: min(520px, 100%);
-    max-height: calc(100dvh - 32px);
-    overflow: auto;
-    padding: var(--space-l);
     color: var(--color-text-dark);
     background: var(--color-surface);
     border-radius: 28px;
@@ -45,14 +42,18 @@
     justify-content: center;
     width: 36px;
     height: 36px;
-    color: #ffffff;
-    background: var(--color-primary);
+    color: var(--color-close);
+    background: var(--color-close-bg);
     border: 0;
     border-radius: 50%;
     cursor: pointer;
 }
 
-.event-preview-header button:hover,
+.event-preview-header button:hover {
+    color: var(--color-error);
+    background: var(--color-close-bg-hover);
+}
+
 .event-preview-actions button:hover,
 .event-delete-confirm button:hover {
     filter: brightness(1.06);

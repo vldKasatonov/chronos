@@ -9,11 +9,7 @@
 }
 .calendar-modal {
     width: min(460px, 100%);
-    max-height: calc(100dvh - 32px);
-    overflow: auto;
-    overflow-x: hidden;
     scrollbar-gutter: stable;
-    padding: var(--space-l);
     color: var(--color-text-dark);
     background: var(--color-surface);
     border-radius: var(--radius-card);

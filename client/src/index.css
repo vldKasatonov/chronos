@@ -15,6 +15,10 @@
   --color-text-dark: #2b2b2b;
   --color-placeholder: #6b7280;
   --color-error: #c62828;
+  /* The round close button of the windows: quiet grey, reddish under the pointer. */
+  --color-close: #5f6672;
+  --color-close-bg: rgba(43, 43, 43, 0.08);
+  --color-close-bg-hover: rgba(198, 40, 40, 0.12);
 
   --radius-pill: 999px;
   --radius-card: 24px;
@@ -56,6 +60,63 @@ body {
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-primary) transparent;
+}
+
+/* The same ones without the arrows at the ends. Only ::-webkit-scrollbar can remove them, and the standard properties
+   switch it off. Firefox and touch screens keep the rule above. */
+@media (hover: hover) and (pointer: fine) {
+  @supports selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+    }
+
+    ::-webkit-scrollbar {
+      width: 12px;
+      height: 12px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--color-primary) padding-box;
+      border: 3px solid transparent;
+      border-radius: 6px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background-color: var(--color-primary-dark);
+    }
+
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
+    /* A rounded block with content up to the edges: the scrollbar ends before the corners, not cut by them. */
+    .scroll-rounded::-webkit-scrollbar-track {
+      margin: 16px;
+    }
+
+    textarea::-webkit-scrollbar-track,
+    .search-select-list::-webkit-scrollbar-track,
+    .header-search-results::-webkit-scrollbar-track {
+      margin: 8px;
+    }
+  }
+}
+
+/* A window with rounded corners that scrolls when it is higher than the screen. The scrollbar starts inside the border,
+   so the border (of the window color) keeps it on the straight part of the edge, away from the corners. */
+.scroll-card {
+  max-height: calc(100dvh - 32px);
+  overflow: hidden auto;
+  padding: 4px 18px;
+  border: solid var(--color-surface);
+  border-width: 24px 6px;
+}
+
+@media (max-width: 600px) {
+  .scroll-card {
+    padding-inline: 10px;
+  }
 }
 
 button,

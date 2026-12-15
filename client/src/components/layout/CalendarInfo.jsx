@@ -74,7 +74,7 @@ export function CalendarInfoContent({ calendar, details, currentUserId, closeRef
     const color = calendar.colorHex ?? (EVENT_COLORS[calendar.color] ?? EVENT_COLORS.blue).bg;
 
     return (
-        <section className="event-preview calendar-info" role="dialog" aria-modal="true"
+        <section className="event-preview calendar-info scroll-card" role="dialog" aria-modal="true"
             aria-labelledby="calendar-info-title" onMouseDown={(event) => event.stopPropagation()}>
             <header className="event-preview-header">
                 <div>
