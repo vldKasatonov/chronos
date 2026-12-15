@@ -259,6 +259,14 @@ export default function Header({
                                 value={user?.region ?? 'UA'} options={regionOptions} disabled={savingRegion}
                                 emptyText="No countries found" onChange={handleRegionChange} />
                         </div>
+                        <button type="button" onClick={() => navigate('/profile')}>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+                                aria-hidden="true">
+                                <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20c0-3.6 3.2-5.5 7.5-5.5s7.5 1.9 7.5 5.5" />
+                            </svg>
+                            Profile settings
+                        </button>
                         <button type="button" onClick={handleLogout} disabled={loggingOut}>
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
                                 stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
