@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { updateProfile } from '../api/auth';
 import { getFieldErrors, notifyApiError } from '../api/errors';
+import BackToHome from '../components/BackToHome';
 import FloatingDots from '../components/FloatingDots';
 import Input from '../components/Input';
 import SearchSelect from '../components/SearchSelect';
 import useRegionOptions from '../hooks/useRegionOptions';
 import { useAuth } from '../context/AuthContext.js';
+import { notifySuccess } from '../utils/notifySuccess';
 import { validateProfile } from './authValidation';
 import './Profile.css';
 
@@ -18,23 +20,22 @@ export default function Profile() {
     const email = user?.email ?? '';
     const [formData, setFormData] = useState({ login, region: user?.region ?? 'UA' });
     const [errors, setErrors] = useState({});
-    const [saved, setSaved] = useState(false);
     const [saving, setSaving] = useState(false);
     const [loggingOut, setLoggingOut] = useState(false);
     const regionOptions = useRegionOptions(formData.region);
+    const hasChanges = formData.login.trim().toLowerCase() !== login
+        || formData.region !== (user?.region ?? 'UA');
     const initial = fullName.trim().charAt(0).toUpperCase() || '?';
 
     const change = (name, value) => {
         setFormData((current) => ({ ...current, [name]: value }));
         setErrors((current) => ({ ...current, [name]: undefined }));
-        setSaved(false);
     };
 
     const handleSubmit = async (event) => {
         event.preventDefault();
         const nextErrors = validateProfile(formData);
         setErrors(nextErrors);
-        setSaved(false);
         if (Object.keys(nextErrors).length) return;
 
         setSaving(true);
@@ -45,7 +46,7 @@ export default function Profile() {
             });
             if (updated) {
                 setFormData({ login: updated.login, region: updated.region });
-                setSaved(true);
+                notifySuccess('Your changes are saved.');
             }
         } catch (error) {
             // Errors about fields are shown under them, a toast is only for the rest.
@@ -72,33 +73,21 @@ export default function Profile() {
     return (
         <main className="profile-page">
             <FloatingDots count={40} />
+            <nav className="profile-back" aria-label="Site">
+                <BackToHome />
+            </nav>
             <section className="profile-shell" aria-labelledby="profile-title">
-                <header className="profile-page-header">
-                    <button type="button" className="profile-back" onClick={() => navigate('/')}>
-                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                            <path d="m15 6-6 6 6 6" />
-                        </svg>
-                        Back to home
-                    </button>
-                    <div className="profile-heading">
-                        <h1 id="profile-title">Profile settings</h1>
-                    </div>
-                </header>
-
                 <div className="profile-card">
-                    <aside className="profile-summary">
+                    <div className="profile-summary">
+                        <h1 id="profile-title">Profile</h1>
                         <div className="profile-avatar-wrap">
                             <span className="profile-avatar" aria-hidden="true">{initial}</span>
                         </div>
                         <h2>{fullName.trim() || 'Your name'}</h2>
                         <p>@{login || 'username'}</p>
-                    </aside>
+                    </div>
 
                     <form className="profile-form" onSubmit={handleSubmit}>
-                        <div className="profile-form-heading">
-                            <h2>Account details</h2>
-                        </div>
-
                         {/* The fields that can be changed go first. */}
                         <div className="profile-fields-grid">
                             <Input label="Username" name="login" value={formData.login} error={errors.login}
@@ -112,8 +101,6 @@ export default function Profile() {
                             <Input label="Email address" name="email" type="email" value={email} disabled />
                         </div>
 
-                        {saved && <p className="profile-feedback is-success" role="status">Changes saved.</p>}
-
                         <footer className="profile-form-actions">
                             <button type="button" className="profile-logout" onClick={handleLogout}
                                 disabled={loggingOut}>
@@ -124,7 +111,8 @@ export default function Profile() {
                                 </svg>
                                 {loggingOut ? 'Signing out...' : 'Sign out'}
                             </button>
-                            <button type="submit" className="profile-save" disabled={saving}>
+                            <button type="submit" className="profile-save"
+                                disabled={saving || !hasChanges}>
                                 {saving ? 'Saving...' : 'Save changes'}
                             </button>
                         </footer>
