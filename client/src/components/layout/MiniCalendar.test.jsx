@@ -60,4 +60,13 @@ describe('MiniCalendar', () => {
         expect(markup.match(/is-selected/g)).toHaveLength(1);
         expect(markup).toContain('aria-label="Wednesday, 10 March 2027" aria-pressed="true"');
     });
+
+    it('fills the days of events but not the opened one', () => {
+        vi.setSystemTime(new Date(2026, 11, 15));
+        const events = ['2026-12-15', '2026-12-17', '2026-12-18'].map((date) => ({ date, color: 'green', category: 'task' }));
+        const markup = renderToStaticMarkup(<MiniCalendar date={new Date(2026, 11, 18)} events={events} />);
+        expect(markup.match(/has-events/g)).toHaveLength(3);
+        expect(markup.match(/style="background/g)).toHaveLength(2);
+        expect(markup).toContain('17 December 2026, 1 event(s)');
+    });
 });

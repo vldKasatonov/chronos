@@ -125,12 +125,6 @@
     height: 30px;
 }
 
-/* In the sidebar the opened day has only an outline; here it is the value of the field. */
-.date-popup .mini-calendar-day.is-today {
-    color: var(--color-primary-dark);
-    background: none;
-}
-
 .date-popup .mini-calendar-day:hover {
     background: var(--color-bg);
 }
@@ -139,6 +133,7 @@
     background: none;
 }
 
+/* Here the chosen day is the value of the field, so it is filled even when it is today. */
 .date-popup .mini-calendar-day.is-selected {
     color: #ffffff;
     background: var(--color-primary-dark);

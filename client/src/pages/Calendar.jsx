@@ -34,7 +34,7 @@ import {
     updateEvent,
 } from '../api/events';
 import { respondToInvitation } from '../api/invitations';
-import { formatPeriodTitle, getNextHalfHour, getVisibleRange, shiftDate, toKey, toTimeKey } from '../utils/date';
+import { formatPeriodTitle, getLoadedRange, getNextHalfHour, shiftDate, toKey, toTimeKey } from '../utils/date';
 import { filterVisibleEvents } from '../utils/eventFilters';
 import { EVENT_CATEGORY_OPTIONS } from '../data/eventCategories';
 import './Calendar.css';
@@ -129,7 +129,7 @@ export default function Calendar() {
     const loadEvents = async ({ silent = false } = {}) => {
         const requestId = ++eventsRequestRef.current;
         const key = eventsKey;
-        const range = getVisibleRange(view, date);
+        const range = getLoadedRange(view, date);
         const activeCalendarIds = calendars
             .filter((calendar) => calendar.checked !== false)
             .map((calendar) => calendar.id);
@@ -521,6 +521,8 @@ export default function Calendar() {
             headerProps={headerProps}
             sidebarProps={{
                 date,
+                // Not emptied while another period loads: the days of the small calendar must not blink.
+                events: visibleEvents,
                 onSelectDate: (day) => handleSelectDate(day, 'week'),
                 calendars,
                 onCreateCalendar: () => openCalendarModal(),

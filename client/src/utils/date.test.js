@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, getDaysLeft, getISOWeekNumber, getMonthMatrix, getMonthWeeks, getNextHalfHour, isSameDay } from './date';
+import { addDays, getDaysLeft, getISOWeekNumber, getLoadedRange, getMonthMatrix, getMonthWeeks, getNextHalfHour, isSameDay, toKey } from './date';
 
 describe('date utilities', () => {
     it('builds a complete month matrix', () => {
@@ -34,5 +34,16 @@ describe('date utilities', () => {
     it('calculates calendar days left without DST drift', () => {
         expect(getDaysLeft(new Date(2026, 2, 28), new Date(2026, 2, 31))).toBe(3);
         expect(getDaysLeft(new Date(2026, 9, 24), new Date(2026, 9, 25))).toBe(1);
+    });
+});
+
+describe('loaded range', () => {
+    const keys = (view, date) => Object.values(getLoadedRange(view, date)).map(toKey);
+
+    it('always covers the month of the small calendar', () => {
+        expect(keys('week', new Date(2026, 11, 16))).toEqual(['2026-11-30', '2027-01-03']);
+        expect(keys('month', new Date(2026, 11, 16))).toEqual(['2026-11-30', '2027-01-03']);
+        expect(keys('year', new Date(2026, 11, 16))).toEqual(['2026-01-01', '2027-01-03']);
+        expect(keys('year', new Date(2027, 5, 1))).toEqual(['2027-01-01', '2027-12-31']);
     });
 });

@@ -43,6 +43,7 @@
 .calendar-view-area[aria-busy='true'] .year-day {
     color: transparent;
     background: radial-gradient(circle, var(--loading-color) 8px, transparent 9px);
+    box-shadow: none;
 }
 
 .calendar-view-area[aria-busy='true'] :is(.week-day-pill, .month-day-pill, .year-month-title, .year-table tbody) {

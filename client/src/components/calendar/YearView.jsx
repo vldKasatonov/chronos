@@ -1,6 +1,6 @@
 import { useToday } from '../../hooks/useToday';
 import { LOCALE, getMonthWeeks, getWeekdayLabels, isSameDay, toKey } from '../../utils/date';
-import { EVENT_COLORS } from '../../utils/eventColors';
+import { getDayFill } from '../../utils/dayFill';
 import { groupEventsByDate } from '../../utils/groupEventsByDate';
 import './YearView.css';
 
@@ -48,10 +48,8 @@ export default function YearView({ date, events, onSelectDate }) {
                                                 }
 
                                                 const dayEvents = byDate.get(toKey(day)) ?? [];
-                                                const dotColor = dayEvents.length
-                                                    ? (EVENT_COLORS[dayEvents[0].color] ?? EVENT_COLORS.blue).bg
-                                                    : null;
                                                 const classes = ['year-day'];
+                                                if (dayEvents.length) classes.push('has-events');
                                                 if (isSameDay(day, today)) classes.push('is-today');
 
                                                 return (
@@ -59,18 +57,13 @@ export default function YearView({ date, events, onSelectDate }) {
                                                         <button
                                                             type="button"
                                                             className={classes.join(' ')}
+                                                            style={{ background: getDayFill(dayEvents) }}
                                                             onClick={() => onSelectDate(day, 'week')}
                                                             aria-label={`${fullDateFormatter.format(day)}${
                                                                 dayEvents.length ? `, ${dayEvents.length} event(s)` : ''
                                                             }`}
                                                         >
                                                             {day.getDate()}
-                                                            {dotColor && (
-                                                                <span
-                                                                    className="year-dot"
-                                                                    style={{ background: dotColor }}
-                                                                />
-                                                            )}
                                                         </button>
                                                     </td>
                                                 );

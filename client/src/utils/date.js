@@ -114,6 +114,16 @@ export function shiftDate(view, date, direction) {
     return new Date(date.getFullYear() + direction, date.getMonth(), 1);
 }
 
+// The days of the view together with the month of the small calendar in the sidebar.
+export function getLoadedRange(view, date) {
+    const shown = getVisibleRange(view, date);
+    const month = getVisibleRange('month', date);
+    return {
+        from: shown.from < month.from ? shown.from : month.from,
+        to: shown.to > month.to ? shown.to : month.to,
+    };
+}
+
 export function getVisibleRange(view, date) {
     if (view === 'week') {
         const { start, end } = getWeekRange(date);

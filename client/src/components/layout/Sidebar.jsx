@@ -37,6 +37,7 @@ export default function Sidebar({
     isOpen,
     onClose,
     date,
+    events,
     onSelectDate,
     calendars = [],
     onCreateCalendar,
@@ -64,7 +65,7 @@ export default function Sidebar({
             </button>
 
             <div className="mini-calendar-card">
-                <MiniCalendar date={date} onSelectDate={(day) => {
+                <MiniCalendar date={date} events={events} onSelectDate={(day) => {
                     onSelectDate?.(day);
                     onClose?.();
                 }} />
