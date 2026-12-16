@@ -2,7 +2,7 @@ import { useId, useRef } from 'react';
 import AttendeeStatus from './AttendeeStatus';
 import './InviteParticipants.css';
 
-// The people of a meeting: new ones are added by email, everyone can be removed.
+// The people of an arrangement: new ones are added by email, everyone can be removed.
 // email is the text being typed; invitedEmails are the people who were invited before the form was opened.
 export default function InviteParticipants({
     attendees, email, invitedEmails, error, onEmailChange, onInvite, onRemove,

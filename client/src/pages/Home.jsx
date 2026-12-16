@@ -4,8 +4,8 @@ import './Home.css';
 
 const FEATURES = [
     {
-        title: 'Meetings, reminders and tasks',
-        text: 'Each category works its own way: meetings have a time and guests, reminders a moment, tasks a due date.',
+        title: 'Arrangements, reminders and tasks',
+        text: 'Each category works its own way: arrangements have a time and guests, reminders a moment, tasks a due date.',
     },
     {
         title: 'Shared calendars',
@@ -24,7 +24,7 @@ export default function Home() {
             <FloatingDots />
             <section className="home-hero" aria-labelledby="home-title">
                 <p className="home-brand">Chronos</p>
-                <h1 id="home-title" className="home-title">Plan meetings, reminders and tasks in one calendar</h1>
+                <h1 id="home-title" className="home-title">Plan arrangements, reminders and tasks in one calendar</h1>
                 <p className="home-lead">
                     A web calendar for you and your team: invite people by email, share calendars and keep everyone on the same schedule.
                 </p>

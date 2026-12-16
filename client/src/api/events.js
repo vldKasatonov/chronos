@@ -66,7 +66,7 @@ export async function setTaskCompleted(id, completed) {
 // What changed in the form (values) since it was opened (original). saved is the event as the server has it now:
 // someone may have joined or left meanwhile, and the API refuses to add or remove a person twice.
 export function planAttendeeChanges(original, saved, values) {
-    if ((values.category ?? 'meeting') !== 'meeting') return { added: [], removed: [] };
+    if ((values.category ?? 'arrangement') !== 'arrangement') return { added: [], removed: [] };
     const toEmails = (event) => (event.attendees ?? []).map((attendee) => attendee.email);
     const before = toEmails(original);
     const now = toEmails(saved);

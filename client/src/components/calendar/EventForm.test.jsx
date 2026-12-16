@@ -2,7 +2,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import EventForm from './EventForm';
-import { addInvitees, createInitialEventForm, eventFormErrorsFromApi, getFormLocation, isShortMeeting, withDate, withEndDate, withEndTime, withStartTime } from './EventFormUtils';
+import { addInvitees, createInitialEventForm, eventFormErrorsFromApi, getFormLocation, isShortArrangement, withDate, withEndDate, withEndTime, withStartTime } from './EventFormUtils';
 
 const calendars = [{ id: 'main', name: 'Main', color: 'blue' }];
 const renderForm = (category) => renderToStaticMarkup(
@@ -12,13 +12,13 @@ const renderForm = (category) => renderToStaticMarkup(
 describe('EventForm category fields', () => {
     it('lets choose the category of a new event only', () => {
         expect(renderToStaticMarkup(<EventForm calendars={calendars} />)).toContain('Event category');
-        for (const category of ['meeting', 'reminder', 'task']) {
+        for (const category of ['arrangement', 'reminder', 'task']) {
             expect(renderForm(category)).not.toContain('Event category');
         }
     });
 
-    it('shows meeting details and excludes reminder/task-only fields', () => {
-        const markup = renderForm('meeting');
+    it('shows arrangement details and excludes reminder/task-only fields', () => {
+        const markup = renderForm('arrangement');
         expect(markup).toContain('Start time');
         expect(markup).toContain('Invite participants');
         expect(markup).toContain('Location');
@@ -46,14 +46,14 @@ describe('EventForm category fields', () => {
 
     it('lists the invited people with their answers', () => {
         const attendees = [{ email: 'anna@example.com', status: 'accepted' }];
-        const markup = renderToStaticMarkup(<EventForm event={{ category: 'meeting', attendees }} calendars={calendars} />);
+        const markup = renderToStaticMarkup(<EventForm event={{ category: 'arrangement', attendees }} calendars={calendars} />);
         expect(markup).toContain('anna@example.com');
         expect(markup).toContain('accepted');
         expect(markup).toContain('Remove anna@example.com');
     });
 });
 
-describe('meeting defaults', () => {
+describe('arrangement defaults', () => {
     it('defaults the end time to one hour after the supplied start', () => {
         expect(createInitialEventForm(null, { date: '2026-12-10', start: '09:30' }, calendars))
             .toMatchObject({ start: '09:30', end: '10:30', endDate: '2026-12-10' });
@@ -72,24 +72,24 @@ describe('event color', () => {
     });
 });
 
-describe('meeting location', () => {
-    it('opens a saved link as an online meeting and any other text as an address', () => {
+describe('arrangement location', () => {
+    it('opens a saved link as an online arrangement and any other text as an address', () => {
         expect(createInitialEventForm({ location: 'https://zoom.us/j/1' }, {}, calendars))
-            .toMatchObject({ isOnline: true, meetingLink: 'https://zoom.us/j/1', location: '' });
+            .toMatchObject({ isOnline: true, onlineLink: 'https://zoom.us/j/1', location: '' });
         expect(createInitialEventForm({ location: 'Room 1' }, {}, calendars))
-            .toMatchObject({ isOnline: false, meetingLink: '', location: 'Room 1' });
+            .toMatchObject({ isOnline: false, onlineLink: '', location: 'Room 1' });
         expect(createInitialEventForm(null, {}, calendars)).toMatchObject({ isOnline: false, location: '' });
     });
 
     it('saves only the field of the chosen format', () => {
-        const form = { location: ' Room 1 ', meetingLink: 'zoom.us/j/1' };
+        const form = { location: ' Room 1 ', onlineLink: 'zoom.us/j/1' };
         expect(getFormLocation({ ...form, isOnline: false })).toBe('Room 1');
         expect(getFormLocation({ ...form, isOnline: true })).toBe('https://zoom.us/j/1');
-        expect(getFormLocation({ ...form, meetingLink: 'call', isOnline: true })).toBe(null);
+        expect(getFormLocation({ ...form, onlineLink: 'call', isOnline: true })).toBe(null);
     });
 });
 
-describe('meeting time', () => {
+describe('arrangement time', () => {
     const form = { date: '2026-12-31', endDate: '2026-12-31', start: '14:00', end: '15:30' };
 
     it('keeps the end while it is after the new start', () => {
@@ -118,10 +118,10 @@ describe('meeting time', () => {
         expect(withDate({ ...form, endDate: '2027-01-01' }, '2026-12-10')).toMatchObject({ endDate: '2026-12-11' });
     });
 
-    it('treats a meeting past midnight as a long one when it is over the limit', () => {
+    it('treats an arrangement past midnight as a long one when it is over the limit', () => {
         const overnight = { ...form, start: '22:30', end: '00:30', endDate: '2027-01-01' };
         expect([form, overnight, { ...overnight, end: '10:35' }, { ...overnight, endDate: '2027-01-02' }]
-            .map(isShortMeeting)).toEqual([true, true, false, false]);
+            .map(isShortArrangement)).toEqual([true, true, false, false]);
     });
 
     it('leaves an end date chosen by the user alone', () => {
@@ -160,7 +160,7 @@ describe('eventFormErrorsFromApi', () => {
     it('puts API field errors under the fields of the chosen category', () => {
         const apiErrors = { title: 'Title is required', start_at: 'Invalid date', description: 'Too long', extra: 'x' };
 
-        expect(eventFormErrorsFromApi(apiErrors, 'meeting'))
+        expect(eventFormErrorsFromApi(apiErrors, 'arrangement'))
             .toEqual({ title: 'Title is required', start: 'Invalid date', description: 'Too long' });
         expect(eventFormErrorsFromApi(apiErrors, 'reminder'))
             .toEqual({ title: 'Title is required', reminderTime: 'Invalid date', description: 'Too long' });

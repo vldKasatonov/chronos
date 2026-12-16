@@ -11,7 +11,7 @@ describe('getTimeIndex', () => {
     });
 });
 
-describe('end of a meeting', () => {
+describe('end of an arrangement', () => {
     it('offers only later times, with the night for a late start', () => {
         const day = getEndOptions('09:00');
         expect([day[0], day.at(-1)]).toEqual(['09:01', '23:59']);

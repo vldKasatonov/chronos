@@ -125,7 +125,7 @@ export default function WeekView({ date, events, onSelectDate, onEditEvent }) {
                                         return (
                                             <div
                                                 key={event.id}
-                                                className={`week-event week-event-${event.category ?? 'meeting'} ${event.completed ? 'is-completed' : ''} ${position.startsBefore ? 'is-continued' : ''} ${position.endsAfter ? 'is-continuing' : ''}`}
+                                                className={`week-event week-event-${event.category ?? 'arrangement'} ${event.completed ? 'is-completed' : ''} ${position.startsBefore ? 'is-continued' : ''} ${position.endsAfter ? 'is-continuing' : ''}`}
                                                 role="button"
                                                 tabIndex={0}
                                                 onClick={() => onEditEvent?.(event)}

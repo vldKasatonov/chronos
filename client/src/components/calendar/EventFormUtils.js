@@ -1,5 +1,5 @@
 import { addDays, getDaysLeft, toKey } from '../../utils/date';
-import { isMeetingLink, normalizeMeetingLink } from '../../utils/meetingLink';
+import { isOnlineLink, normalizeOnlineLink } from '../../utils/onlineLink';
 import { fromKey } from './dateInputUtils';
 import { getDuration, isEndAllowed, toMinutes, toTime } from './timeInputUtils';
 
@@ -13,12 +13,12 @@ function endAfter(date, start, minutes) {
     return { end: toTime(end), endDate: moveDay(date, Math.floor(end / (24 * 60))) };
 }
 
-// A meeting within one day or past midnight: its end date follows from the end time.
+// An arrangement within one day or past midnight: its end date follows from the end time.
 // With any other end date, chosen by the user, the end time can be anything and the date stays.
-export const isShortMeeting = (form) => form.endDate === form.date
+export const isShortArrangement = (form) => form.endDate === form.date
     || (form.endDate === moveDay(form.date, 1) && form.end < form.start && isEndAllowed(form.start, form.end));
 
-// The end date moves with the start date, so the meeting keeps its length in days.
+// The end date moves with the start date, so the arrangement keeps its length in days.
 export function withDate(form, date) {
     const days = form.date && form.endDate ? getDaysLeft(fromKey(form.date), fromKey(form.endDate)) : 0;
     return { ...form, date, endDate: moveDay(date, days) };
@@ -31,27 +31,27 @@ export function withEndDate(form, endDate) {
     return { ...form, endDate, end: toTime(end) };
 }
 
-// The end stays as it is while it is after the new start. Otherwise the meeting lasts an hour.
+// The end stays as it is while it is after the new start. Otherwise the arrangement lasts an hour.
 export function withStartTime(form, start) {
     if (!start) return { ...form, start };
     const isEndValid = form.endDate === form.date
         ? form.end > start
-        : !isShortMeeting(form) || (form.end < start && isEndAllowed(start, form.end));
+        : !isShortArrangement(form) || (form.end < start && isEndAllowed(start, form.end));
     if (form.end && isEndValid) return { ...form, start };
     return { ...form, start, ...endAfter(form.date, start, DEFAULT_MINUTES) };
 }
 
 // An end time earlier than the start belongs to the next day.
 export function withEndTime(form, end) {
-    if (!end || !form.start || !isShortMeeting(form)) return { ...form, end };
+    if (!end || !form.start || !isShortArrangement(form)) return { ...form, end };
     return { ...form, ...endAfter(form.date, form.start, getDuration(form.start, end)) };
 }
 
-// The location to save: the address, or the link of an online meeting (null when it is not a link).
+// The location to save: the address, or the link of an online arrangement (null when it is not a link).
 export const getFormLocation = (form) =>
-    (form.isOnline ? normalizeMeetingLink(form.meetingLink) : form.location.trim());
+    (form.isOnline ? normalizeOnlineLink(form.onlineLink) : form.location.trim());
 
-// Adds the typed emails (one, or several pasted ones) to the people of the meeting.
+// Adds the typed emails (one, or several pasted ones) to the people of the arrangement.
 export function addInvitees(attendees, text, ownEmail = '') {
     const emails = [...new Set(text.toLowerCase().split(/[\s,;]+/).filter(Boolean))];
     for (const email of emails) {
@@ -81,7 +81,7 @@ const CATEGORY_FIELDS = {
 };
 
 // API field errors ({ start_at: '...' }) -> errors of the event form fields of this category.
-export function eventFormErrorsFromApi(fieldErrors = {}, category = 'meeting') {
+export function eventFormErrorsFromApi(fieldErrors = {}, category = 'arrangement') {
     const result = {};
     for (const [apiField, message] of Object.entries(fieldErrors)) {
         const field = API_FIELDS[apiField];
@@ -99,10 +99,10 @@ export function createInitialEventForm(event = null, defaults = {}, calendars = 
     // New events go to the main calendar unless another one is chosen.
     const fallbackCalendar = editableCalendars.find((calendar) => calendar.type === 'main')
         ?? editableCalendars[0];
-    const initialCategory = event?.category ?? defaults.category ?? 'meeting';
+    const initialCategory = event?.category ?? defaults.category ?? 'arrangement';
     const initialStart = event?.start ?? defaults.start ?? '';
     const initialDate = event?.date ?? defaults.date ?? '';
-    const defaultMeetingEnd = initialCategory === 'meeting' && !(event?.end ?? defaults.end)
+    const defaultArrangementEnd = initialCategory === 'arrangement' && !(event?.end ?? defaults.end)
         && initialStart
         ? endAfter(initialDate, initialStart, DEFAULT_MINUTES)
         : null;
@@ -110,15 +110,15 @@ export function createInitialEventForm(event = null, defaults = {}, calendars = 
         title: event?.title ?? '',
         description: event?.description ?? '',
         date: initialDate,
-        endDate: event?.endDate ?? defaultMeetingEnd?.endDate ?? initialDate,
+        endDate: event?.endDate ?? defaultArrangementEnd?.endDate ?? initialDate,
         start: initialStart,
-        end: event?.end ?? defaults.end ?? defaultMeetingEnd?.end ?? '',
+        end: event?.end ?? defaults.end ?? defaultArrangementEnd?.end ?? '',
         category: initialCategory,
         calendarId: event?.calendarId ?? defaults.calendarId ?? fallbackCalendar?.id ?? '',
         // One API field, two form fields: switching the format keeps what was typed in the other one.
-        isOnline: isMeetingLink(event?.location),
-        location: isMeetingLink(event?.location) ? '' : event?.location ?? '',
-        meetingLink: isMeetingLink(event?.location) ? event.location : '',
+        isOnline: isOnlineLink(event?.location),
+        location: isOnlineLink(event?.location) ? '' : event?.location ?? '',
+        onlineLink: isOnlineLink(event?.location) ? event.location : '',
         attendees: event?.attendees ?? [],
         inviteEmail: '',
         reminderTime: event?.reminderTime ?? defaults.start ?? '',

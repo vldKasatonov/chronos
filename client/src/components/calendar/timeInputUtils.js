@@ -1,5 +1,5 @@
 const DAY_MINUTES = 24 * 60;
-// A meeting may go past midnight (22:30 - 00:30), but not longer than this.
+// An arrangement may go past midnight (22:30 - 00:30), but not longer than this.
 const MAX_OVERNIGHT_MINUTES = 12 * 60;
 const pad = (value) => String(value).padStart(2, '0');
 
@@ -17,7 +17,7 @@ export function toTime(minutes) {
 // Minutes from the start to the next moment with the end time; 0 when they are the same.
 export const getDuration = (start, end) => (toMinutes(end) - toMinutes(start) + DAY_MINUTES) % DAY_MINUTES;
 
-// Can a meeting that starts then end at this time? Later on the same day always, after midnight within the limit.
+// Can an arrangement that starts then end at this time? Later on the same day always, after midnight within the limit.
 export function isEndAllowed(start, end) {
     if (!start || !end) return true;
     return end > start || (end < start && getDuration(start, end) <= MAX_OVERNIGHT_MINUTES);

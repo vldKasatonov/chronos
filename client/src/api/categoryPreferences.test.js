@@ -31,18 +31,18 @@ describe('category preferences', () => {
         setCategoryVisible('task', false);
 
         expect(getCategoryVisibility()).toEqual({
-            meeting: true,
+            arrangement: true,
             reminder: true,
             task: false,
         });
     });
 
     it('shows all categories when none was saved as visible', () => {
-        for (const category of ['meeting', 'reminder', 'task']) setCategoryVisible(category, false);
-        expect(getCategoryVisibility()).toEqual({ meeting: true, reminder: true, task: true });
+        for (const category of ['arrangement', 'reminder', 'task']) setCategoryVisible(category, false);
+        expect(getCategoryVisibility()).toEqual({ arrangement: true, reminder: true, task: true });
 
         setCategoryVisible('task', false);
-        expect(getCategoryVisibility()).toEqual({ meeting: true, reminder: true, task: false });
+        expect(getCategoryVisibility()).toEqual({ arrangement: true, reminder: true, task: false });
     });
 
     it('keeps preferences separate between users', () => {
@@ -50,7 +50,7 @@ describe('category preferences', () => {
         getCurrentUser.mockReturnValue({ id: 'user-2', email: 'two@example.com' });
 
         expect(getCategoryVisibility()).toEqual({
-            meeting: true,
+            arrangement: true,
             reminder: true,
             task: true,
         });

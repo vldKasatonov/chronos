@@ -3,14 +3,14 @@ import { createPortal } from 'react-dom';
 import { EVENT_COLORS } from '../../utils/eventColors';
 import EventCategoryIcon from './EventCategoryIcon';
 import { getEventCategory } from '../../data/eventCategories';
-import { isMeetingLink } from '../../utils/meetingLink';
+import { isOnlineLink } from '../../utils/onlineLink';
 import AttendeeStatus from './AttendeeStatus';
 import EventLocation from './EventLocation';
 import { LOCALE } from '../../utils/date';
 import { isSeveralDays } from '../../utils/eventPeriod';
 import './EventPreview.css';
 
-const CATEGORY_NAMES = { meeting: 'Meeting', reminder: 'Reminder', task: 'Task' };
+const CATEGORY_NAMES = { arrangement: 'Arrangement', reminder: 'Reminder', task: 'Task' };
 
 const dateFormatter = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'full' });
 const formatDay = (key) => dateFormatter.format(new Date(`${key}T00:00:00`));
@@ -98,7 +98,7 @@ export default function EventPreview({
                     <div><dt>Category</dt><dd>{CATEGORY_NAMES[category] ?? category}</dd></div>
                     {event.location && (
                         <div>
-                            <dt>{isMeetingLink(event.location) ? 'Online' : 'Location'}</dt>
+                            <dt>{isOnlineLink(event.location) ? 'Online' : 'Location'}</dt>
                             <dd><EventLocation location={event.location} /></dd>
                         </div>
                     )}

@@ -38,13 +38,13 @@ describe('Sidebar categories', () => {
         renderToStaticMarkup(<Sidebar categoryVisibility={categoryVisibility} />);
 
     it('locks only the last shown category', () => {
-        const markup = renderCategories({ meeting: false, reminder: true, task: false });
+        const markup = renderCategories({ arrangement: false, reminder: true, task: false });
         expect(markup.match(/disabled=""/g)).toHaveLength(1);
         expect(markup).toContain('At least one category is always visible');
     });
 
     it('locks nothing while several categories are shown', () => {
-        expect(renderCategories({ meeting: false, reminder: true, task: true })).not.toContain('disabled=""');
+        expect(renderCategories({ arrangement: false, reminder: true, task: true })).not.toContain('disabled=""');
     });
 });
 

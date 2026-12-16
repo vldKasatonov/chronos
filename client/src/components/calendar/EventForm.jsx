@@ -4,7 +4,7 @@ import { getCurrentUser } from '../../api/auth';
 import { getFieldErrors } from '../../api/errors';
 import { FIELD_LIMITS } from '../../utils/fieldLimits';
 import {
-    addInvitees, createInitialEventForm, eventFormErrorsFromApi, getFormLocation, isShortMeeting,
+    addInvitees, createInitialEventForm, eventFormErrorsFromApi, getFormLocation, isShortArrangement,
     withDate, withEndDate, withEndTime, withStartTime,
 } from './EventFormUtils';
 import SearchSelect from '../SearchSelect';
@@ -13,7 +13,7 @@ import InviteParticipants from './InviteParticipants';
 import TimeInput from './TimeInput';
 import './EventForm.css';
 
-const MEETING_FORMATS = [
+const ARRANGEMENT_FORMATS = [
     { label: 'Offline', isOnline: false },
     { label: 'Online', isOnline: true },
 ];
@@ -22,13 +22,13 @@ const END_ERROR = 'End time must be after the start time';
 const END_DATE_ERROR = 'End date cannot be before the start date';
 
 const DESCRIPTION_PLACEHOLDERS = {
-    meeting: 'Meeting details',
+    arrangement: 'Arrangement details',
     reminder: 'Reminder details',
     task: 'Task details',
 };
 
 const CATEGORY_LABELS = {
-    meeting: 'Meeting',
+    arrangement: 'Arrangement',
     reminder: 'Reminder',
     task: 'Task',
 };
@@ -92,7 +92,7 @@ export default function EventForm({
         setErrors((current) => ({ ...current, end: undefined }));
     };
 
-    // The people of the meeting together with the email that is typed but not added yet.
+    // The people of the arrangement together with the email that is typed but not added yet.
     const withTypedInvitees = () => addInvitees(form.attendees, form.inviteEmail, getCurrentUser()?.email);
 
     const invite = () => {
@@ -107,7 +107,7 @@ export default function EventForm({
         if (!form.title.trim()) nextErrors.title = 'Enter a name';
         if (!form.date) nextErrors.date = 'Select a date';
         if (!form.calendarId) nextErrors.calendarId = 'Choose a calendar';
-        if (form.category === 'meeting') {
+        if (form.category === 'arrangement') {
             if (!form.start) nextErrors.start = 'Select a start time';
             if (!form.endDate) nextErrors.endDate = 'Select a date';
             else if (form.endDate < form.date) nextErrors.endDate = END_DATE_ERROR;
@@ -116,7 +116,7 @@ export default function EventForm({
                 nextErrors.end = END_ERROR;
             }
             if (form.isOnline && !getFormLocation(form)) {
-                nextErrors.location = form.meetingLink.trim() ? 'Enter a valid link' : 'Paste the meeting link';
+                nextErrors.location = form.onlineLink.trim() ? 'Enter a valid link' : 'Paste the link';
             }
             const { error } = withTypedInvitees();
             if (error) nextErrors.inviteEmail = error;
@@ -142,7 +142,7 @@ export default function EventForm({
                 ...form,
                 title: form.title.trim(),
                 description: form.description.trim(),
-                location: form.category === 'meeting' ? getFormLocation(form) : '',
+                location: form.category === 'arrangement' ? getFormLocation(form) : '',
                 attendees: withTypedInvitees().attendees,
                 // Empty means "use the calendar color", which follows later changes of the calendar.
                 color: form.color,
@@ -167,7 +167,7 @@ export default function EventForm({
 
     return (
         <form className={`event-form ${compact ? 'is-compact' : ''}`} onSubmit={submit} noValidate>
-            {/* The category is chosen once: a saved meeting does not become a task. */}
+            {/* The category is chosen once: a saved arrangement does not become a task. */}
             {!event && (
                 <div className="event-category-switch" role="group" aria-label="Event category">
                     {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
@@ -189,7 +189,7 @@ export default function EventForm({
                 {errors.title && <small className="event-form-error">{errors.title}</small>}
             </label>
 
-            {form.category === 'meeting' && (
+            {form.category === 'arrangement' && (
                 <>
                     <div className="event-form-row">
                         <DateInput label="Start date" value={form.date} error={errors.date}
@@ -201,14 +201,14 @@ export default function EventForm({
                         <TimeInput label="Start time" value={form.start} error={errors.start}
                             onChange={changeStart} />
                         <TimeInput label="End time" value={form.end} error={errors.end}
-                            after={isShortMeeting(form) ? form.start : ''}
+                            after={isShortArrangement(form) ? form.start : ''}
                             onChange={changeEnd} />
                     </div>
                     <div className="event-form-field">
                         <div className="event-form-location-header">
                             <span>Location</span>
-                            <div className="event-form-format" role="group" aria-label="Meeting format">
-                                {MEETING_FORMATS.map(({ label, isOnline }) => (
+                            <div className="event-form-format" role="group" aria-label="Arrangement format">
+                                {ARRANGEMENT_FORMATS.map(({ label, isOnline }) => (
                                     <button key={label} type="button"
                                         className={form.isOnline === isOnline ? 'is-selected' : ''}
                                         aria-pressed={form.isOnline === isOnline}
@@ -219,9 +219,9 @@ export default function EventForm({
                             </div>
                         </div>
                         {form.isOnline ? (
-                            <input key="link" type="url" value={form.meetingLink} maxLength={FIELD_LIMITS.eventLocation}
-                                onChange={(event) => changeLocation({ meetingLink: event.target.value })}
-                                aria-label="Meeting link" aria-invalid={Boolean(errors.location)}
+                            <input key="link" type="url" value={form.onlineLink} maxLength={FIELD_LIMITS.eventLocation}
+                                onChange={(event) => changeLocation({ onlineLink: event.target.value })}
+                                aria-label="Link" aria-invalid={Boolean(errors.location)}
                                 placeholder="https://..." />
                         ) : (
                             <input key="address" value={form.location} maxLength={FIELD_LIMITS.eventLocation}

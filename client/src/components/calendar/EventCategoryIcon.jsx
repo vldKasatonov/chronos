@@ -1,5 +1,5 @@
 export default function EventCategoryIcon({ category, completed = false }) {
-    if (category === 'meeting') {
+    if (category === 'arrangement') {
         return (
             <svg className="event-category-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                 <circle cx="6" cy="5" r="2.25" />

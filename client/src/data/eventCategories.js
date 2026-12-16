@@ -1,7 +1,7 @@
 export const EVENT_CATEGORY_OPTIONS = [
-    { value: 'meeting', label: 'Meetings' },
+    { value: 'arrangement', label: 'Arrangements' },
     { value: 'reminder', label: 'Reminders' },
     { value: 'task', label: 'Tasks' },
 ];
 
-export const getEventCategory = (event) => event.category ?? 'meeting';
+export const getEventCategory = (event) => event.category ?? 'arrangement';

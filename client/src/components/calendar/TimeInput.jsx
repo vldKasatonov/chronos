@@ -8,7 +8,7 @@ const STEPS = { ArrowDown: 1, ArrowUp: -1, PageDown: 60, PageUp: -60 };
 const STEP_KEYS = Object.keys(STEPS);
 
 // A 24-hour time field: pick the hour, then the minutes. value is "HH:mm" or ''.
-// after is the start of the meeting when the field is its end: only the times after it can be picked.
+// after is the start of the arrangement when the field is its end: only the times after it can be picked.
 export default function TimeInput({ label, value, onChange, error, after = '' }) {
     const options = getEndOptions(after);
     const field = usePickerField({
@@ -24,7 +24,7 @@ export default function TimeInput({ label, value, onChange, error, after = '' })
     const activeIndex = getTimeIndex(field.value, options);
     const [activeHour, activeMinute] = options[activeIndex].split(':');
 
-    // The hours go from the start of the meeting, so the ones after midnight are at the end.
+    // The hours go from the start of the arrangement, so the ones after midnight are at the end.
     const hours = [...new Set(options.map((time) => time.slice(0, 2)))].map((hour) => ({
         value: hour,
         isNextDay: Boolean(after) && `${hour}:59` < after,

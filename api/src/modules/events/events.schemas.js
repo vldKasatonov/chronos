@@ -24,7 +24,7 @@ const fields = {
     start_at: dateInput,
     end_at: dateInput,
     color: z.string().trim().regex(HEX_COLOR_REGEX, "Invalid event color").nullable(),
-    // A place or the link of an online meeting; links to calls (Teams) are long.
+    // A place or the link of an online arrangement; links to calls (Teams) are long.
     location: z.string().trim().max(1000, "Location must be at most 1000 characters"),
     reminders: z.array(z.int().min(0).max(MAX_REMINDER_MINUTES)).max(MAX_REMINDERS),
 };

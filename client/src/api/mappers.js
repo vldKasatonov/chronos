@@ -4,10 +4,8 @@ import { EVENT_COLORS } from '../utils/eventColors';
 
 const DEFAULT_COLOR = 'blue';
 
-// The UI still calls arrangements "meetings"; the API name is "arrangement".
 // National holidays are shown as all-day reminders.
-const CATEGORY_FROM_API = { holiday: 'reminder', arrangement: 'meeting' };
-const CATEGORY_TO_API = { meeting: 'arrangement' };
+const CATEGORY_FROM_API = { holiday: 'reminder' };
 
 const CALENDAR_TYPE_FROM_API = { main: 'main', regular: 'custom', holidays: 'holidays' };
 
@@ -158,10 +156,10 @@ export function eventFromApi(event) {
 
 // Fields shared by create and update, from the UI event (or the event form).
 function eventFieldsToApi(event) {
-    const category = event.category ?? 'meeting';
+    const category = event.category ?? 'arrangement';
     const payload = {
         title: event.title.trim(),
-        category: CATEGORY_TO_API[category] ?? category,
+        category,
         color: event.color ? colorNameToHex(event.color) : null,
     };
     if (event.calendarId && event.calendarId !== 'holidays') payload.calendar_id = event.calendarId;
@@ -206,7 +204,7 @@ function eventFieldsToApi(event) {
 export function eventToCreatePayload(event) {
     const payload = eventFieldsToApi(event);
     if (payload.color === null) delete payload.color;
-    const attendees = (event.category ?? 'meeting') === 'meeting' ? (event.attendees ?? []).map(({ email }) => email) : [];
+    const attendees = (event.category ?? 'arrangement') === 'arrangement' ? (event.attendees ?? []).map(({ email }) => email) : [];
     if (attendees.length) payload.attendees = attendees;
     return payload;
 }
@@ -215,7 +213,7 @@ export function eventToCreatePayload(event) {
 export function eventToUpdatePayload(event) {
     const payload = eventFieldsToApi(event);
     delete payload.category;
-    if ((event.category ?? 'meeting') === 'task') payload.is_completed = Boolean(event.completed);
+    if ((event.category ?? 'arrangement') === 'task') payload.is_completed = Boolean(event.completed);
     return payload;
 }
 
@@ -230,6 +228,6 @@ export function eventRangeToQuery({ from, to, calendarIds, categories }) {
         query.to = new Date(to.getFullYear(), to.getMonth(), to.getDate(), 23, 59, 59, 999).toISOString();
     }
     if (calendarIds) query.calendars = calendarIds.join(',');
-    if (categories) query.categories = categories.map((category) => CATEGORY_TO_API[category] ?? category).join(',');
+    if (categories) query.categories = categories.join(',');
     return query;
 }

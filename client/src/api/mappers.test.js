@@ -138,7 +138,7 @@ describe('events from the API', () => {
         expect(eventFromApi(apiEvent())).toMatchObject({
             id: '66aa00000000000000000001',
             calendarId: '66aa00000000000000000010',
-            category: 'meeting',
+            category: 'arrangement',
             date: '2026-12-14',
             endDate: '2026-12-14',
             start: '10:00',
@@ -198,10 +198,10 @@ describe('events from the API', () => {
 });
 
 describe('events to the API', () => {
-    const meeting = {
+    const arrangement = {
         title: ' Team sync ',
         description: ' Weekly ',
-        category: 'meeting',
+        category: 'arrangement',
         date: '2026-12-14',
         endDate: '2026-12-14',
         start: '10:00',
@@ -213,7 +213,7 @@ describe('events to the API', () => {
     };
 
     it('creates a timed arrangement with attendees', () => {
-        expect(eventToCreatePayload(meeting)).toEqual({
+        expect(eventToCreatePayload(arrangement)).toEqual({
             title: 'Team sync',
             description: 'Weekly',
             category: 'arrangement',
@@ -228,13 +228,13 @@ describe('events to the API', () => {
     });
 
     it('round-trips a timed arrangement', () => {
-        const payload = eventToCreatePayload(meeting);
+        const payload = eventToCreatePayload(arrangement);
         expect(eventFromApi(apiEvent({ start_at: payload.start_at, end_at: payload.end_at })))
             .toMatchObject({ date: '2026-12-14', start: '10:00', end: '11:30' });
     });
 
     it('sends an arrangement without times as an all-day event', () => {
-        expect(eventToCreatePayload({ ...meeting, start: '', end: '', endDate: '2026-12-16', attendees: [] }))
+        expect(eventToCreatePayload({ ...arrangement, start: '', end: '', endDate: '2026-12-16', attendees: [] }))
             .toMatchObject({ is_all_day: true, start_at: '2026-12-14', end_at: '2026-12-16' });
     });
 
@@ -257,12 +257,12 @@ describe('events to the API', () => {
     });
 
     it('lets an update fall back to the calendar color and never targets the holidays calendar', () => {
-        const payload = eventToUpdatePayload({ ...meeting, color: '', calendarId: 'holidays' });
+        const payload = eventToUpdatePayload({ ...arrangement, color: '', calendarId: 'holidays' });
         expect(payload.color).toBeNull();
         expect(payload).not.toHaveProperty('calendar_id');
         expect(payload).not.toHaveProperty('attendees');
         expect(payload).not.toHaveProperty('category');
-        expect(eventToCreatePayload({ ...meeting, color: '' })).not.toHaveProperty('color');
+        expect(eventToCreatePayload({ ...arrangement, color: '' })).not.toHaveProperty('color');
     });
 });
 
@@ -272,7 +272,7 @@ describe('event range query', () => {
             from: new Date(2026, 11, 13, 15, 0),
             to: new Date(2026, 11, 19),
             calendarIds: ['66aa00000000000000000010', 'holidays'],
-            categories: ['meeting', 'task'],
+            categories: ['arrangement', 'task'],
         });
         expect(query).toEqual({
             from: new Date(2026, 11, 13).toISOString(),
