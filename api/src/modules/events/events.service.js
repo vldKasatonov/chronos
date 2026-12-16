@@ -130,7 +130,7 @@ class EventsService {
             items.push(this.#toDto(event, {
                 calendar: entry?.calendar ?? { color: colors.get(String(event.calendar_id)) },
                 member: entry?.member,
-                attendee: entry?.member ? null : attendee,
+                attendee,
             }));
         }
 
@@ -142,7 +142,7 @@ class EventsService {
     }
 
     async update(userId, eventId, body) {
-        const { event, calendar, member } = await this.#loadForWrite(userId, eventId);
+        const { event, calendar, member, attendee } = await this.#loadForWrite(userId, eventId);
         const { category } = event;
         const updates = schemas.updateEvent[category].parse(body);
 
@@ -178,7 +178,7 @@ class EventsService {
         await event.save();
         logger.info({ userId, eventId, fields: Object.keys(changes) }, "event updated");
 
-        return this.#toDto(event, { calendar: targetCalendar, member: targetMember });
+        return this.#toDto(event, { calendar: targetCalendar, member: targetMember, attendee });
     }
 
     async remove(userId, eventId) {
@@ -188,7 +188,7 @@ class EventsService {
     }
 
     async addAttendees(userId, eventId, emails) {
-        const { event, calendar, member } = await this.#loadForWrite(userId, eventId);
+        const { event, calendar, member, attendee } = await this.#loadForWrite(userId, eventId);
         const user = await this.#getUser(userId);
 
         if (event.category !== CATEGORIES.ARRANGEMENT) {
@@ -209,11 +209,11 @@ class EventsService {
 
         void this.#notifyAttendees(event, user, added.map(item => item.email));
 
-        return this.#toDto(event, { calendar, member });
+        return this.#toDto(event, { calendar, member, attendee });
     }
 
     async removeAttendee(userId, eventId, email) {
-        const { event, calendar, member } = await this.#loadForWrite(userId, eventId);
+        const { event, calendar, member, attendee } = await this.#loadForWrite(userId, eventId);
         if (!event.attendees.some(item => item.email === email)) {
             throw createHttpError.NotFound("Attendee not found");
         }
@@ -222,7 +222,8 @@ class EventsService {
         await event.save();
         logger.info({ userId, eventId, attendee: maskEmail(email) }, "attendee removed");
 
-        return this.#toDto(event, { calendar, member });
+        // Editors can remove themselves too: then there is no invitation to answer any more.
+        return this.#toDto(event, { calendar, member, attendee: attendee?.email === email ? null : attendee });
     }
 
     // Answer of the invited person: accepted / declined.
@@ -337,13 +338,14 @@ class EventsService {
      */
     async #loadForWrite(userId, eventId) {
         const event = await this.#findEvent(eventId);
+        const user = await this.#getUser(userId);
+        const attendee = this.#findAttendee(event, user);
         let access;
         try {
             access = await calendarsService.getAccess(event.calendar_id, userId);
         } catch (err) {
             // A guest sees the event but is not a member of its calendar: 403 is more honest than "not found".
-            const user = await this.#getUser(userId);
-            if (err.status === 404 && this.#findAttendee(event, user)) {
+            if (err.status === 404 && attendee) {
                 throw createHttpError.Forbidden("Invited people can only respond to the invitation");
             }
             throw err;
@@ -351,7 +353,7 @@ class EventsService {
         const { calendar, member } = access;
 
         this.#requireEditor(member);
-        return { event, calendar, member };
+        return { event, calendar, member, attendee };
     }
 
     async #findEvent(eventId) {

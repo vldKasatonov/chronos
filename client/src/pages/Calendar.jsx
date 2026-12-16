@@ -346,9 +346,9 @@ export default function Calendar() {
     };
 
     // Request errors are shown as toasts; a failed save throws so the form stays open.
+    // The rights are checked by the API: the role could change while the form was open.
     const saveEventModal = async (values) => {
         const original = eventModal?.event ?? null;
-        if (original && !canManageEvent(original)) return;
         if (original) await updateEvent(original, values);
         else await createEvent(values);
         setEventModal(null);
@@ -356,7 +356,6 @@ export default function Calendar() {
     };
 
     const removeEvent = async (event) => {
-        if (!canManageEvent(event)) return;
         try {
             await deleteEvent(event.id);
         } catch {
@@ -493,7 +492,7 @@ export default function Calendar() {
         try {
             const saved = await respondToInvitation(opened.id, status);
             setPreviewEvent((current) => current?.id === opened.id
-                ? { ...current, myStatus: saved.myStatus ?? status }
+                ? { ...current, myStatus: saved.myStatus ?? status, attendees: saved.attendees }
                 : current);
             await loadEvents({ silent: true });
         } catch {
