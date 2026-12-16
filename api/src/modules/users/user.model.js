@@ -15,6 +15,8 @@ const UserSchema = new Schema({
     is_holidays_hidden: { type: Boolean, default: false },
     // Color of the national holidays calendar, null = the default one.
     holidays_color: { type: String, default: null, match: /^#[0-9a-fA-F]{6}$/ },
+    // IANA name, for example "Europe/Kyiv". Comes from the browser, the emails show the time in it. null = not known yet.
+    time_zone: { type: String, default: null },
     // Reminder emails can be turned off, push notifications are controlled by the browser subscription.
     email_notifications: { type: Boolean, default: true },
 });

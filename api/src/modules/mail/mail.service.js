@@ -1,6 +1,7 @@
 const nodemailer = require('nodemailer');
 const { escapeHtml } = require('../../utils/string');
 const { renderEmail } = require('./layout');
+const { formatMoment } = require('../../utils/timeZone');
 
 const clientUrl = (path = "") => `${process.env.CLIENT_BASE_URL || "http://localhost:5000"}${path}`;
 
@@ -54,10 +55,10 @@ class MailService {
             }));
     }
 
-    async sendEventInvite(to, { eventTitle, startAt, inviterName, eventId }) {
+    async sendEventInvite(to, { eventTitle, startAt, timeZone, inviterName, eventId }) {
         const link = clientUrl(`/calendar?event=${eventId}`);
         const subject = `Invitation: ${eventTitle}`;
-        const when = startAt.toUTCString();
+        const when = formatMoment(startAt, timeZone);
         await this.#send(to, subject,
             `${inviterName} invited you to "${eventTitle}" (${when}).\n\nOpen: ${link}\n\nIf you don't have an account yet, register with this email address.`,
             renderEmail({
@@ -72,18 +73,19 @@ class MailService {
             }));
     }
 
+    // when ("in 1 hour(s)") is for what starts later; a reminder itself is only a moment.
     // A reminder of the whole day has no hour to tell about, only the day.
-    async sendEventReminder(to, { eventTitle, startAt, when, eventId, isAllDay = false }) {
+    async sendEventReminder(to, { eventTitle, startAt, timeZone, when, eventId, isReminder = false, isAllDay = false }) {
         const link = clientUrl(`/calendar?event=${eventId}`);
-        const start = startAt.toUTCString();
-        const text = isAllDay ? "is today" : `starts ${when}`;
+        const start = formatMoment(startAt, timeZone, !isAllDay);
+        const [before, after] = isReminder ? ["Your reminder: ", ""] : ["", ` starts ${when}`];
         await this.#send(to, `Reminder: ${eventTitle}`,
-            `"${eventTitle}" ${text}${isAllDay ? "" : ` (${start})`}.\n\nOpen: ${link}`,
+            `${before}"${eventTitle}"${after} (${start}).\n\nOpen: ${link}`,
             renderEmail({
-                preheader: `${eventTitle} ${text}`,
+                preheader: `${before}${eventTitle}${after}`,
                 lines: [
-                    `<b>${escapeHtml(eventTitle)}</b> ${escapeHtml(text)}.`,
-                    ...(isAllDay ? [] : [escapeHtml(start)]),
+                    `${before}<b>${escapeHtml(eventTitle)}</b>${escapeHtml(after)}.`,
+                    escapeHtml(start),
                 ],
                 action: { label: "Open the event", url: link },
                 siteUrl: clientUrl(),

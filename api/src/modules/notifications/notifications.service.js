@@ -2,7 +2,7 @@ const UserModel = require("../users/user.model");
 const mailService = require("../mail/mail.service");
 const pushService = require("./push.service");
 const { formatOffset } = require("./reminder.utils");
-const { ATTENDEE_STATUSES } = require("../events/event.constants");
+const { ATTENDEE_STATUSES, CATEGORIES } = require("../events/event.constants");
 const { createLogger } = require("../../utils/logger");
 
 const logger = createLogger("notifications");
@@ -26,8 +26,10 @@ class NotificationsService {
                     await mailService.sendEventReminder(user.email, {
                         eventTitle: event.title,
                         startAt: event.start_at,
+                        timeZone: user.time_zone,
                         when,
                         eventId: event.id,
+                        isReminder: event.category === CATEGORIES.REMINDER,
                         isAllDay: event.is_all_day,
                     });
                 } catch (err) {

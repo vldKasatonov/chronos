@@ -1,12 +1,15 @@
 const Event = require("../events/event.model");
 const notificationsService = require("./notifications.service");
 const { computeNext, notifyAt } = require("./reminder.utils");
+const { CATEGORIES } = require("../events/event.constants");
 const { createLogger } = require("../../utils/logger");
 
 const logger = createLogger("scheduler");
 
 const INTERVAL_MS = Number(process.env.REMINDERS_INTERVAL_MS) || 60 * 1000;
 const BATCH_SIZE = 100;
+// A reminder is a moment, always a little in the past when the tick sees it. Up to a day late it is still worth sending.
+const REMINDER_MAX_DELAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Once a minute looks for events with next_reminder_at <= now and sends the reminders.
@@ -60,7 +63,8 @@ class RemindersScheduler {
             if (!modifiedCount) return;
 
             // An event that is already over is not worth a reminder (e.g. the server was down for a day).
-            if (event.end_at >= now) {
+            const maxDelay = event.category === CATEGORIES.REMINDER ? REMINDER_MAX_DELAY_MS : 0;
+            if (event.end_at.getTime() + maxDelay >= now.getTime()) {
                 await notificationsService.sendReminders(event, due);
             }
         } catch (err) {

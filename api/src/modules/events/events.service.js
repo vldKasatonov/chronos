@@ -444,9 +444,13 @@ class EventsService {
     // Runs after the response was sent: a slow or broken SMTP server must not slow down or break the request.
     async #notifyAttendees(event, organizer, emails) {
         const inviterName = `${organizer.first_name} ${organizer.last_name}`;
+        // Someone without an account sees the time of the organizer. A failed search must not stop the invitations.
+        const users = await UserModel.find({ email: { $in: emails } }).select("email time_zone").catch(() => []);
+        const zones = new Map(users.map(user => [user.email, user.time_zone]));
         const results = await Promise.allSettled(emails.map(email => mailService.sendEventInvite(email, {
             eventTitle: event.title,
             startAt: event.start_at,
+            timeZone: zones.get(email) ?? organizer.time_zone,
             inviterName,
             eventId: event.id,
         })));

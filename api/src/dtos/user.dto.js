@@ -8,6 +8,7 @@ module.exports = function(user) {
         region: user.region,
         avatar: user.avatar ?? null,
         email_notifications: user.email_notifications,
+        time_zone: user.time_zone ?? null,
         is_verified: user.is_verified,
     };
 };

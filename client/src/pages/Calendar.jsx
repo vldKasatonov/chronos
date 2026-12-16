@@ -9,7 +9,7 @@ import ParticipantsModal from '../components/calendar/ParticipantsModal';
 import CalendarInfo from '../components/layout/CalendarInfo';
 import CalendarModal from '../components/layout/CalendarModal';
 import CalendarParticipantsModal from '../components/layout/CalendarParticipantsModal';
-import { getCurrentUser } from '../api/auth';
+import { getCurrentUser, syncTimeZone } from '../api/auth';
 import { useAuth } from '../context/AuthContext.js';
 import { getCategoryVisibility, setCategoryVisible } from '../api/categoryPreferences';
 import {
@@ -178,6 +178,10 @@ export default function Calendar() {
         const timeout = window.setTimeout(() => setDebouncedSearch(search.trim()), SEARCH_DELAY_MS);
         return () => window.clearTimeout(timeout);
     }, [search]);
+
+    useEffect(() => {
+        syncTimeZone();
+    }, []);
 
     // Effect events read the latest state without restarting the effects that call them.
     const reloadCalendars = useEffectEvent(() => loadCalendars());

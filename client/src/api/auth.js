@@ -14,6 +14,7 @@ function normalizeUser(user = {}) {
         email: user.email ?? '',
         region: user.region ?? DEFAULT_REGION,
         avatar: user.avatar ?? '',
+        timeZone: user.timeZone ?? user.time_zone ?? '',
     };
 }
 
@@ -95,4 +96,17 @@ export async function updateProfile({ login: username, region, avatar }) {
         avatar: data.avatar,
     });
     return updated ? normalizeUser(updated) : null;
+}
+
+// Tells the API the time zone of the browser: the emails show the time in it. Sent only when it has changed.
+export async function syncTimeZone() {
+    const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+    const user = getCurrentUser();
+    if (!user || !timeZone || user.timeZone === timeZone) return;
+    try {
+        await http.patch('/users/me', { time_zone: timeZone }, { silent: true });
+        updateStoredUser({ timeZone });
+    } catch {
+        // Not worth a message, the next visit tries again.
+    }
 }
