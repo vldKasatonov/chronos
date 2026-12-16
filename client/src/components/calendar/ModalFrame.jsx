@@ -2,7 +2,6 @@ import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import './EventModal.css';
 
-// The window of the event forms: the title, the close button and Escape.
 export default function ModalFrame({ title, onClose, children }) {
     const titleId = useId();
     const onCloseRef = useRef(onClose);
@@ -14,7 +13,6 @@ export default function ModalFrame({ title, onClose, children }) {
     useEffect(() => {
         const handleKey = (keyboardEvent) => {
             if (keyboardEvent.key !== 'Escape' || keyboardEvent.isComposing) return;
-            // Here Escape may be closing the date picker of the phone: the next one closes the window.
             if (keyboardEvent.target?.matches?.('input[type="date"]')) {
                 keyboardEvent.target.blur();
                 return;

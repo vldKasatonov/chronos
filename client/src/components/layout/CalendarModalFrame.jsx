@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import './CalendarModal.css';
 
-// The window of the calendar forms: the title, Cancel, the save button and Escape.
 export default function CalendarModalFrame({ title, submitLabel, canSave, saving, onSubmit, onClose, children }) {
     const onCloseRef = useRef(onClose);
 
@@ -12,7 +11,6 @@ export default function CalendarModalFrame({ title, submitLabel, canSave, saving
 
     useEffect(() => {
         const handleKey = (event) => {
-            // Escape in an open role list closes only the list.
             if (event.key === 'Escape' && !event.defaultPrevented) onCloseRef.current();
         };
         window.addEventListener('keydown', handleKey);

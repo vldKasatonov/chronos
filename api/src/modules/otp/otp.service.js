@@ -38,7 +38,6 @@ class OtpService {
         return code;
     }
 
-    // Whether a code that can still be entered is out (not expired, attempts left).
     async hasActive(userId, purpose) {
         const now = new Date();
         return Boolean(await Otp.exists({
@@ -46,7 +45,6 @@ class OtpService {
         }));
     }
 
-    // Seconds until a new code may be sent (0: now).
     async resendIn(userId, purpose) {
         const existing = await Otp.findOne({ user: userId, purpose }).select("created_at").lean();
         if (!existing) return 0;
@@ -58,9 +56,6 @@ class OtpService {
         await Otp.deleteOne({ user: userId, purpose });
     }
 
-    // With `detailed`, a wrong code and a code that no longer works get their own messages: only for a caller
-    // that already knows whose code it is (email verification, with its cookie). Otherwise one message for both,
-    // so an anonymous request learns nothing about the account.
     async verify(userId, purpose, code, { detailed = false } = {}) {
         const invalid = () => createHttpError.BadRequest("Invalid or expired code");
         const gone = () => detailed

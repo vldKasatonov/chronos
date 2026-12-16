@@ -8,13 +8,7 @@ let io = null;
 
 const roomOf = eventId => `event:${eventId}`;
 
-/**
- * Socket.IO on the same port as the REST API.
- * Client: io(API_URL, { auth: { token: accessToken } }); then emit("event:join", { event_id }, ack) for the chat of an event
- * and listen to "message:new". Messages are written through REST (POST /events/:id/messages), the socket only delivers them.
- */
 const init = httpServer => {
-    // Required here (not at the top) because events.service must not be loaded before the DB models are ready.
     const eventsService = require("../modules/events/events.service");
 
     io = new Server(httpServer, {
@@ -35,7 +29,6 @@ const init = httpServer => {
     io.on("connection", socket => {
         logger.debug({ userId: socket.data.userId }, "socket connected");
 
-        // Only people who may read the event can listen to its chat.
         socket.on("event:join", async (payload, ack) => {
             try {
                 await eventsService.assertCanRead(socket.data.userId, payload?.event_id);

@@ -1,8 +1,6 @@
 import Avatar from './Avatar';
 import './Person.css';
 
-// A person with the picture. Without an account on the site there is only the email.
-// Pass the email of a named person only where the reader already knows it.
 export default function Person({ name = '', email = '', avatar, note = '', isYou = false }) {
     const details = note || (name ? email : '');
     return (

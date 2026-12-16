@@ -13,7 +13,6 @@ function normalizeFieldErrors(errors) {
 
     if (Array.isArray(errors)) {
         return errors.reduce((result, error) => {
-            // ['attendees', 2] is about the attendees field: take the last name, not the index.
             const field = error.path?.findLast?.((part) => typeof part === 'string') ?? error.field;
             if (field && result[FIELD_LABELS[field] ?? field]) return result;
             if (field) result[FIELD_LABELS[field] ?? field] = error.message ?? 'Invalid value';
@@ -49,7 +48,6 @@ export function normalizeApiError(error) {
     } else if (status === 422 && !data?.message) {
         message = 'Please check the information you entered.';
     } else if (status === 400 && !data?.message && !data?.error) {
-        // A validation error of the API (zod issues): the first issue says more than "status code 400".
         const firstIssue = Array.isArray(data?.errors) ? data.errors[0]?.message : null;
         message = firstIssue ?? 'Please check the information you entered.';
     }
@@ -61,7 +59,6 @@ export function normalizeApiError(error) {
     };
 }
 
-// Field errors of a failed request ({ title: 'Title is required' }), empty for other errors.
 export function getFieldErrors(error) {
     return error?.response?.status === 400 ? normalizeApiError(error).fieldErrors : {};
 }

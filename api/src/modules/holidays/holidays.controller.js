@@ -11,7 +11,6 @@ class HolidaysController {
         }
     }
 
-    // Holidays of the user's region (or of the "country" from the query) for the whole year.
     async list(req, res, next) {
         try {
             const user = await UserModel.findById(req.user.id).select("region");

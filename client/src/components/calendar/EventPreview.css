@@ -66,7 +66,6 @@
     outline-offset: 3px;
 }
 
-/* Filled with the color of the event, so it is clear at a glance. */
 .event-preview-category-icon {
     display: inline-flex;
     flex-shrink: 0;
@@ -119,7 +118,6 @@
     font-weight: 700;
 }
 
-/* In line with the pictures of people. */
 .event-preview-participants dt,
 .event-preview-author dt {
     line-height: 32px;
@@ -274,7 +272,6 @@
     cursor: wait;
 }
 
-/* The names of people need the whole width of a phone. */
 @media (max-width: 480px) {
     .event-preview-details .event-preview-participants {
         grid-template-columns: minmax(0, 1fr);

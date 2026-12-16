@@ -110,7 +110,6 @@
     font-size: 0.9375rem;
     border-width: 1.5px;
 }
-/* Compact enough to fit under the last participant without being cut by the edge of the window. */
 .calendar-modal .view-select-list {
     top: calc(100% + 4px);
     border-width: 1.5px;
@@ -170,7 +169,6 @@
 }
 
 @media (max-width: 600px) {
-    /* The email has its own row, the role and the button are under it. */
     .calendar-modal-coauthor-input {
         grid-template-columns: minmax(0, 1fr) auto;
     }

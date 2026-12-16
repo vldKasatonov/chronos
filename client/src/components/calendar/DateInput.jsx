@@ -10,16 +10,12 @@ const STEP_KEYS = ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'];
 
 const isTouchScreen = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
 
-// A date field: pick a day in the month. value is "YYYY-MM-DD" or ''.
-// Dates before min can't be picked.
-// Phones and tablets keep their own date picker, which is easier to use with a finger.
 export default function DateInput(props) {
     const [touch] = useState(isTouchScreen);
     return touch ? <NativeDateInput {...props} /> : <PopupDateInput {...props} />;
 }
 
 function NativeDateInput({ label, value, onChange, error, min = '' }) {
-    // Phones can clear the date, and some let a date before min through: both are ignored.
     const change = ({ target }) => {
         if (target.value && target.value >= min) onChange(target.value);
     };
@@ -55,7 +51,6 @@ function PopupDateInput({ label, value, onChange, error, min = '' }) {
             icon={<><rect x="2" y="3" width="12" height="11" rx="2" /><path d="M2 6.5h12M5.25 1.5V4m5.5-2.5V4" /></>}
             inputProps={{ value: formatDateKey(field.value), placeholder: 'Select a date' }}
         >
-            {/* The key returns to the month of the date when that date changes. */}
             <MonthPopup
                 key={selected ? toKey(selected) : ''}
                 id={field.popupId}
@@ -75,8 +70,6 @@ function MonthPopup({ id, label, selected, initialMonth, min, onSelectDate }) {
 
     const isFirstMonth = toKey(new Date(month.getFullYear(), month.getMonth(), 1)) <= min;
 
-    // aria-disabled, not disabled: a click on a disabled button would take the focus and close the popup.
-    // Not in the Tab order: focus stays in the field, where the arrow keys change the date.
     return (
         <div id={id} role="dialog" aria-label={label} className="date-popup">
             <button type="button" tabIndex={-1} className="date-popup-arrow is-previous"

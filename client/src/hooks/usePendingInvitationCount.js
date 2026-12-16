@@ -3,7 +3,6 @@ import { countPending, fetchInvitations, INVITATIONS_CHANGED } from '../api/invi
 
 const POLL_INTERVAL_MS = 30000;
 
-// Number of unanswered event invitations, for the bell in the header.
 export default function usePendingInvitationCount() {
     const [count, setCount] = useState(0);
 
@@ -15,7 +14,6 @@ export default function usePendingInvitationCount() {
                 const invitations = await fetchInvitations({ silent: true });
                 if (active) setCount(countPending(invitations));
             } catch {
-                // Keeps the last known number; the next poll tries again.
             }
         };
         refresh();

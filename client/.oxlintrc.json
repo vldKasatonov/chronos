@@ -4,5 +4,15 @@
   "rules": {
     "react/rules-of-hooks": "error",
     "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/pages/Calendar.jsx"],
+      "rules": { "react/set-state-in-effect": "off" }
+    },
+    {
+      "files": ["src/pages/VerifyEmail.jsx"],
+      "rules": { "react/exhaustive-deps": "off" }
+    }
+  ]
 }

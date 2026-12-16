@@ -24,7 +24,6 @@
 .home-brand {
     margin: 0;
     color: var(--color-primary-dark);
-    /* Bigger than the text, still smaller than the main heading under it. */
     font-size: clamp(1.25rem, 3vw, 1.75rem);
     font-weight: 700;
     letter-spacing: 0.12em;

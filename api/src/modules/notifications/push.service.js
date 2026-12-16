@@ -6,7 +6,6 @@ const logger = createLogger("push");
 
 class PushService {
     #enabled = false;
-    // Function that delivers one notification; a field (not a direct call) so that tests can replace it.
     sender = (subscription, body, options) => webpush.sendNotification(subscription, body, options);
 
     constructor() {
@@ -20,7 +19,6 @@ class PushService {
             webpush.setVapidDetails(VAPID_SUBJECT || `mailto:${SMTP_USER || "admin@chronos.local"}`, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
             this.#enabled = true;
         } catch (err) {
-            // Wrong keys must not stop the whole service: the rest of the API works without push.
             logger.error({ err: err.message }, "invalid VAPID configuration, push notifications are disabled");
         }
     }
@@ -42,10 +40,6 @@ class PushService {
         await PushSubscription.deleteOne({ endpoint, user_id: userId });
     }
 
-    /**
-     * Sends the payload to every browser of the users. Never throws: a push is a bonus on top of everything else.
-     * Subscriptions the browser has revoked (404 / 410) are removed.
-     */
     async sendToUsers(userIds, payload) {
         if (!this.#enabled || !userIds.length) return;
 

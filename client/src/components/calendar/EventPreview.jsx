@@ -43,7 +43,6 @@ export default function EventPreview({
     }, [onClose]);
     const [confirmDelete, setConfirmDelete] = useState(false);
     const calendar = calendars.find((item) => item.id === event.calendarId);
-    // An event the user is invited to belongs to someone else's calendar.
     const calendarName = calendar?.name ?? (event.myStatus ? 'Invitation' : 'Calendar');
     const colors = EVENT_COLORS[event.color] ?? EVENT_COLORS.blue;
     const attendees = event.attendees ?? [];
@@ -148,7 +147,6 @@ export default function EventPreview({
                     </div>
                 )}
 
-                {/* Without the right to change the task it only shows the state. */}
                 {category === 'task' && (
                     <label className={`event-preview-completion ${event.readonly ? 'is-readonly' : ''}`}>
                         <input

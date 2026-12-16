@@ -1,4 +1,3 @@
-/* Links to calls can be hundreds of characters long: one line is enough. */
 .event-location-link {
     display: inline-block;
     max-width: 100%;

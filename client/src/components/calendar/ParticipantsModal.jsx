@@ -6,8 +6,6 @@ import InviteParticipants from './InviteParticipants';
 import ModalFrame from './ModalFrame';
 import './EventForm.css';
 
-// The people of a saved arrangement, edited apart from the arrangement itself.
-// onSave receives the new list; nothing is sent before that.
 export default function ParticipantsModal({ event, onSave, onClose }) {
     const [attendees, setAttendees] = useState(event.attendees);
     const [email, setEmail] = useState('');
@@ -26,7 +24,6 @@ export default function ParticipantsModal({ event, onSave, onClose }) {
         setEmail('');
     };
 
-    // A rejected onSave (request error, shown as a toast) leaves the window open for another try.
     const submit = async (submitEvent) => {
         submitEvent.preventDefault();
         if (saving || !canSave) return;

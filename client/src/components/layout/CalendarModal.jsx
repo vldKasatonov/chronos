@@ -7,8 +7,6 @@ import { FIELD_LIMITS } from '../../utils/fieldLimits';
 import CalendarModalFrame from './CalendarModalFrame';
 import CalendarParticipants from './CalendarParticipants';
 
-// People are invited here only to a new calendar, later they are edited apart from it: see CalendarParticipantsModal.
-// The national holidays calendar has only a color to choose: the rest of it is the same for everyone.
 export default function CalendarModal({ calendar = null, onSave, onClose }) {
     const isHolidays = calendar?.type === 'holidays';
     const [name, setName] = useState(calendar?.name ?? '');
@@ -19,7 +17,6 @@ export default function CalendarModal({ calendar = null, onSave, onClose }) {
     const [participantError, setParticipantError] = useState('');
     const [saving, setSaving] = useState(false);
     const [errors, setErrors] = useState({});
-    // A saved calendar has something to save only after a real change.
     const canSave = !calendar
         || name.trim() !== calendar.name
         || description.trim() !== calendar.description
@@ -49,8 +46,6 @@ export default function CalendarModal({ calendar = null, onSave, onClose }) {
                 participants,
             });
         } catch (error) {
-            // The request error is shown as a toast, validation errors also under their fields;
-            // the form stays open for another try.
             const { name: nameError, description: descriptionError } = getFieldErrors(error);
             setErrors({ name: nameError, description: descriptionError });
             submittingRef.current = false;

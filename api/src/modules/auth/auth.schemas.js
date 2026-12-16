@@ -19,7 +19,6 @@ const signUp = z.object({
     region,
 });
 
-// The client may send "username" (old contract) or "identifier" (username or email).
 const signIn = z.object({
     identifier: z.string().trim().toLowerCase().min(1).max(254).optional(),
     username: z.string().trim().toLowerCase().min(1).max(254).optional(),

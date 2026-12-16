@@ -44,7 +44,6 @@
     opacity: 0.68;
 }
 
-/* On white, so it is visible on every event color, red included. */
 .event-chip-overdue {
     float: right;
     width: 14px;

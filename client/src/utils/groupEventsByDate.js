@@ -1,7 +1,5 @@
 import { getStartTime } from './eventPeriod';
 
-// Events by local day (yyyy-mm-dd); an event of several days is listed on each of them.
-// One that ends exactly at midnight takes no time of the day that begins then.
 export function groupEventsByDate(events) {
     const map = new Map();
 

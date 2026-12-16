@@ -50,15 +50,12 @@ class AuthService {
             throw err;
         }
 
-        // The main calendar is created together with the user. If it fails, the user can still sign up:
-        // CalendarsService.list() creates a missing main calendar on the first request.
         try {
             await calendarsService.createMainCalendar(user._id, `${first_name} ${last_name}`);
         } catch (err) {
             logger.error({ err, userId: user.id }, "failed to create main calendar");
         }
 
-        // The account is created even when the mail is down: the user asks for a new code later.
         let verificationSent = true;
         try {
             await this.#sendOtp(user, EMAIL_VERIFICATION);
@@ -74,8 +71,6 @@ class AuthService {
     async signIn({ identifier, password }) {
         const user = await UserModel.findOne({ $or: [{ username: identifier }, { email: identifier }] })
             .select("+password_hash");
-        // The same message and the same warning for "no such user" and "wrong password":
-        // the client must not learn which accounts exist, but we want to see brute-force attempts.
         const isValid = user && await bcrypt.compare(password, user.password_hash);
         if (!isValid) {
             logger.warn({ userId: user?.id }, "failed sign in");
@@ -83,8 +78,6 @@ class AuthService {
         }
 
         if (!user.is_verified) {
-            // The password is right, so this browser may confirm the email: the controller gives it the
-            // confirmation cookie. A new code goes out only when no code from before can still be entered.
             if (!await otpService.hasActive(user._id, EMAIL_VERIFICATION)) {
                 try {
                     await this.#sendOtp(user, EMAIL_VERIFICATION);
@@ -112,7 +105,6 @@ class AuthService {
 
         const stored = await tokenService.consumeRefreshToken(refreshToken);
         if (!stored) {
-            // A valid but already used refresh token means it was probably stolen: close all sessions of the user.
             logger.warn({ userId: payload.sub }, "refresh token reuse detected, all sessions revoked");
             await tokenService.revokeAllForUser(payload.sub);
             throw createHttpError.Unauthorized();
@@ -127,7 +119,6 @@ class AuthService {
         return { ...tokens, user: toUserDto(user) };
     }
 
-    // The account waiting for confirmation (its id comes from the confirmation cookie).
     async #pendingUser(userId) {
         const user = await UserModel.findById(userId);
         if (!user) throw createHttpError.Unauthorized(pendingVerification.EXPIRED_MESSAGE);
@@ -137,10 +128,8 @@ class AuthService {
 
     async getVerificationStatus(userId) {
         const user = await this.#pendingUser(userId);
-        // In full: only the browser that has just proven the password asks, and it must be able to spot a typo.
         return {
             email: user.email,
-            // false when the last code expired or ran out of attempts: only a new code helps then.
             code_active: await otpService.hasActive(user._id, EMAIL_VERIFICATION),
             resend_in: await otpService.resendIn(user._id, EMAIL_VERIFICATION),
         };
@@ -154,8 +143,6 @@ class AuthService {
         user.is_verified = true;
         logger.info({ userId: user.id }, "email verified");
 
-        // Invitations to calendars sent to this address before registration are accepted only now,
-        // when the owner of the address has proven it.
         try {
             await calendarsService.claimPendingInvites(user);
         } catch (err) {
@@ -165,7 +152,6 @@ class AuthService {
         return toUserDto(user);
     }
 
-    // Sends a new code unless the last one went out less than a minute ago; returns the seconds to the next one.
     async resendOtp({ userId }) {
         const user = await this.#pendingUser(userId);
         const sent = await this.#sendOtp(user, EMAIL_VERIFICATION);
@@ -191,7 +177,6 @@ class AuthService {
     }
 
     async #sendOtp(user, purpose) {
-        // No code within a minute of the last one.
         const code = await otpService.issue(user._id, purpose);
         if (!code) return false;
 

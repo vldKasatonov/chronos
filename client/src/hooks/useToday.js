@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 
-// Today's date for highlighting "today"; it moves on by itself after midnight.
 export function useToday() {
     const [today, setToday] = useState(() => new Date());
 

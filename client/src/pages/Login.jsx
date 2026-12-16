@@ -13,7 +13,6 @@ export default function Login() {
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
     const location = useLocation();
-    // Keeps the query too: a link from an email (/calendar?event=<id>) opens that event after sign-in.
     const from = location.state?.from;
     const destination = from?.pathname ? `${from.pathname}${from.search ?? ''}` : '/';
 
@@ -38,7 +37,6 @@ export default function Login() {
             navigate(destination, { replace: true });
         } catch (error) {
             if (isEmailNotVerifiedError(error)) {
-                // The API has set the confirmation cookie for this account and sent a code if none is valid.
                 navigate('/verify-email');
                 return;
             }

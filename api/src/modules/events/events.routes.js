@@ -30,7 +30,6 @@ router.get(
 
 router.patch(
     "/:id",
-    // The body is validated in the service: its fields depend on the category of the saved event.
     validate(schemas.eventParams, "params"),
     controller.updateEvent
 );
@@ -66,7 +65,6 @@ router.delete(
     controller.unshareEvent
 );
 
-// Chat of the event: GET / POST /events/:id/messages
 router.use(
     "/:id/messages",
     validate(schemas.eventParams, "params"),

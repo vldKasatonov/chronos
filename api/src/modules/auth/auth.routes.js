@@ -29,7 +29,6 @@ router.post(
     controller.refresh
 );
 
-// The account being confirmed comes from the confirmation cookie set on sign-up or sign-in, never from the body.
 router.get(
     '/verification',
     pendingVerification.require,

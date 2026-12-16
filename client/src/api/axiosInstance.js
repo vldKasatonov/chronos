@@ -5,23 +5,18 @@ import { notifyApiError } from './errors';
 const instance = axios.create({
     baseURL: (import.meta.env.VITE_API_URL || 'http://localhost:3000/api').replace(/\/+$/, ''),
     timeout: 15000,
-    // The refresh token lives in an httpOnly cookie set by the API.
     withCredentials: true,
     headers: {
         'Content-Type': 'application/json',
     },
 });
 
-// Auth form requests show their errors inside the form, not as a toast.
 const AUTH_FORM_PATH = /\/auth\/(?:sign-in|sign-up|verification|verify-email|resend-otp|forgot-password|reset-password)(?:[?#]|$)/i;
-// A 401 from these must not start another refresh.
 const NO_REFRESH_PATH = /\/auth\/(?:sign-in|sign-up|refresh|sign-out)(?:[?#]|$)/i;
-// A 401 from these is about the email confirmation session, not the signed-in session.
 const CONFIRMATION_PATH = /\/auth\/(?:verification|verify-email|resend-otp)(?:[?#]|$)/i;
 
 let refreshPromise = null;
 
-// One refresh at a time: parallel 401 responses wait for the same request.
 export function refreshSession() {
     refreshPromise ??= instance.post('/auth/refresh')
         .then(({ data }) => {
@@ -49,7 +44,6 @@ instance.interceptors.response.use(
         const requestPath = config.url ?? '';
 
         if (CONFIRMATION_PATH.test(requestPath)) {
-            // Handled by the confirmation page itself.
         } else if (error.response?.status === 401 && getToken() && !config._retried && !NO_REFRESH_PATH.test(requestPath)) {
             config._retried = true;
             try {
@@ -63,7 +57,6 @@ instance.interceptors.response.use(
             clearSession();
         }
 
-        // Background requests (polling) pass { silent: true }: their failures are not shown as toasts.
         if (!config.silent && !AUTH_FORM_PATH.test(requestPath) && !/\/auth\/(?:refresh|sign-out)/i.test(requestPath)) {
             notifyApiError(error);
         }

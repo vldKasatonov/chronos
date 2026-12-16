@@ -1,7 +1,6 @@
 const CATEGORIES = { ARRANGEMENT: "arrangement", REMINDER: "reminder", TASK: "task" };
 const ATTENDEE_STATUSES = { PENDING: "pending", ACCEPTED: "accepted", DECLINED: "declined" };
 
-// Same as the default in Google Calendar.
 const DEFAULT_ARRANGEMENT_DURATION_MS = 60 * 60 * 1000;
 const MAX_RANGE_DAYS = 400;
 const MAX_ATTENDEES = 50;

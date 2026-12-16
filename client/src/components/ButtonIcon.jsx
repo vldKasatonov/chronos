@@ -7,7 +7,6 @@ const PATHS = {
     leave: 'M10 17l5-5-5-5M15 12H3M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4',
 };
 
-// The line icon of a button. Screen readers skip it: the text or the aria-label of the button says the same.
 export default function ButtonIcon({ name, size = 16 }) {
     return (
         <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"

@@ -73,7 +73,6 @@
 .event-form-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    /* A note under one field must not stretch the other. */
     align-items: start;
     gap: var(--space-m);
 }
@@ -96,7 +95,6 @@
     font-family: var(--font-main);
 }
 .event-form-field textarea { resize: none; }
-/* The field looks like the others of the form; its list is the one of the country in the profile. */
 .event-form .search-select {
     gap: 6px;
 }
@@ -166,7 +164,6 @@
 .event-form-colors button.is-selected {
     box-shadow: 0 0 0 3px var(--color-primary-dark);
 }
-/* The color of the calendar stands apart from the palette. */
 .event-form-colors .event-form-default-color {
     display: inline-flex;
     align-items: center;

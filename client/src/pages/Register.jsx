@@ -17,7 +17,6 @@ export default function Register() {
         email: '',
         password: '',
         confirmPassword: '',
-        // No country is preselected: the user has to choose one.
         region: '',
     });
     const [errors, setErrors] = useState({});
@@ -48,14 +47,10 @@ export default function Register() {
                 password: formData.password,
                 region: formData.region,
             });
-            // The API sends a confirmation code; login is refused until it is entered.
-            // verification_sent is false when the email could not be sent.
             const codeSent = created?.verification_sent !== false;
-            // The email itself is not passed: the API knows the account from its confirmation cookie.
             navigate('/verify-email', { replace: true, state: { codeSent } });
         } catch (error) {
             const normalized = normalizeApiError(error);
-            // Errors about fields are shown under them; a toast only for the rest (taken username, no connection).
             if (Object.keys(normalized.fieldErrors).length) {
                 setErrors((current) => ({ ...current, ...normalized.fieldErrors }));
             } else {

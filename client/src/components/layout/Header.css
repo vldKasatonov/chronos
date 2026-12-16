@@ -121,7 +121,6 @@
     display: block;
 }
 
-/* Touch screens have no hover: a tap would leave the hint open. */
 @media (hover: hover) {
     .header-create-button:hover .header-create-hint {
         display: block;
@@ -284,7 +283,6 @@
     box-shadow: 0 14px 32px rgba(43, 43, 43, 0.18);
 }
 
-/* With the header in one row there is room for longer titles than the field itself gives. */
 @media (min-width: 1331px) {
     .header-search-results {
         left: auto;
@@ -410,7 +408,6 @@
     border-radius: 50%;
 }
 
-/* One row. */
 @media (min-width: 1331px) {
     .header {
         flex-wrap: nowrap;
@@ -425,12 +422,10 @@
     }
 
     .header-profile-text {
-        /* Grows with the window, the title keeps the room for two months. */
         max-width: clamp(104px, calc(100vw - 1227px), 146px);
     }
 }
 
-/* One row without spare room: the search is a round button that opens on focus. */
 @media (min-width: 1331px) and (max-width: 1520px) {
     .header-search-container {
         flex-basis: 42px;
@@ -452,14 +447,12 @@
     }
 }
 
-/* Two rows: the title with the notifications and the profile, then the calendar controls. */
 @media (max-width: 1330px) {
     .header {
         gap: 10px;
     }
 
     .header-title {
-        /* Leaves room only for the menu, notifications and profile buttons. */
         flex-basis: calc(100% - 330px);
         order: 1;
     }
@@ -492,7 +485,6 @@
     }
 }
 
-/* The second row is at its narrowest: the sidebar is still open, or the window is almost a phone. */
 @media (min-width: 901px) and (max-width: 1000px), (min-width: 601px) and (max-width: 700px) {
     .header-search-container {
         flex-basis: 80px;
@@ -525,7 +517,6 @@
     }
 }
 
-/* Phones: only the picture is left of the profile, the calendar controls always take two rows. */
 @media (max-width: 600px) {
     .header-profile-trigger {
         padding: 0;
@@ -554,7 +545,6 @@
     }
 
     .header-search-container {
-        /* Too wide for the row above, so it always starts the next one together with Create event. */
         flex: 1 1 calc(100% - 180px);
         max-width: none;
         order: 6;

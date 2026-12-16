@@ -41,7 +41,6 @@ function useMaxVisible(gridRef, weekCount) {
     return maxVisible;
 }
 
-// A day number and "+N more" open the week of that day, the free space of a day creates an event in it.
 export default function MonthView({ date, events, onSelectDate, onOpenWeek, onEditEvent }) {
     const gridRef = useRef(null);
 

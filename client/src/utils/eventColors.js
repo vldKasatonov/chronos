@@ -1,4 +1,3 @@
-// Palette of calendars and events; the API stores the hex value of bg.
 export const EVENT_COLORS = {
     blue: { bg: '#3A6FD8', fg: '#ffffff' },
     red: { bg: '#F3000E', fg: '#ffffff' },

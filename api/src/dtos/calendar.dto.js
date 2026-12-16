@@ -1,6 +1,5 @@
 const { ROLES, TYPES } = require("../modules/calendars/calendar.constants");
 
-// Short form for lists. "member" is the entry of the current user from calendar.members.
 const toCalendarDto = (calendar, member) => ({
     id: calendar._id,
     name: calendar.name,
@@ -14,8 +13,6 @@ const toCalendarDto = (calendar, member) => ({
     can_be_deleted: calendar.type !== TYPES.MAIN && member.role === ROLES.OWNER,
 });
 
-// Full form with the members list. Pending invites and the emails of others are visible to the owner only:
-// he is the one who invites by email.
 const toCalendarDetailsDto = (calendar, member) => ({
     ...toCalendarDto(calendar, member),
     members: calendar.members

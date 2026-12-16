@@ -17,7 +17,6 @@ const FEATURES = [
     },
 ];
 
-// The public main page: what guests see at "/". Signed-in users get the calendar there.
 export default function Home() {
     return (
         <main className="home">

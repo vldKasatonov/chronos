@@ -4,7 +4,6 @@
     z-index: 1;
     display: flex;
     flex-direction: column;
-    /* Tight enough to fit a small laptop screen without scrolling. */
     gap: 12px;
     height: 100vh;
     height: 100dvh;

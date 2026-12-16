@@ -9,7 +9,6 @@ const logger = createLogger("messages");
 const AUTHOR_FIELDS = "first_name last_name";
 
 class MessagesService {
-    // The newest "limit" messages (or the ones before "before"), returned oldest first, like they are shown in a chat.
     async list(userId, eventId, { before, limit }) {
         await eventsService.assertCanRead(userId, eventId);
 
@@ -32,7 +31,6 @@ class MessagesService {
         await message.populate("author_id", AUTHOR_FIELDS);
 
         const dto = toMessageDto(message);
-        // Everybody who has the event open gets the message at once, without polling.
         realtime.emitToEvent(eventId, "message:new", dto);
         logger.debug({ userId, eventId, messageId: message.id }, "message sent");
 

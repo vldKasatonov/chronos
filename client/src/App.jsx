@@ -14,7 +14,6 @@ import NotFound from './pages/NotFound'
 import ErrorBoundary from './components/ErrorBoundary'
 import { NetworkStatus, ToastViewport } from './components/feedback/GlobalFeedback'
 
-// Sends a renamed page to its new address, keeping the query, hash and state (e.g. where to go after sign-in).
 function RenamedRoute({ to }) {
   const { search, hash, state } = useLocation();
   return <Navigate to={{ pathname: to, search, hash }} state={state} replace />;
@@ -32,12 +31,10 @@ function App() {
               <Route path="/sign-in" element={<Login />} />
               <Route path="/sign-up" element={<Register />} />
               <Route path="/verify-email" element={<VerifyEmail />} />
-              {/* Old addresses, kept for bookmarks and links already sent. */}
               <Route path="/login" element={<RenamedRoute to="/sign-in" />} />
               <Route path="/register" element={<RenamedRoute to="/sign-up" />} />
             </Route>
 
-            {/* The calendar for a signed-in user, the public main page for a guest. */}
             <Route path="/" element={<HomeRoute />} />
 
             <Route element={<ProtectedRoute />}>

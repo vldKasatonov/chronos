@@ -4,8 +4,6 @@ import { addParticipant, getCalendarParticipants, planParticipantChanges } from 
 import CalendarModalFrame from './CalendarModalFrame';
 import CalendarParticipants from './CalendarParticipants';
 
-// The people of a saved calendar, edited apart from the calendar itself.
-// onSave receives the new list; nothing is sent before that.
 export default function CalendarParticipantsModal({ calendar, onSave, onClose }) {
     const [participants, setParticipants] = useState(() => getCalendarParticipants(calendar));
     const [draft, setDraft] = useState({ email: '', role: 'viewer' });
@@ -31,14 +29,12 @@ export default function CalendarParticipantsModal({ calendar, onSave, onClose })
     const submit = async (event) => {
         event.preventDefault();
         if (saving || !canSave) return;
-        // An email that is typed but not added yet is saved too.
         const wanted = draft.email.trim() ? add() : participants;
         if (!wanted) return;
         setSaving(true);
         try {
             await onSave(wanted);
         } catch {
-            // The request error is shown as a toast, the window stays open for another try.
             setSaving(false);
         }
     };

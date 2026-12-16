@@ -60,7 +60,6 @@ export default function EventForm({
         titleRef.current?.focus();
     }, []);
 
-    // A saved event has something to save only after a real change.
     const canSave = !event || hasFormChanges(initialForm, form);
     const selectedCalendar = calendars.find((calendar) => calendar.id === form.calendarId);
     const calendarOptions = editableCalendars.map((calendar) => ({
@@ -98,7 +97,6 @@ export default function EventForm({
         setErrors((current) => ({ ...current, end: undefined }));
     };
 
-    // The people of the arrangement together with the email that is typed but not added yet.
     const withTypedInvitees = () => addInvitees(form.attendees, form.inviteEmail, getCurrentUser()?.email);
 
     const invite = () => {
@@ -137,7 +135,6 @@ export default function EventForm({
         return Object.keys(nextErrors).length === 0;
     };
 
-    // A rejected onSubmit (request error, shown as a toast) leaves the form open for another try.
     const submit = async (submitEvent) => {
         submitEvent.preventDefault();
         if (saving || !canSave || !validate()) return;
@@ -150,11 +147,9 @@ export default function EventForm({
                 description: form.description.trim(),
                 location: form.category === 'arrangement' ? getFormLocation(form) : '',
                 attendees: withTypedInvitees().attendees,
-                // Empty means "use the calendar color", which follows later changes of the calendar.
                 color: form.color,
             });
         } catch (error) {
-            // Validation errors of the API go under their fields; the toast shows the rest.
             setErrors((current) => ({ ...current, ...eventFormErrorsFromApi(getFieldErrors(error), form.category) }));
             setSaving(false);
         }
@@ -173,7 +168,6 @@ export default function EventForm({
 
     return (
         <form className={`event-form ${compact ? 'is-compact' : ''}`} onSubmit={submit} noValidate>
-            {/* The category is chosen once: a saved arrangement does not become a task. */}
             {!event && (
                 <div className="event-category-switch" role="group" aria-label="Event category">
                     {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
@@ -238,7 +232,6 @@ export default function EventForm({
                         {errors.location && <small className="event-form-error">{errors.location}</small>}
                     </div>
                     {descriptionField}
-                    {/* The people of a saved arrangement are edited apart from it: see ParticipantsModal. */}
                     {!event && (
                         <InviteParticipants
                             attendees={form.attendees}
@@ -290,7 +283,6 @@ export default function EventForm({
                 </>
             )}
 
-            {/* Chosen once, like the category: moving a saved event would take it away from the people of its calendar. */}
             {!event && (
                 <SearchSelect label="Calendar" name="event-calendar" value={form.calendarId} options={calendarOptions}
                     error={errors.calendarId} onChange={(value) => change('calendarId', value)} />

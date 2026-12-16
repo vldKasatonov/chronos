@@ -53,7 +53,6 @@ export default function Profile() {
                 notifySuccess('Your changes are saved.');
             }
         } catch (error) {
-            // Errors about fields are shown under them, a toast is only for the rest.
             const fieldErrors = error.response?.status === 409
                 ? { login: 'This username is already taken.' }
                 : getFieldErrors(error);
@@ -67,7 +66,6 @@ export default function Profile() {
     const handleLogout = async () => {
         setLoggingOut(true);
         try {
-            // The protected route opens the main page when the session is gone.
             await logout();
         } finally {
             setLoggingOut(false);
@@ -99,7 +97,6 @@ export default function Profile() {
                     </div>
 
                     <form className="profile-form" onSubmit={handleSubmit}>
-                        {/* The fields that can be changed go first. */}
                         <div className="profile-fields-grid">
                             <Input label="Username" name="login" value={formData.login} error={errors.login}
                                 onChange={(event) => change('login', event.target.value)}

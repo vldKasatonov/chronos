@@ -27,7 +27,6 @@ class UserService {
         try {
             await user.save();
         } catch (err) {
-            // Somebody took the username between the check and the save.
             if (err.code === 11000) throw createHttpError.Conflict("Username is already taken");
             throw err;
         }

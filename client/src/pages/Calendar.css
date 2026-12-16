@@ -5,7 +5,6 @@
     min-height: 0;
 }
 
-/* Only for screen readers. */
 .calendar-loading {
     position: absolute;
     width: 1px;
@@ -15,8 +14,6 @@
     white-space: nowrap;
 }
 
-/* While the events load: empty shapes instead of the dates and no events. The view itself stays, so nothing moves
-   and the week keeps its scroll position. A quick answer only dims the shapes for a moment. */
 .calendar-view-area {
     --loading-color: rgba(101, 150, 243, 0.28);
 }

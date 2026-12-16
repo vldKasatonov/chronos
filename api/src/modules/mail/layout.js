@@ -1,7 +1,5 @@
 const { escapeHtml } = require('../../utils/string');
 
-// The site's colours (client/src/index.css). Mail clients ignore <style> and CSS variables in many cases,
-// so every rule is written inline and the layout is built from tables.
 const COLORS = {
     bg: "#C4F6FD",
     surface: "#FFFFFF",
@@ -15,7 +13,6 @@ const FONT = "'Poppins', 'Segoe UI', Arial, Helvetica, sans-serif";
 const paragraph = (html, style = "") =>
     `<p style="margin:0 0 14px;font-family:${FONT};font-size:15px;line-height:1.6;color:${COLORS.text};${style}">${html}</p>`;
 
-// The code as a line of text, set apart but not looking like boxes to type into.
 function codeBlock(code) {
     return `<p style="margin:4px 0 18px;padding:14px 0;font-family:${FONT};font-size:30px;font-weight:700;` +
         `letter-spacing:10px;text-align:center;color:${COLORS.primaryDark};background:${COLORS.codeBg};` +
@@ -23,7 +20,6 @@ function codeBlock(code) {
 }
 
 function button({ label, url }) {
-    // Centred in the card (align and auto margins: older mail clients read only one of them).
     return `<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:6px auto 18px">` +
         `<tr><td style="border-radius:999px;background:${COLORS.primaryDark}">` +
         `<a href="${escapeHtml(url)}" style="display:inline-block;padding:12px 28px;font-family:${FONT};` +
@@ -31,11 +27,6 @@ function button({ label, url }) {
         `${escapeHtml(label)}</a></td></tr></table>`;
 }
 
-/**
- * A whole email in the style of the site, written as a letter: the site name on the light blue background,
- * then a white rounded card with a greeting, the message, an optional code or button and a sign-off.
- * `lines` are paragraphs of trusted HTML (escape the values in them).
- */
 function renderEmail({ preheader = "", lines = [], code, action, footnote, siteUrl }) {
     return `<!DOCTYPE html>
 <html lang="en">

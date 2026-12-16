@@ -5,7 +5,6 @@
     min-height: 100dvh;
     align-items: center;
     justify-items: center;
-    /* The top keeps room for the "Back to home" button. */
     padding: 84px clamp(24px, 4vw, 56px) clamp(24px, 4vw, 56px);
     overflow: hidden;
     background:
@@ -24,7 +23,6 @@
     width: min(100%, 900px);
 }
 
-/* In the top left corner of the page, like on the sign-in and sign-up pages. */
 .profile-back {
     position: absolute;
     top: var(--space-l);

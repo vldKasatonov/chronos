@@ -12,7 +12,6 @@ const countryNames = new Intl.DisplayNames(['en'], { type: 'region' });
 
 const byRole = (a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role);
 
-// The current user goes first whatever the role is, the others go by role: owner, editors, viewers.
 const sortMembers = (members, currentUserId) => [...members].sort((a, b) =>
     Number(b.userId === currentUserId) - Number(a.userId === currentUserId) || byRole(a, b));
 
@@ -51,9 +50,6 @@ function Confirm({ calendar, action, onCancel, onConfirm }) {
     );
 }
 
-// What is known about a calendar; the owner can go on to editing or delete it (not the main one), a member can leave it.
-// Everyone can change the color of the national holidays for himself.
-// "details" is the calendar with its members, null while it is loading.
 export function CalendarInfoContent({ calendar, details, currentUserId, closeRef, onClose, onEdit, onEditParticipants, onAskDelete, onAskLeave }) {
     const isHolidays = calendar.type === 'holidays';
     const isOwner = calendar.role === 'owner';
@@ -87,7 +83,6 @@ export function CalendarInfoContent({ calendar, details, currentUserId, closeRef
                             {!details && <span>Loading...</span>}
                             {details && sortMembers(details.members, currentUserId).map((member) => (
                                 <span key={member.userId}>
-                                    {/* Only the owner, who invites people, gets their emails. */}
                                     <Person name={member.name} email={member.email} avatar={member.avatar}
                                         isYou={member.userId === currentUserId} />
                                     <RoleBadge role={member.role} />

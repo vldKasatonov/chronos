@@ -4,8 +4,6 @@ import Person from '../Person';
 import AttendeeStatus from './AttendeeStatus';
 import './InviteParticipants.css';
 
-// The people of an arrangement: new ones are added by email, everyone can be removed.
-// email is the text being typed; invitedEmails are the people who were invited before the form was opened.
 export default function InviteParticipants({
     attendees, email, invitedEmails, error, onEmailChange, onInvite, onRemove,
 }) {
@@ -24,7 +22,6 @@ export default function InviteParticipants({
                 <input ref={inputRef} id={id} type="text" inputMode="email" autoComplete="off" value={email}
                     onChange={(event) => onEmailChange(event.target.value)}
                     onKeyDown={(event) => {
-                        // Enter adds the person instead of saving the event.
                         if (event.key !== 'Enter' || !email.trim()) return;
                         event.preventDefault();
                         invite();

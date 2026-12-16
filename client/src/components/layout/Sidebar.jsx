@@ -47,7 +47,6 @@ export default function Sidebar({
     onToggleCategory,
 }) {
     const shownCategories = EVENT_CATEGORY_OPTIONS.filter(({ value }) => categoryVisibility[value] !== false);
-    // The last shown category can't be turned off, otherwise the calendar would be empty.
     const isLastShown = (category) => shownCategories.length === 1 && shownCategories[0].value === category;
 
     return (

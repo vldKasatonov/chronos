@@ -9,7 +9,6 @@ import FloatingDots from '../components/FloatingDots';
 
 const RESPONSE_NAMES = { accepted: 'Accepted', declined: 'Declined' };
 
-// Unanswered invitations first, each group by date.
 const sortInvitations = (items) => [...items].sort((first, second) =>
     Number(second.myStatus === 'pending') - Number(first.myStatus === 'pending') ||
     first.date.localeCompare(second.date) ||
@@ -49,7 +48,6 @@ export default function Notifications() {
             setInvitations((current) => current.map((item) =>
                 item.id === event.id ? { ...item, myStatus: saved.myStatus ?? status } : item));
         } catch {
-            // The request error is shown as a toast.
         } finally {
             setAnswering(null);
         }

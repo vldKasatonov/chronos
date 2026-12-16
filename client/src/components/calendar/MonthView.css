@@ -144,7 +144,6 @@
         white-space: nowrap;
     }
 
-    /* The number keeps its size, the touch area covers the top of the cell. */
     .month-day-pill::after {
         position: absolute;
         inset: -4px -14px -8px -4px;

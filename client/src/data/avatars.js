@@ -11,7 +11,6 @@ import capricorn from '../assets/avatars/capricorn.svg';
 import aquarius from '../assets/avatars/aquarius.svg';
 import pisces from '../assets/avatars/pisces.svg';
 
-// The ids are the same as in api/src/modules/users/avatars.js.
 export const AVATARS = [
     { id: 'aries', label: 'Aries', src: aries },
     { id: 'taurus', label: 'Taurus', src: taurus },

@@ -1,5 +1,3 @@
-// Conversion between the API format (snake_case, UTC ISO dates, #rrggbb colors)
-// and the format the calendar UI works with (camelCase, local dates and "HH:MM" times, named colors).
 import { EVENT_COLORS } from '../utils/eventColors';
 import { ALL_DAY_REMINDER_TIME } from '../utils/eventPeriod';
 
@@ -16,7 +14,6 @@ const hexToRgb = (hex) => {
     return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
 };
 
-// Named UI color closest to an API color; exact matches win.
 export function hexToColorName(hex) {
     const rgb = hexToRgb(hex);
     if (!rgb) return DEFAULT_COLOR;
@@ -38,23 +35,18 @@ export function colorNameToHex(name) {
     return (EVENT_COLORS[name] ?? EVENT_COLORS[DEFAULT_COLOR]).bg.toLowerCase();
 }
 
-// "2026-12-24" in the local time zone.
 const toLocalDateKey = (date) =>
     `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
 const toLocalTime = (date) => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 
-// All-day events are stored from 00:00Z of the first day to 23:59:59.999Z of the last one:
-// their UTC date part is the calendar date.
 const toUtcDateKey = (date) => date.toISOString().slice(0, 10);
 
-// Local date + "HH:MM" -> UTC ISO string for the API.
 export const toApiDateTime = (dateKey, time) => new Date(`${dateKey}T${time}:00`).toISOString();
 
 export function calendarFromApi(calendar) {
     let type = CALENDAR_TYPE_FROM_API[calendar.type] ?? 'custom';
     const isHolidays = type === 'holidays';
-    // The main calendar is special only for its owner, for others it is an ordinary shared calendar.
     if (type === 'main' && calendar.role !== 'owner') type = 'custom';
     return {
         id: String(calendar.id),
@@ -73,7 +65,6 @@ export function calendarFromApi(calendar) {
         members: (calendar.members ?? []).map((member) => ({
             userId: String(member.user_id),
             name: [member.first_name, member.last_name].filter(Boolean).join(' '),
-            // Comes only to the owner of the calendar and about oneself.
             email: member.email ?? '',
             avatar: member.avatar ?? null,
             role: member.role,
@@ -94,12 +85,10 @@ export function calendarToApi({ name, description, color }) {
     return payload;
 }
 
-// Every category has its own times; the empty ones are the fields of the others.
 const NO_TIMES = { start: '', end: '', reminderTime: '', dueDate: '' };
 
 function timesFromApi(event) {
     const start = new Date(event.start_at);
-    // Whole days are kept as UTC days, everything else as exact moments.
     const day = toUtcDateKey(start);
     if (event.category === 'holiday') return { ...NO_TIMES, date: day, endDate: day };
     if (event.category === 'task') return { ...NO_TIMES, date: day, endDate: day, dueDate: day };
@@ -117,12 +106,10 @@ export function eventFromApi(event) {
         calendarId: String(event.calendar_id),
         title: event.title,
         description: event.description ?? '',
-        // National holidays are shown and filtered as reminders of the whole day.
         category: event.category === 'holiday' ? 'reminder' : event.category,
         ...timesFromApi(event),
         color: hexToColorName(event.color),
         colorHex: event.color ?? null,
-        // Empty when the event takes the color of its calendar: the form keeps it so.
         ownColor: event.has_own_color ? hexToColorName(event.color) : '',
         location: event.location ?? '',
         attendees: (event.attendees ?? []).map((attendee) => ({
@@ -145,7 +132,6 @@ export function eventFromApi(event) {
     };
 }
 
-// The fields only this category has, from the event form. The API refuses the ones of another category.
 const CATEGORY_FIELDS_TO_API = {
     arrangement: (event) => ({
         location: (event.location ?? '').trim(),
@@ -159,7 +145,6 @@ const CATEGORY_FIELDS_TO_API = {
     task: (event) => ({ start_at: event.dueDate }),
 };
 
-// Fields shared by create and update.
 function eventFieldsToApi(event) {
     return {
         title: event.title.trim(),
@@ -169,7 +154,6 @@ function eventFieldsToApi(event) {
     };
 }
 
-// Body of POST /events. Invitations go with arrangements only.
 export function eventToCreatePayload(event) {
     const payload = { ...eventFieldsToApi(event), category: event.category };
     if (payload.color === null) delete payload.color;
@@ -180,12 +164,8 @@ export function eventToCreatePayload(event) {
     return payload;
 }
 
-// Body of PATCH /events/:id. The category and the calendar of a saved event never change,
-// and a task is marked as completed in its card (see setTaskCompleted).
 export const eventToUpdatePayload = eventFieldsToApi;
 
-// Query of GET /events for a visible range of local days, both included.
-// Local midnights are sent as exact moments: plain dates would be read as UTC days by the API.
 export function eventRangeToQuery({ from, to, calendarIds, categories }) {
     const query = {};
     if (from) {

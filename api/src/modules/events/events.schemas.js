@@ -10,14 +10,12 @@ const {
 
 const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
 
-// "2026-12-24" for the due date of a task, "2026-12-24T18:30:00+01:00" / "...Z" for everything that has a time.
 const date = z.iso.date("Invalid date");
 const dateTime = z.iso.datetime({ offset: true, message: "Invalid date and time" });
 const dateInput = z.union([date, dateTime], "Invalid date");
 
 const attendeeEmails = z.array(email).max(MAX_ATTENDEES_PER_REQUEST);
 
-// Every category has the common fields and only the own ones after them.
 const common = {
     title: z.string("Title is required").trim().min(1, "Title is required").max(100, "Title must be at most 100 characters"),
     description: z.string().trim().max(2000, "Description must be at most 2000 characters"),
@@ -25,29 +23,23 @@ const common = {
 };
 
 const fields = {
-    // From a start to an end, in a place or online, with other people.
     [CATEGORIES.ARRANGEMENT]: {
         ...common,
         start_at: dateTime,
         end_at: dateTime,
-        // A place or the link of an online arrangement; links to calls (Teams) are long.
         location: z.string().trim().max(1000, "Location must be at most 1000 characters"),
         reminders: z.array(z.int().min(0).max(MAX_REMINDER_MINUTES)).max(MAX_REMINDERS),
     },
-    // A moment, or a whole day with the moment of the notification.
     [CATEGORIES.REMINDER]: { ...common, start_at: dateTime, is_all_day: z.boolean() },
-    // A due date and whether it is done.
     [CATEGORIES.TASK]: { ...common, start_at: date },
 };
 
 const optional = {
     description: common.description.default(""),
-    // Only here: a saved event stays in its calendar.
     calendar_id: objectId.optional(),
     color: common.color.optional(),
 };
 
-// Strict: a field of another category is an error, not something to ignore silently.
 const createEvent = z.discriminatedUnion("category", [
     z.strictObject({
         ...fields[CATEGORIES.ARRANGEMENT],
@@ -70,7 +62,6 @@ const createEvent = z.discriminatedUnion("category", [
 const toUpdate = shape => z.strictObject(shape).partial()
     .refine(data => Object.keys(data).length > 0, "At least one field is required");
 
-// By category of the saved event, which never changes. The service picks the schema after it has loaded the event.
 const updateEvent = {
     [CATEGORIES.ARRANGEMENT]: toUpdate(fields[CATEGORIES.ARRANGEMENT]),
     [CATEGORIES.REMINDER]: toUpdate(fields[CATEGORIES.REMINDER]),

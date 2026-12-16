@@ -29,7 +29,6 @@ const updateCalendar = z.object({
     color,
 }).partial().refine(data => Object.keys(data).length > 0, "At least one field is required");
 
-// :id is an ObjectId or the virtual "holidays" calendar.
 const calendarIdParams = z.object({ id: z.union([objectId, z.literal("holidays")]) });
 const realCalendarParams = z.object({ id: objectId });
 const memberParams = z.object({ id: objectId, userId: objectId });

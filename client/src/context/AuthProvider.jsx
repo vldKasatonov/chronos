@@ -16,7 +16,6 @@ export default function AuthProvider({ children }) {
             setSession({
                 isAuthenticated: isAuthenticated(),
                 user: getCurrentUser(),
-                // The user left on their own; false when the session has expired.
                 signedOut: signingOutRef.current && !isAuthenticated(),
             });
         };

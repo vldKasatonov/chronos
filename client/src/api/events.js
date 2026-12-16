@@ -8,7 +8,6 @@ import {
 
 const toEvents = (items) => (Array.isArray(items) ? items : []).map(eventFromApi);
 
-// Events of the visible days (both included) with national holidays, when the "holidays" id is in calendarIds.
 export async function fetchVisibleEvents({ from, to, calendarIds, silent = false }) {
     if (!Array.isArray(calendarIds) || calendarIds.length === 0) return [];
     const { data } = await http.get('/events', {
@@ -18,7 +17,6 @@ export async function fetchVisibleEvents({ from, to, calendarIds, silent = false
     return toEvents(data);
 }
 
-// Search by title, description and location in the given calendars, hidden ones included.
 export async function searchEvents(query, { calendarIds, categories } = {}) {
     const params = { q: query.trim() };
     if (calendarIds?.length) params.calendars = calendarIds.join(',');
@@ -37,13 +35,11 @@ export async function createEvent(values) {
     return eventFromApi(data);
 }
 
-// Saves the form values, without the people: see updateAttendees.
 export async function updateEvent(id, values) {
     const { data } = await http.patch(`/events/${id}`, eventToUpdatePayload(values));
     return eventFromApi(data);
 }
 
-// Invites and removes people until the arrangement has the wanted ones. event is how it was when the window opened.
 export async function updateAttendees(event, wanted) {
     const path = `/events/${event.id}`;
     let { data: saved } = await http.get(path);
@@ -64,8 +60,6 @@ export async function setTaskCompleted(id, completed) {
     return eventFromApi(data);
 }
 
-// What changed in the window (wanted) since it was opened (original). saved are the people the server has now:
-// someone may have joined or left meanwhile, and the API refuses to add or remove a person twice.
 export function planAttendeeChanges(original, saved, wanted) {
     const [before, now, after] = [original, saved, wanted].map((people) => people.map(({ email }) => email));
     return {

@@ -16,9 +16,6 @@ const TEMPLATES = {
     },
 };
 
-// Who the mail is from, as the inbox shows it: "Chronos <address>" instead of a bare address.
-// The address is the SMTP account (Gmail sends only from it or its verified aliases); SMTP_FROM may set
-// another address, or a whole "Name <address>" that is used as it is.
 function sender() {
     const from = process.env.SMTP_FROM || process.env.SMTP_USER;
     if (from?.includes("<")) return from;
@@ -73,8 +70,6 @@ class MailService {
             }));
     }
 
-    // when ("in 1 hour(s)") is for what starts later; a reminder itself is only a moment.
-    // A reminder of the whole day has no hour to tell about, only the day.
     async sendEventReminder(to, { eventTitle, startAt, timeZone, when, eventId, isReminder = false, isAllDay = false }) {
         const link = clientUrl(`/calendar?event=${eventId}`);
         const start = formatMoment(startAt, timeZone, !isAllDay);

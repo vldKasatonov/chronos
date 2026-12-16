@@ -7,7 +7,6 @@ const controller = require("./events.controller");
 
 const router = Router();
 
-// Public: the person with the link may not have an account yet.
 router.get(
     "/:token",
     validate(schemas.sharedParams, "params"),

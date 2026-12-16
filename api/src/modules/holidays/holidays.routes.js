@@ -7,7 +7,6 @@ const controller = require("./holidays.controller");
 
 const router = Router();
 
-// Public: the registration form needs the list before the user exists.
 router.get(
     "/countries",
     controller.countries

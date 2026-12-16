@@ -1,4 +1,3 @@
-/* Read by screen readers, not shown. */
 .visually-hidden {
     position: absolute;
     width: 1px;
@@ -14,7 +13,6 @@
 .code-input {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    /* Wider than the focus ring, so a lit box never touches its neighbours. */
     gap: 10px;
 }
 
@@ -35,7 +33,6 @@
     transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
 }
 
-/* The box the next digit goes to: darker border, tinted fill and a wide ring. */
 .code-input-box:focus {
     outline: 2px solid transparent;
     border-color: var(--color-primary-dark);
@@ -43,13 +40,11 @@
     box-shadow: 0 0 0 3px rgba(101, 150, 243, 0.35);
 }
 
-/* The digit in focus stays selected (a key replaces it): a soft highlight, not the bright text selection. */
 .code-input-box::selection {
     color: var(--color-text-dark);
     background: rgba(101, 150, 243, 0.25);
 }
 
-/* Under the row of boxes the message is centred, like the boxes themselves. */
 .code-input-field .form-error-text {
     padding-left: 0;
     text-align: center;

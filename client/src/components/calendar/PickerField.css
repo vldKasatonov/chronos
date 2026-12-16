@@ -32,7 +32,6 @@
     box-shadow: 0 12px 28px rgba(43, 43, 43, 0.16);
 }
 
-/* A popup wider than its field grows to the left in the right column. */
 .event-form-row > :last-child .picker-field-popup {
     right: 0;
     left: auto;
@@ -46,7 +45,6 @@
     gap: 4px;
 }
 
-/* A grey band, like the weekdays of the month. */
 .time-column-title {
     display: block;
     margin-bottom: 4px;
@@ -66,7 +64,6 @@
     padding: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    /* The same space on the left as the scrollbar takes on the right keeps the numbers under the title. */
     scrollbar-gutter: stable both-edges;
     list-style: none;
 }
@@ -103,7 +100,6 @@
     background: var(--color-primary-dark);
 }
 
-/* Six weeks high, so the arrows stay in place while the months change. */
 .date-popup {
     position: relative;
     width: 272px;
@@ -133,7 +129,6 @@
     background: none;
 }
 
-/* Here the chosen day is the value of the field, so it is filled even when it is today. */
 .date-popup .mini-calendar-day.is-selected {
     color: #ffffff;
     background: var(--color-primary-dark);

@@ -47,7 +47,6 @@ export function ToastViewport() {
             const id = `${Date.now()}-${Math.random()}`;
             const toast = { id, type, message };
             setToasts((current) => [
-                // A new success replaces the previous one, so repeated saves don't pile up.
                 ...current.filter((item) => type === 'error' || item.type === 'error').slice(-2),
                 toast,
             ]);

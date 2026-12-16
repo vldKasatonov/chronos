@@ -11,8 +11,6 @@
     box-shadow: 0 6px 24px rgba(101, 150, 243, 0.14);
 }
 
-/* Only the numbers of columns that divide 12 months into full rows. The width is the one of the grid, without the sidebar.
-   A bigger screen gets more columns, the months themselves stay small. */
 .year-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -123,7 +121,6 @@
     filter: brightness(0.94);
 }
 
-/* A ring, as in the month: the fill belongs to the events of the day. The white gap keeps it apart from a blue fill. */
 .year-day.is-today {
     font-weight: 700;
     box-shadow: inset 0 0 0 2px var(--color-primary-dark), inset 0 0 0 4px var(--color-surface);

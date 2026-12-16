@@ -1,7 +1,5 @@
-// Weeks start on Monday (0 = Sunday, 1 = Monday, as in Date.getDay()).
 export const WEEK_START = 1;
 
-// English with the day before the month: 16 Dec 2026.
 export const LOCALE = 'en-GB';
 
 const monthYearFormatter = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' });
@@ -18,12 +16,9 @@ export const isSameDay = (a, b) =>
 export const toKey = (date) =>
     `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
-// "HH:mm" in the local time zone.
 export const toTimeKey = (date) =>
     `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 
-// The start of a new event on the given day: the next :00 or :30 from now (22:03 -> 22:30, 22:30 -> 23:00).
-// Late in the evening that is already tomorrow, so an event for today moves there; another day stays.
 export const getNextHalfHour = (day, now = new Date()) => {
     const next = new Date(now.getFullYear(), now.getMonth(), now.getDate(),
         now.getHours(), now.getMinutes() < 30 ? 30 : 60);
@@ -77,7 +72,6 @@ export const getDaysLeft = (from, to) => {
     return Math.round((end - start) / 86400000);
 };
 
-// Mon, Tue ... or Mo, Tu ... where there is little space; with one letter T and S would repeat.
 export const getWeekdayLabels = (letters = 3) => {
     const formatter = new Intl.DateTimeFormat(LOCALE, { weekday: 'short' });
     return getWeekDays(new Date()).map((day) => formatter.format(day).slice(0, letters));
@@ -114,7 +108,6 @@ export function shiftDate(view, date, direction) {
     return new Date(date.getFullYear() + direction, date.getMonth(), 1);
 }
 
-// The days of the view together with the month of the small calendar in the sidebar.
 export function getLoadedRange(view, date) {
     const shown = getVisibleRange(view, date);
     const month = getVisibleRange('month', date);

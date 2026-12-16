@@ -43,7 +43,6 @@ class CalendarsService {
         }
     }
 
-    // All calendars of the user + the virtual holidays calendar of his region.
     async list(userId) {
         const user = await this.#getUser(userId);
         await this.createMainCalendar(userId, `${user.first_name} ${user.last_name}`);
@@ -76,7 +75,6 @@ class CalendarsService {
     }
 
     async update(userId, calendarId, updates) {
-        // The holidays calendar is the same for everyone, only its color is a personal setting.
         if (calendarId === HOLIDAYS_CALENDAR_ID) {
             if (Object.keys(updates).some(field => field !== "color")) {
                 throw createHttpError.BadRequest("Only the color of the holidays calendar can be changed");
@@ -110,7 +108,6 @@ class CalendarsService {
         logger.info({ userId, calendarId, deletedEvents: deletedCount }, "calendar deleted");
     }
 
-    // "Hide" is a personal setting of the member, other members still see the calendar.
     async setVisibility(userId, calendarId, isHidden) {
         if (calendarId === HOLIDAYS_CALENDAR_ID) {
             const user = await this.#getUser(userId);
@@ -147,7 +144,6 @@ class CalendarsService {
             if (calendar.members.some(item => item.user_id.equals(invited._id))) {
                 throw createHttpError.Conflict("The user is already a member of this calendar");
             }
-            // The filter makes the check-and-push atomic: two parallel invites can't add the same user twice.
             const { modifiedCount } = await Calendar.updateOne(
                 { _id: calendar._id, "members.user_id": { $ne: invited._id } },
                 { $push: { members: { user_id: invited._id, role } } },
@@ -171,7 +167,6 @@ class CalendarsService {
                 role,
             });
         } catch (err) {
-            // The invitation is already saved, the email is only a notification.
             logger.error({ err, calendarId, invitee: maskEmail(email) }, "failed to send calendar invitation");
         }
         if (invited) {
@@ -198,7 +193,6 @@ class CalendarsService {
         return this.getById(userId, calendarId);
     }
 
-    // The owner removes anybody, any other member can remove only himself (leave the calendar).
     async removeMember(userId, calendarId, memberId) {
         const { calendar, member } = await this.getAccess(calendarId, userId);
         const isSelf = String(memberId) === String(userId);
@@ -222,7 +216,6 @@ class CalendarsService {
         if (!modifiedCount) throw createHttpError.NotFound("Invitation not found");
     }
 
-    // Called when the email is verified: turns invitations sent before the registration into memberships.
     async claimPendingInvites(user) {
         const calendars = await Calendar.find({ "pending_invites.email": user.email });
         for (const calendar of calendars) {
@@ -236,10 +229,6 @@ class CalendarsService {
         }
     }
 
-    /**
-     * Single place that answers "may this user see this calendar and with what role".
-     * Not a member -> 404 (not 403), so the existence of foreign calendars is not revealed.
-     */
     async getAccess(calendarId, userId, { populate = false } = {}) {
         if (!isValidObjectId(calendarId)) throw createHttpError.NotFound("Calendar not found");
 
@@ -253,7 +242,6 @@ class CalendarsService {
         return { calendar, member };
     }
 
-    // Raw calendars of the user, used by the events module.
     findAllOfUser(userId) {
         return Calendar.find({ "members.user_id": userId });
     }
@@ -274,7 +262,6 @@ class CalendarsService {
 
     async #findMainCalendar(userId) {
         const calendars = await Calendar.find({ type: TYPES.MAIN, "members.user_id": userId });
-        // The user may also be a member of somebody else's main calendar, so the owner is checked here.
         return calendars.find(calendar => this.findMember(calendar, userId)?.role === ROLES.OWNER) ?? null;
     }
 

@@ -43,7 +43,6 @@ export default function Input({
                     className={`form-input${isPassword ? ' form-input-with-toggle' : ''}`}
                 />
                 {isPassword && (
-                    // The password is shown only while the eye is held down (mouse, touch, or Space/Enter).
                     <button
                         type="button"
                         className="form-password-toggle"
@@ -51,7 +50,6 @@ export default function Input({
                         aria-controls={name}
                         title="Hold to show password"
                         onPointerDown={(event) => {
-                            // Keeps focus in the field and the pointer on the button until it is released.
                             event.preventDefault();
                             event.currentTarget.setPointerCapture?.(event.pointerId);
                             setPasswordVisible(true);

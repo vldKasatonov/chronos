@@ -8,9 +8,6 @@ const WEEKDAYS = getWeekdayLabels(2);
 const monthFormatter = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' });
 const fullDateFormatter = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'full' });
 
-// A month with the chosen date. In the sidebar it follows the date opened in the main calendar;
-// the date field passes the month to show itself, and null as the date while nothing is chosen.
-// Days before min (yyyy-mm-dd) can't be chosen. The days of events are filled with their colors.
 export default function MiniCalendar({ date, month, onSelectDate, dayTabIndex, min = '', events = [] }) {
     const today = useToday();
     const selected = date === undefined ? today : date;
@@ -43,7 +40,6 @@ export default function MiniCalendar({ date, month, onSelectDate, dayTabIndex, m
 
                             return (
                                 <td key={toKey(day)}>
-                                    {/* The chosen day has its own color, except today, which is only a ring. */}
                                     <button type="button" className={classes.join(' ')} tabIndex={dayTabIndex}
                                         style={isSelected && !isToday ? undefined : { background: getDayFill(dayEvents) }}
                                         onClick={isBlocked ? undefined : () => onSelectDate?.(day)}

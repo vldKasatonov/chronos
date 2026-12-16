@@ -44,8 +44,6 @@ export function clearSession() {
     notifyAuthChange();
 }
 
-// Data of the former local-only version (mock users, calendars, events, invitations).
-// Everything lives on the server now, so these keys are only left over in old browsers.
 const LEGACY_KEYS = [
     'chronos_users',
     'chronos_calendars',
@@ -67,7 +65,6 @@ export function removeLegacyStorage(storage = globalThis.localStorage) {
             }
         }
     } catch {
-        // Storage can be unavailable (private mode); there is nothing to clean then.
     }
 }
 

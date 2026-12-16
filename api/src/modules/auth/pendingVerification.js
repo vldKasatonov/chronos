@@ -1,9 +1,6 @@
 const jwt = require("jsonwebtoken");
 const createHttpError = require("http-errors");
 
-// After sign-up (or a sign-in to an account that is not confirmed yet) the browser gets this httpOnly cookie.
-// It says which account is waiting for its email code, so the confirmation page never asks for the email,
-// and the confirm and resend endpoints serve only the browser that has just proven the password.
 const COOKIE_NAME = "pendingVerification";
 const TTL_MS = 30 * 60 * 1000;
 const PURPOSE = "email_verification";
@@ -13,7 +10,6 @@ const cookieOptions = () => ({
     httpOnly: true,
     sameSite: "strict",
     secure: process.env.NODE_ENV === "production",
-    // Only the auth endpoints need it.
     path: "/api/auth",
 });
 
@@ -28,7 +24,6 @@ function clear(res) {
     res.clearCookie(COOKIE_NAME, cookieOptions());
 }
 
-// The id of the account waiting for confirmation, or null when the cookie is missing, forged or expired.
 function read(req) {
     const token = req.cookies?.[COOKIE_NAME];
     if (!token) return null;
@@ -40,7 +35,6 @@ function read(req) {
     }
 }
 
-// Middleware: lets the request through only with a valid cookie and puts the account id on req.
 function require_(req, res, next) {
     const userId = read(req);
     if (!userId) {

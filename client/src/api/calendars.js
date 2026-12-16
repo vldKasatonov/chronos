@@ -1,4 +1,3 @@
-// Calendars of the signed-in user, stored by the API.
 import http from './axiosInstance';
 import { calendarFromApi, calendarToApi } from './mappers';
 
@@ -6,7 +5,6 @@ const path = (id, ...rest) => ['/calendars', encodeURIComponent(id), ...rest.map
 
 export const getMainCalendar = (calendars) => calendars.find((calendar) => calendar.type === 'main') ?? null;
 
-// Calendar id of an event; events without one belong to the main calendar.
 export const resolveCalendarId = (calendarId, calendars) =>
     !calendarId || calendarId === 'main' ? getMainCalendar(calendars)?.id ?? calendarId : calendarId;
 
@@ -15,7 +13,6 @@ export async function fetchCalendars({ silent = false } = {}) {
     return (Array.isArray(data) ? data : []).map(calendarFromApi);
 }
 
-// With members and, for the owner, pending invites.
 export async function fetchCalendar(id) {
     const { data } = await http.get(path(id));
     return calendarFromApi(data);
@@ -55,8 +52,6 @@ export async function cancelCalendarInvite(id, email) {
     await http.delete(path(id, 'invites', email));
 }
 
-// People with access besides the owner, as the calendar form edits them:
-// members by user id, invitations of not yet registered people by email.
 export function getCalendarParticipants(calendar) {
     const members = (calendar?.members ?? [])
         .filter((member) => member.role !== 'owner')
@@ -66,7 +61,6 @@ export function getCalendarParticipants(calendar) {
     return [...members, ...invites];
 }
 
-// Adds the typed person (draft: { email, role }) to the list of the form: the new list, or the old one with an error.
 export function addParticipant(participants, draft, ownEmail = '') {
     const email = draft.email.trim().toLowerCase();
     const fail = (error) => ({ participants, error });
@@ -76,7 +70,6 @@ export function addParticipant(participants, draft, ownEmail = '') {
     return { participants: [...participants, { email, role: draft.role, status: 'pending' }], error: '' };
 }
 
-// Requests that turn the participants "before" into "after" (matched by email).
 export function planParticipantChanges(before, after) {
     const byEmail = new Map(before.map((participant) => [participant.email, participant]));
     const nextEmails = new Set(after.map((participant) => participant.email));
@@ -95,14 +88,12 @@ export function planParticipantChanges(before, after) {
         } else if (previous.role !== participant.role) {
             changes.push(previous.userId
                 ? { type: 'role', userId: previous.userId, email: participant.email, role: participant.role }
-                // A pending invite has no update request: it is sent again with the new role.
                 : { type: 'reinvite', email: participant.email, role: participant.role });
         }
     }
     return changes;
 }
 
-// Applies the changes one by one; returns the ones that failed.
 export async function applyParticipantChanges(calendarId, changes) {
     const failed = [];
     for (const change of changes) {

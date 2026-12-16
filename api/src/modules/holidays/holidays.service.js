@@ -11,13 +11,9 @@ const HOLIDAYS_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const COUNTRIES_TTL_MS = 24 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-// Countries the service does not offer: they are left out of the list, refused on sign-up and profile update,
-// and get no holidays.
 const EXCLUDED_COUNTRIES = new Set(["RU", "BY"]);
 const isExcluded = (code) => EXCLUDED_COUNTRIES.has(String(code).toUpperCase());
 
-// Dependent territories and self-governing areas the holidays API lists next to countries.
-// They are left out of the list so only sovereign countries can be picked; users who already have one keep its holidays.
 const TERRITORIES = new Set([
     "AI", "AW", "AX", "BL", "BM", "BQ", "CC", "CK", "CW", "CX", "FK", "FO", "GF", "GG", "GI", "GL", "GP",
     "HK", "IM", "JE", "KY", "MF", "MO", "MP", "MQ", "MS", "NC", "NF", "NU", "PF", "PM", "PN", "PR", "RE",
@@ -30,16 +26,11 @@ class HolidaysService {
     #inFlight = new Map();
     #countries = { list: null, fetchedAt: 0 };
 
-    /**
-     * Holidays of one country for one year: [{ date: "2026-01-01", local_name, name }].
-     * Order: fresh cache -> external API -> outdated cache -> empty list. Never throws because of the external API.
-     */
     async getForYear(country, year) {
         const code = String(country).toUpperCase();
         if (isExcluded(code)) return [];
         const key = `${code}:${year}`;
 
-        // Parallel requests for the same country and year wait for one upstream call.
         if (!this.#inFlight.has(key)) {
             const promise = this.#load(code, year).finally(() => this.#inFlight.delete(key));
             this.#inFlight.set(key, promise);
@@ -47,10 +38,6 @@ class HolidaysService {
         return this.#inFlight.get(key);
     }
 
-    /**
-     * Holidays as calendar events (same shape as events of the events module) intersecting [from, to).
-     * The color is added by the caller: it is a setting of the user.
-     */
     async getEventsInRange(country, from, to) {
         const years = [];
         for (let year = from.getUTCFullYear(); year <= new Date(to.getTime() - 1).getUTCFullYear(); year++) {
@@ -84,9 +71,7 @@ class HolidaysService {
         return this.#countries.list;
     }
 
-    // true / false, or null when it is impossible to know (external API is down): then the country is accepted.
     async isSupportedCountry(code) {
-        // Refused even when the external API is down.
         if (isExcluded(code)) return false;
         try {
             const countries = await this.getCountries();
@@ -112,7 +97,6 @@ class HolidaysService {
 
         try {
             const data = await this.#request(`/PublicHolidays/${year}/${code}`);
-            // Only nationwide public holidays: regional ones (counties) would be wrong for most people of the country.
             const holidays = (data ?? [])
                 .filter(item => item.global && item.types?.includes("Public"))
                 .map(item => ({ date: item.date, local_name: item.localName, name: item.name }));
@@ -135,7 +119,6 @@ class HolidaysService {
             headers: { Accept: "application/json" },
             signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });
-        // 204 / 404: the country is unknown for the API, there is just nothing to show.
         if (response.status === 204 || response.status === 404) return [];
         if (!response.ok) throw new Error(`Holidays API responded with ${response.status}`);
         return response.json();
@@ -149,9 +132,7 @@ class HolidaysService {
         return {
             id: `holiday:${country}:${holiday.date}`,
             calendar_id: HOLIDAYS_CALENDAR_ID,
-            // English like the rest of the site; the name in the language of the country is below it.
             title: holiday.name,
-            // English-speaking countries have the same name twice.
             description: isSameName ? "" : holiday.local_name,
             category: "holiday",
             start_at: start,

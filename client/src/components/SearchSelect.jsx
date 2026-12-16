@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { filterOptions } from './searchSelectUtils';
 import './SearchSelect.css';
 
-// A select with a search field whose list always opens below the field and stays short.
-// onChange receives the chosen value.
 export default function SearchSelect({
     label, name, value, onChange, options, error, hint, disabled = false,
     emptyText = 'Nothing found', placeholder = 'Search...',
@@ -20,7 +18,6 @@ export default function SearchSelect({
     const describedBy = [hint && `${name}-hint`, error && `${name}-error`].filter(Boolean).join(' ') || undefined;
 
     useEffect(() => {
-        // The list may open below the visible part of a window.
         if (open) listRef.current?.scrollIntoView({ block: 'nearest' });
     }, [open]);
 
@@ -66,7 +63,6 @@ export default function SearchSelect({
                 return;
             case 'Escape':
                 if (!open) return;
-                // Closes only the list, not a menu around it.
                 event.preventDefault();
                 event.stopPropagation();
                 closeList();
@@ -120,7 +116,6 @@ export default function SearchSelect({
                 </svg>
                 {open && (
                     <ul id={listId} ref={listRef} role="listbox" aria-label={label} className="search-select-list"
-                        // Keeps focus in the field, so a click picks the option instead of closing the list first.
                         onMouseDown={(event) => event.preventDefault()}>
                         {filtered.length === 0 && (
                             <li className="search-select-empty">{emptyText}</li>

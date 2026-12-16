@@ -11,7 +11,6 @@ const sharedEventsRoutes = require("./modules/events/shared-events.routes");
 
 const router = Router();
 
-// Used by Docker / load balancers: 200 only when the database is connected.
 router.get("/health", (req, res) => {
     const isDbReady = mongoose.connection.readyState === 1;
     res.status(isDbReady ? 200 : 503).json({ status: isDbReady ? "ok" : "unavailable" });

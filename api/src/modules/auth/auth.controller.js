@@ -5,7 +5,6 @@ class AuthController {
     async signUp(req, res, next) {
         try {
             const user = await authService.signUp(req.body);
-            // This browser may now confirm the email without typing it again.
             pendingVerification.set(res, user.id);
             res.status(201).json(user);
         } catch (err) {
@@ -19,7 +18,6 @@ class AuthController {
             res.cookie('refreshToken', refreshToken, { maxAge: 15 * 24 * 60 * 60 * 1000, httpOnly: true });
             return res.json(userData);
         } catch (err) {
-            // The right password for an account that is not confirmed: let this browser confirm it.
             if (err.pendingUserId) pendingVerification.set(res, err.pendingUserId);
             next(err);
         }

@@ -24,7 +24,6 @@
     color: var(--color-placeholder);
 }
 
-/* Same size as the placeholders of the other form fields (Input.css). */
 .form-field .search-select-input::placeholder {
     font-size: 0.875rem;
 }

@@ -37,7 +37,6 @@ class EventsService {
         this.#requireEditor(member);
 
         const { start_at, end_at } = this.#resolveTimes(data.category, data);
-        // Attendees, the location and the reminders in advance come with arrangements only.
         const attendees = await this.#buildAttendees(data.attendees ?? [], [user.email]);
         const reminders = this.#normalizeReminders(data.category, data.reminders);
 
@@ -69,10 +68,6 @@ class EventsService {
         return this.#toDto(event, { calendar, member, attendee });
     }
 
-    /**
-     * Events for the calendar view and for the search bar.
-     * With from+to: events of the range + national holidays. With q: only matching ones.
-     */
     async list(userId, query) {
         const user = await this.#getUser(userId);
         const calendars = await calendarsService.findAllOfUser(userId);
@@ -83,8 +78,6 @@ class EventsService {
             memberships.set(calendar.id, { calendar, member: calendarsService.findMember(calendar, userId) });
         }
 
-        // Which calendars are shown: the explicit list from the client, otherwise everything the user has not hidden.
-        // A search without a range looks through everything, hidden calendars included.
         let ids;
         let withHolidays;
         if (query.calendars) {
@@ -98,7 +91,6 @@ class EventsService {
             withHolidays = !user.is_holidays_hidden;
         }
 
-        // Events the user is invited to are shown together with the main calendar, like in Google Calendar.
         const main = [...memberships.values()].find(({ calendar, member }) =>
             calendar.type === TYPES.MAIN && member.role === ROLES.OWNER);
         const showInvitations = Boolean(main) && ids.includes(main.calendar.id);
@@ -123,7 +115,6 @@ class EventsService {
         for (const event of events) {
             const entry = memberships.get(String(event.calendar_id));
             const attendee = this.#findAttendee(event, user);
-            // An event the user is only invited to disappears from his calendar after he declines it.
             if (!entry && attendee?.status === ATTENDEE_STATUSES.DECLINED) continue;
 
             items.push(await this.#toDto(event, {
@@ -143,7 +134,6 @@ class EventsService {
             : sortSearchResults(items, query.q);
     }
 
-    // Goes from the best matches to the weaker ones, so the limit cuts off only the latter.
     async #search(filter, q) {
         const now = new Date();
         const periods = [
@@ -174,13 +164,11 @@ class EventsService {
 
         if (updates.start_at !== undefined || updates.end_at !== undefined) {
             const start_at = updates.start_at ?? event.start_at.toISOString();
-            // Moving an arrangement keeps its duration, like in Google Calendar.
             const end_at = updates.end_at
                 ?? new Date(Date.parse(start_at) + (event.end_at - event.start_at)).toISOString();
             Object.assign(changes, this.#resolveTimes(category, { start_at, end_at }));
         }
 
-        // Reminders are recalculated when the time or the list of reminders changes.
         if (updates.reminders !== undefined || changes.start_at) {
             changes.reminders = this.#normalizeReminders(category, updates.reminders ?? event.reminders);
             Object.assign(changes, buildReminderState(changes.start_at ?? event.start_at, changes.reminders));
@@ -234,11 +222,9 @@ class EventsService {
         await event.save();
         logger.info({ userId, eventId, attendee: maskEmail(email) }, "attendee removed");
 
-        // Editors can remove themselves too: then there is no invitation to answer any more.
         return this.#toDto(event, { calendar, member, attendee: attendee?.email === email ? null : attendee });
     }
 
-    // Answer of the invited person: accepted / declined.
     async respond(userId, eventId, status) {
         const { event, calendar, member, attendee } = await this.#loadForRead(userId, eventId);
         if (!attendee) {
@@ -253,13 +239,10 @@ class EventsService {
         return this.#toDto(event, { calendar, member, attendee });
     }
 
-    // Used by the chat (REST and sockets): who may read an event may talk about it.
     async assertCanRead(userId, eventId) {
         const { event } = await this.#loadForRead(userId, eventId);
         return event;
     }
-
-    // ---- sharing by link ----
 
     async enableSharing(userId, eventId) {
         const { event } = await this.#loadForWrite(userId, eventId);
@@ -282,7 +265,6 @@ class EventsService {
         logger.info({ userId, eventId }, "event sharing disabled");
     }
 
-    // Public read-only preview: no attendees, no chat, no emails.
     async getShared(token) {
         const event = await this.#findShared(token);
         const calendar = await Calendar.findById(event.calendar_id).select("color");
@@ -300,7 +282,6 @@ class EventsService {
         };
     }
 
-    // The person who opened the link becomes an attendee: the event appears in his calendar and he can use the chat.
     async joinShared(userId, token) {
         const event = await this.#findShared(token);
         const user = await this.#getUser(userId);
@@ -331,9 +312,6 @@ class EventsService {
         return { share_token: token, url: `${process.env.CLIENT_BASE_URL || "http://localhost:5000"}/shared/${token}` };
     }
 
-    // ---- access ----
-
-    // Reading is allowed for calendar members and for invited people.
     async #loadForRead(userId, eventId) {
         const event = await this.#findEvent(eventId);
         const user = await this.#getUser(userId);
@@ -345,9 +323,6 @@ class EventsService {
         return { event, calendar, member, attendee };
     }
 
-    /**
-     * Writing rules: viewer - nothing; editor and owner of the calendar - any event in it.
-     */
     async #loadForWrite(userId, eventId) {
         const event = await this.#findEvent(eventId);
         const user = await this.#getUser(userId);
@@ -356,7 +331,6 @@ class EventsService {
         try {
             access = await calendarsService.getAccess(event.calendar_id, userId);
         } catch (err) {
-            // A guest sees the event but is not a member of its calendar: 403 is more honest than "not found".
             if (err.status === 404 && attendee) {
                 throw createHttpError.Forbidden("Invited people can only respond to the invitation");
             }
@@ -382,7 +356,6 @@ class EventsService {
     }
 
     async #resolveCalendar(user, calendarId) {
-        // No calendar in the request (quick create) - the main one.
         if (!calendarId) {
             const calendar = await calendarsService.createMainCalendar(user._id, `${user.first_name} ${user.last_name}`);
             return { calendar, member: calendarsService.findMember(calendar, user._id) };
@@ -390,16 +363,9 @@ class EventsService {
         return calendarsService.getAccess(calendarId, user._id);
     }
 
-    // ---- time ----
-
-    /**
-     * Turns the input of the client into start_at / end_at (UTC).
-     * Reminder: a moment (end = start). Task: the whole due day. Arrangement: 1 hour by default.
-     */
     #resolveTimes(category, { start_at, end_at }) {
         const start = new Date(start_at);
         if (category === CATEGORIES.REMINDER) return { start_at: start, end_at: start };
-        // "2026-12-24" is parsed as the UTC midnight.
         if (category === CATEGORIES.TASK) return { start_at: start, end_at: new Date(start.getTime() + DAY_MS - 1) };
 
         const end = end_at ? new Date(end_at) : new Date(start.getTime() + DEFAULT_ARRANGEMENT_DURATION_MS);
@@ -407,7 +373,6 @@ class EventsService {
         return { start_at: start, end_at: end };
     }
 
-    // "2026-12-01" for "to" means the whole day, so the end is exclusive: the next midnight.
     #parseRange(from, to) {
         const start = from.includes("T") ? new Date(from) : new Date(`${from}T00:00:00.000Z`);
         const end = to.includes("T") ? new Date(to) : new Date(new Date(`${to}T00:00:00.000Z`).getTime() + DAY_MS);
@@ -419,13 +384,10 @@ class EventsService {
         return { from: start, to: end };
     }
 
-    // A reminder notifies at its own time, a task never does.
     #normalizeReminders(category, reminders = []) {
         if (category === CATEGORIES.REMINDER) return [0];
         return [...new Set(reminders)].sort((a, b) => a - b);
     }
-
-    // ---- attendees ----
 
     async #buildAttendees(emails, excluded) {
         const unique = [...new Set(emails)].filter(email => !excluded.includes(email));
@@ -441,10 +403,8 @@ class EventsService {
         return event.attendees.find(item => item.email === user.email || String(item.user_id) === String(user._id)) ?? null;
     }
 
-    // Runs after the response was sent: a slow or broken SMTP server must not slow down or break the request.
     async #notifyAttendees(event, organizer, emails) {
         const inviterName = `${organizer.first_name} ${organizer.last_name}`;
-        // Someone without an account sees the time of the organizer. A failed search must not stop the invitations.
         const users = await UserModel.find({ email: { $in: emails } }).select("email time_zone").catch(() => []);
         const zones = new Map(users.map(user => [user.email, user.time_zone]));
         const results = await Promise.allSettled(emails.map(email => mailService.sendEventInvite(email, {
@@ -465,9 +425,6 @@ class EventsService {
         await notificationsService.notifyEventInvite(userIds, event, inviterName);
     }
 
-    // ---- output ----
-
-    // getPerson comes from the lists, which load the people of all their events at once.
     async #toDto(event, { calendar, member, attendee = null, getPerson }) {
         const canEdit = Boolean(member) && calendarsService.hasRole(member, ROLES.EDITOR);
 
@@ -480,7 +437,6 @@ class EventsService {
         });
     }
 
-    // Names and avatars of the attendees. Someone invited before registering is found by the email.
     async #loadPeople(events) {
         const attendees = events.flatMap(event => event.attendees);
         if (!attendees.length) return () => null;
@@ -506,7 +462,6 @@ class EventsService {
     }
 
     async #listHolidays(user, range, q) {
-        // A search finds the next date of every holiday: a year from today.
         const today = new Date(new Date().setUTCHours(0, 0, 0, 0));
         const from = range?.from ?? today;
         const to = range?.to ?? new Date(Date.UTC(today.getUTCFullYear() + 1, today.getUTCMonth(), today.getUTCDate()));

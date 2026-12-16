@@ -26,7 +26,6 @@ export default function WeekView({ date, events, onSelectDate, onEditEvent }) {
     const scrollRef = useRef(null);
     const topRef = useRef(null);
     const now = useNow();
-    // All seven days on every screen: narrow screens get narrow columns, not pages of days.
     const visibleDays = getWeekDays(date);
     const byDate = groupEventsByDate(events);
     const nowMinutes = now.getHours() * 60 + now.getMinutes();
@@ -39,7 +38,6 @@ export default function WeekView({ date, events, onSelectDate, onEditEvent }) {
         element.scrollTop = hourHeight * 7;
     }, []);
 
-    // The text of a long event stays visible under the header, whose height depends on the all-day events.
     useEffect(() => {
         const observer = new ResizeObserver(() => {
             scrollRef.current?.style.setProperty('--week-top-height', `${topRef.current?.offsetHeight ?? 0}px`);

@@ -10,7 +10,6 @@
     padding: var(--space-m);
 }
 
-/* In the top left corner of the page; above the card when the screen is too narrow for both side by side. */
 .auth-back {
     position: relative;
     z-index: 1;
@@ -18,7 +17,6 @@
     max-width: 420px;
 }
 
-/* From 900px the 420px card leaves enough room on its left for the button. */
 @media (min-width: 900px) {
     .auth-back {
         position: absolute;
@@ -60,7 +58,6 @@
     gap: var(--space-s);
 }
 
-/* Fields side by side; they wrap one under another when the card is too narrow. */
 .auth-form-row {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));

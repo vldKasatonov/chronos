@@ -1,4 +1,3 @@
-// Lower case without accents, so "turk" finds "Türkiye".
 export function normalizeSearchText(text) {
     return String(text ?? '')
         .normalize('NFD')
@@ -7,7 +6,6 @@ export function normalizeSearchText(text) {
         .trim();
 }
 
-// Options matching the query: label start and exact code first, then a word start, then anywhere in the label.
 export function filterOptions(options, query) {
     const needle = normalizeSearchText(query);
     if (!needle) return options;

@@ -7,7 +7,6 @@ const ROLE_OPTIONS = [
     { value: 'editor', label: 'Editor' },
 ];
 
-// The people of a calendar with their roles; new ones are added by email. draft is the person being typed: { email, role }.
 export default function CalendarParticipants({
     participants, draft, error, inputRef, onDraftChange, onAdd, onChange,
 }) {
@@ -18,7 +17,6 @@ export default function CalendarParticipants({
                 <input ref={inputRef} id="calendar-coauthor" type="email" value={draft.email}
                     onChange={(event) => onDraftChange({ ...draft, email: event.target.value })}
                     onKeyDown={(event) => {
-                        // Enter adds the person instead of saving the form.
                         if (event.key !== 'Enter' || !draft.email.trim()) return;
                         event.preventDefault();
                         onAdd();

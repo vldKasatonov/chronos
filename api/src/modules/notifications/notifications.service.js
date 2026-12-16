@@ -10,10 +10,6 @@ const logger = createLogger("notifications");
 const clientUrl = (path = "") => `${process.env.CLIENT_BASE_URL || "http://localhost:5000"}${path}`;
 
 class NotificationsService {
-    /**
-     * Reminder about an event: email (if the user did not turn it off) + push to all browsers of the user.
-     * Recipients: the creator and the registered attendees who did not decline.
-     */
     async sendReminders(event, offsets) {
         const recipients = await this.#findRecipients(event);
         if (!recipients.length) return;
@@ -47,7 +43,6 @@ class NotificationsService {
         logger.info({ eventId: event.id, offsets, recipients: recipients.length }, "reminders sent");
     }
 
-    // Push for the registered people that were invited to an event / a calendar (the email is sent by the callers).
     notifyEventInvite(userIds, event, inviterName) {
         return pushService.sendToUsers(userIds, {
             title: `Invitation: ${event.title}`,

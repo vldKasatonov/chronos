@@ -12,7 +12,6 @@ const memberSchema = new Schema(
     { _id: false }
 );
 
-// Invitation for an email that has no verified account yet. It turns into a member after the email is verified.
 const pendingInviteSchema = new Schema(
     {
         email: { type: String, required: true, lowercase: true },

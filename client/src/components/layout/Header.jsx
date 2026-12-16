@@ -88,7 +88,6 @@ export default function Header({
                 onBlurCapture={(event) => {
                     if (!event.currentTarget.contains(event.relatedTarget)) setSearchOpen(false);
                 }}
-                // Escape leaves the search: no text, no results and no focus.
                 onKeyDown={(event) => {
                     if (event.key !== 'Escape' || event.nativeEvent.isComposing) return;
                     event.preventDefault();
@@ -133,7 +132,6 @@ export default function Header({
                 {search.trim() && searchOpen && (
                     <section className="header-search-results" id="header-search-results"
                         aria-label="Event search results"
-                        // Keeps focus in the field, so dragging the scrollbar does not close the list.
                         onMouseDown={(event) => event.preventDefault()}>
                         {searchLoading ? (
                             <p className="header-search-message" role="status">Searching events...</p>

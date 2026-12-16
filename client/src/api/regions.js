@@ -1,6 +1,5 @@
 import http from './axiosInstance';
 
-// Shown until the API answers, and when it can't be reached.
 export const FALLBACK_REGIONS = [
     { value: 'CA', label: 'Canada' },
     { value: 'FR', label: 'France' },
@@ -21,7 +20,6 @@ export function toRegionOptions(countries) {
         .sort((first, second) => first.label.localeCompare(second.label));
 }
 
-// Countries with national holidays, loaded once per page load.
 export function fetchRegions() {
     regionsPromise ??= http.get('/holidays/countries')
         .then(({ data }) => {
@@ -35,7 +33,6 @@ export function fetchRegions() {
     return regionsPromise;
 }
 
-// Keeps the selected region in the list even if the API doesn't know it.
 export function withRegion(options, region) {
     if (!region || options.some((option) => option.value === region)) return options;
     return [{ value: region, label: region }, ...options];

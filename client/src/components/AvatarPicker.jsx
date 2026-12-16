@@ -19,7 +19,6 @@ export default function AvatarPicker({ value, onSelect, onClose }) {
             return;
         }
         if (event.key !== 'Tab') return;
-        // Tab stays inside the window.
         const buttons = [...dialogRef.current.querySelectorAll('button')];
         const edge = event.shiftKey ? buttons[0] : buttons[buttons.length - 1];
         if (document.activeElement !== edge) return;

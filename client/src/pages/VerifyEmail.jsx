@@ -8,21 +8,15 @@ import Button from '../components/Button';
 import { validateVerification } from './authValidation';
 
 const EXPIRED_TEXT = 'Your verification session has expired. Sign in to get a new code.';
-// What to do with the code, said after it goes out (the API keeps a code for 10 minutes).
-// Each line of a hint starts on its own line under the main text.
 const CODE_HINT = ['It works for 10 minutes.', 'Can\'t find it? Check your spam folder.'];
 
-// 42 -> "0:42"
 const formatCountdown = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 const CODE_EXPIRED_TEXT = 'This code no longer works. Please send a new one.';
 
-// The account is known to the API from the confirmation cookie set on sign-up or sign-in,
-// so the page asks only for the code and shows the address it went to.
 export default function VerifyEmail() {
     const location = useLocation();
     const navigate = useNavigate();
-    // 'loading' until the API says which address is being confirmed.
     const [stage, setStage] = useState('loading');
     const [otp, setOtp] = useState('');
     const [error, setError] = useState();
@@ -31,7 +25,6 @@ export default function VerifyEmail() {
     const [notice, setNotice] = useState({ text: '' });
     const [cooldown, setCooldown] = useState(0);
     const [email, setEmail] = useState('');
-    // The last code expired or ran out of attempts: Verify waits for a new code.
     const [codeExpired, setCodeExpired] = useState(false);
 
     const expireCode = () => {
@@ -41,9 +34,6 @@ export default function VerifyEmail() {
 
     const goToLogin = (message) => navigate('/sign-in', { replace: true, state: { notice: message } });
 
-    // No confirmation session (401) or an address confirmed meanwhile (409) leaves nothing to do here.
-    // Opened without a session, the page just goes to sign-in (signing in to an unconfirmed account brings
-    // the person back here with a code); a session that ran out while the page was open is explained.
     const handleSessionError = (status, { onOpen = false } = {}) => {
         if (status === 401) {
             if (onOpen) navigate('/sign-in', { replace: true });
@@ -59,7 +49,6 @@ export default function VerifyEmail() {
 
     useEffect(() => {
         let cancelled = false;
-        // After sign-up the code may not have gone out (the mail service failed): then say so.
         const codeSent = location.state?.codeSent !== false;
         getVerificationStatus()
             .then(({ email, resend_in: resendIn, code_active: codeActive }) => {
@@ -84,8 +73,6 @@ export default function VerifyEmail() {
                 setNotice({ text: 'Enter the 6-digit code we sent to your email.' });
             });
         return () => { cancelled = true; };
-        // Runs once, when the page opens.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     useEffect(() => {
@@ -112,7 +99,6 @@ export default function VerifyEmail() {
                 expireCode();
                 return;
             }
-            // A message about the code goes under the boxes; only what the form can't show becomes a toast.
             const codeError = normalized.fieldErrors.otp ?? (normalized.status === 400 ? normalized.message : undefined);
             if (codeError) setError(codeError);
             else notifyApiError(requestError);
@@ -137,7 +123,6 @@ export default function VerifyEmail() {
             if (handleSessionError(status)) return;
             notifyApiError(requestError);
             if (!status || status >= 500) {
-                // The old text would still promise a code: replace it.
                 setNotice({ text: 'We could not send a new code right now. Please try again in a minute.', failed: true });
             }
         } finally {
@@ -160,7 +145,6 @@ export default function VerifyEmail() {
                     <CodeInput label="Verification code" hideLabel name="otp" value={otp} error={error}
                         onChange={(value) => {
                             setOtp(value);
-                            // A dead code stays explained until a new one is sent.
                             if (!codeExpired) setError(undefined);
                         }} />
                     <Button loading={loading} loadingText="Verifying..." disabled={loading || codeExpired}>
