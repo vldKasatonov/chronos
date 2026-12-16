@@ -230,6 +230,7 @@
 
 .notification-actions {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: 8px;
     margin-top: 12px;
@@ -256,10 +257,10 @@
 
 .notification-response {
     display: inline-flex;
-    margin-top: 12px;
-    padding: 5px 10px;
+    align-items: center;
+    min-height: 38px;
+    padding: 0 14px;
     border-radius: var(--radius-pill);
-    font-size: 0.75rem;
     font-weight: 700;
 }
 
@@ -300,5 +301,10 @@
 
     .notification-title-row {
         display: grid;
+    }
+
+    .notification-actions button,
+    .notification-response {
+        padding: 0 10px;
     }
 }
