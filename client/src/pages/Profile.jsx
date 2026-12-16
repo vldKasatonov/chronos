@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { updateProfile } from '../api/auth';
 import { getFieldErrors, notifyApiError } from '../api/errors';
 import Avatar from '../components/Avatar';
@@ -16,7 +15,6 @@ import './Profile.css';
 
 export default function Profile() {
     const { user, logout } = useAuth();
-    const navigate = useNavigate();
     const fullName = user?.fullName ?? '';
     const login = user?.login ?? '';
     const email = user?.email ?? '';
@@ -68,8 +66,8 @@ export default function Profile() {
     const handleLogout = async () => {
         setLoggingOut(true);
         try {
+            // The protected route opens the main page when the session is gone.
             await logout();
-            navigate('/sign-in', { replace: true });
         } finally {
             setLoggingOut(false);
         }

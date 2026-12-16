@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { getCurrentUser, isAuthenticated, logout } from '../api/auth';
 import { AUTH_CHANGE_EVENT } from '../api/session';
 import { AuthContext } from './AuthContext';
@@ -7,13 +7,17 @@ export default function AuthProvider({ children }) {
     const [session, setSession] = useState(() => ({
         isAuthenticated: isAuthenticated(),
         user: getCurrentUser(),
+        signedOut: false,
     }));
+    const signingOutRef = useRef(false);
 
     useEffect(() => {
         const syncSession = () => {
             setSession({
                 isAuthenticated: isAuthenticated(),
                 user: getCurrentUser(),
+                // The user left on their own; false when the session has expired.
+                signedOut: signingOutRef.current && !isAuthenticated(),
             });
         };
         window.addEventListener(AUTH_CHANGE_EVENT, syncSession);
@@ -26,7 +30,14 @@ export default function AuthProvider({ children }) {
 
     const value = useMemo(() => ({
         ...session,
-        logout,
+        logout: async () => {
+            signingOutRef.current = true;
+            try {
+                await logout();
+            } finally {
+                signingOutRef.current = false;
+            }
+        },
     }), [session]);
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
