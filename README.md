@@ -5,6 +5,12 @@ Study project | Innovation Campus
 * **[Docker Desktop](https://www.docker.com/products/docker-desktop/)** (with Docker Compose v5.7.0+)
 
 ## Usage:
+Create the env file from the example (once, before the first start):
+```bash
+cp api/.env.example api/.env
+```
+Then fill in `SMTP_USER` and `SMTP_PASSWORD` in `api/.env`, they are needed to send emails.
+
 Start the application:
 ```bash
 docker compose --profile prod up -d --build
