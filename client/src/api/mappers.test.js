@@ -20,7 +20,6 @@ const apiEvent = (overrides = {}) => ({
     category: 'arrangement',
     start_at: toApiDateTime('2026-12-14', '10:00'),
     end_at: toApiDateTime('2026-12-14', '11:30'),
-    is_all_day: false,
     color: '#3a6fd8',
     has_own_color: true,
     location: 'Room 1',
@@ -143,21 +142,12 @@ describe('events from the API', () => {
             endDate: '2026-12-14',
             start: '10:00',
             end: '11:30',
-            isAllDay: false,
             color: 'blue',
             location: 'Room 1',
             owner: '66aa00000000000000000100',
             ownerName: 'Test User',
             attendees: [{ email: 'a@example.com', status: 'pending', userId: null }],
         });
-    });
-
-    it('uses the UTC date part of all-day events, including several days', () => {
-        expect(eventFromApi(apiEvent({
-            is_all_day: true,
-            start_at: '2026-11-16T00:00:00.000Z',
-            end_at: '2026-11-18T23:59:59.999Z',
-        }))).toMatchObject({ date: '2026-11-16', endDate: '2026-11-18', start: '', end: '', isAllDay: true });
     });
 
     it('maps a reminder to its own time and text', () => {
@@ -172,27 +162,25 @@ describe('events from the API', () => {
     it('maps a task to its due date and completion', () => {
         expect(eventFromApi(apiEvent({
             category: 'task',
-            is_all_day: true,
             start_at: '2026-12-20T00:00:00.000Z',
             end_at: '2026-12-20T23:59:59.999Z',
             is_completed: true,
         }))).toMatchObject({ category: 'task', dueDate: '2026-12-20', completed: true, start: '' });
     });
 
-    it('shows holidays as readonly all-day reminders in their calendar', () => {
+    it('shows holidays as readonly reminders of the whole day in their calendar', () => {
         expect(eventFromApi(apiEvent({
             id: 'holiday:UA:2026-12-25',
             calendar_id: 'holidays',
             creator: null,
             category: 'holiday',
-            is_all_day: true,
             start_at: '2026-12-25T00:00:00.000Z',
             end_at: '2026-12-25T23:59:59.999Z',
             is_readonly: true,
             source: 'holidays',
             attendees: undefined,
         }))).toMatchObject({
-            calendarId: 'holidays', category: 'reminder', isAllDay: true, readonly: true, date: '2026-12-25', owner: null, attendees: [],
+            calendarId: 'holidays', category: 'reminder', reminderTime: '', readonly: true, date: '2026-12-25', owner: null, attendees: [],
         });
     });
 });
@@ -220,7 +208,6 @@ describe('events to the API', () => {
             calendar_id: '66aa00000000000000000010',
             color: '#f3000e',
             location: 'Room 1',
-            is_all_day: false,
             start_at: toApiDateTime('2026-12-14', '10:00'),
             end_at: toApiDateTime('2026-12-14', '11:30'),
             attendees: ['a@example.com', 'b@example.com'],
@@ -233,27 +220,16 @@ describe('events to the API', () => {
             .toMatchObject({ date: '2026-12-14', start: '10:00', end: '11:30' });
     });
 
-    it('sends an arrangement without times as an all-day event', () => {
-        expect(eventToCreatePayload({ ...arrangement, start: '', end: '', endDate: '2026-12-16', attendees: [] }))
-            .toMatchObject({ is_all_day: true, start_at: '2026-12-14', end_at: '2026-12-16' });
-    });
+    it('sends only the fields of the category', () => {
+        const form = { ...arrangement, dueDate: '2026-12-20', reminderTime: '09:15', completed: true };
+        const common = { title: 'Team sync', description: 'Weekly', calendar_id: arrangement.calendarId, color: '#f3000e' };
 
-    it('sends a reminder as a moment and a task as an all-day due date', () => {
-        expect(eventToCreatePayload({
-            title: 'Call', category: 'reminder', date: '2026-12-14', reminderTime: '09:15',
-            description: ' Call mom ', calendarId: 'main', attendees: [{ email: 'x@example.com' }],
-        })).toMatchObject({
-            category: 'reminder',
-            description: 'Call mom',
-            is_all_day: false,
-            start_at: toApiDateTime('2026-12-14', '09:15'),
-            end_at: toApiDateTime('2026-12-14', '09:15'),
-        });
-
-        const task = { title: 'Report', category: 'task', date: '2026-12-14', dueDate: '2026-12-20', completed: true };
-        expect(eventToCreatePayload(task)).toMatchObject({ category: 'task', is_all_day: true, start_at: '2026-12-20' });
-        expect(eventToCreatePayload(task)).not.toHaveProperty('is_completed');
-        expect(eventToUpdatePayload(task)).toMatchObject({ is_completed: true });
+        expect(eventToCreatePayload({ ...form, category: 'reminder' }))
+            .toEqual({ ...common, category: 'reminder', start_at: toApiDateTime('2026-12-14', '09:15') });
+        expect(eventToCreatePayload({ ...form, category: 'task' }))
+            .toEqual({ ...common, category: 'task', start_at: '2026-12-20' });
+        expect(eventToUpdatePayload({ ...form, category: 'task' }))
+            .toEqual({ ...common, start_at: '2026-12-20', is_completed: true });
     });
 
     it('lets an update fall back to the calendar color and never targets the holidays calendar', () => {

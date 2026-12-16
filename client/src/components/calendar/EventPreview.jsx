@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { EVENT_COLORS } from '../../utils/eventColors';
 import EventCategoryIcon from './EventCategoryIcon';
-import { getEventCategory } from '../../data/eventCategories';
 import { isOnlineLink } from '../../utils/onlineLink';
 import AttendeeStatus from './AttendeeStatus';
 import EventLocation from './EventLocation';
@@ -46,7 +45,7 @@ export default function EventPreview({
     const calendarName = calendar?.name ?? (event.myStatus ? 'Invitation' : 'Calendar');
     const colors = EVENT_COLORS[event.color] ?? EVENT_COLORS.blue;
     const attendees = event.attendees ?? [];
-    const category = getEventCategory(event);
+    const { category } = event;
 
     useEffect(() => {
         closeRef.current?.focus();
@@ -84,8 +83,8 @@ export default function EventPreview({
                 <dl className="event-preview-details">
                     {isSeveralDays(event) ? (
                         <>
-                            <div><dt>Starts</dt><dd>{[formatDay(event.date), event.start].filter(Boolean).join(', ')}</dd></div>
-                            <div><dt>Ends</dt><dd>{[formatDay(event.endDate), event.end].filter(Boolean).join(', ')}</dd></div>
+                            <div><dt>Starts</dt><dd>{formatDay(event.date)}, {event.start}</dd></div>
+                            <div><dt>Ends</dt><dd>{formatDay(event.endDate)}, {event.end}</dd></div>
                         </>
                     ) : (
                         <>

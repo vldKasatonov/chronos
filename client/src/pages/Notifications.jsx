@@ -12,7 +12,7 @@ const RESPONSE_NAMES = { accepted: 'Accepted', declined: 'Declined' };
 const sortInvitations = (items) => [...items].sort((first, second) =>
     Number(second.myStatus === 'pending') - Number(first.myStatus === 'pending') ||
     first.date.localeCompare(second.date) ||
-    (first.start ?? '').localeCompare(second.start ?? ''));
+    first.start.localeCompare(second.start));
 
 export default function Notifications() {
     const navigate = useNavigate();

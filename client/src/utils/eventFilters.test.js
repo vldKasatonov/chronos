@@ -3,7 +3,7 @@ import { eventFromApi } from '../api/mappers';
 import { filterVisibleEvents } from './eventFilters';
 
 const events = [
-    { id: 1, title: 'Planning', date: '2026-03-02', calendarId: 'main-id' },
+    { id: 1, title: 'Planning', date: '2026-03-02', calendarId: 'main-id', category: 'arrangement' },
     { id: 2, title: 'Dentist', date: '2026-03-01', calendarId: 'main-id', category: 'reminder' },
     { id: 3, title: 'Planning review', date: '2026-03-03', calendarId: 'shared-id', category: 'task' },
     { id: 4, title: 'Invitation', date: '2026-03-04', calendarId: 'foreign-id', category: 'arrangement' },
@@ -12,7 +12,7 @@ const events = [
 const allCategories = { arrangement: true, reminder: true, task: true };
 
 describe('event filters', () => {
-    it('filters by visible calendar and category, treating missing category as arrangement', () => {
+    it('filters by visible calendar and category', () => {
         const visible = filterVisibleEvents(events, {
             calendarIds: new Set(['main-id', 'shared-id']),
             categoryVisibility: { arrangement: false, reminder: true, task: true },
@@ -34,7 +34,7 @@ describe('event filters', () => {
     it('hides holidays together with reminders', () => {
         const holiday = eventFromApi({
             id: 'holiday:UA:2026-12-25', calendar_id: 'holidays', title: 'Christmas', category: 'holiday',
-            is_all_day: true, start_at: '2026-12-25T00:00:00.000Z', end_at: '2026-12-25T23:59:59.999Z',
+            start_at: '2026-12-25T00:00:00.000Z', end_at: '2026-12-25T23:59:59.999Z',
         });
         const filter = (reminder) => filterVisibleEvents([holiday], {
             calendarIds: new Set(['holidays']),

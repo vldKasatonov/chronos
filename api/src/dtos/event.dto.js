@@ -11,7 +11,6 @@ const toEventDto = (event, { color, isReadonly, myStatus = null, shareUrl = null
     category: event.category,
     start_at: event.start_at.toISOString(),
     end_at: event.end_at.toISOString(),
-    is_all_day: event.is_all_day,
     color,
     // false = color is the one of the calendar and follows its changes.
     has_own_color: Boolean(event.color),

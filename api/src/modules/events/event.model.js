@@ -16,25 +16,28 @@ const attendeeSchema = new Schema(
 
 /**
  * Times are stored in UTC.
- * All-day event: start_at = 00:00:00.000Z of the first day, end_at = 23:59:59.999Z of the last day (inclusive).
- * Reminder: end_at === start_at.
+ * Arrangement: from start_at to end_at.
+ * Reminder: a moment, end_at === start_at.
+ * Task: the due date, start_at = 00:00:00.000Z and end_at = 23:59:59.999Z of that day.
+ * The category is set once, when the event is created.
  */
 const eventSchema = new Schema({
     calendar_id: { type: Schema.Types.ObjectId, ref: "Calendar", required: true },
     creator_id: { type: Schema.Types.ObjectId, ref: "User", required: true },
     title: { type: String, required: true },
     description: { type: String, default: "" },
-    category: { type: String, enum: Object.values(CATEGORIES), required: true },
+    category: { type: String, enum: Object.values(CATEGORIES), required: true, immutable: true },
     start_at: { type: Date, required: true },
     end_at: { type: Date, required: true },
-    is_all_day: { type: Boolean, default: false },
     // null = use the color of the calendar
     color: { type: String, default: null, match: [HEX_COLOR_REGEX, "Invalid color format."] },
+    // Arrangements only.
     location: { type: String, default: "" },
-    // Minutes before start_at when the user must be notified.
+    // Minutes before start_at when the user must be notified. Always [0] for a reminder, empty for a task.
     reminders: { type: [Number], default: [] },
     // Tasks only.
     is_completed: { type: Boolean, default: false },
+    // Arrangements only.
     attendees: { type: [attendeeSchema], default: [] },
     // Scheduler state, see notifications/reminder.utils.js
     reminders_sent: { type: [Number], default: [] },

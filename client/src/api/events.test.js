@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { planAttendeeChanges } from './events';
 
-const people = (...names) => ({ attendees: names.map((name) => ({ email: `${name}@example.com`, status: 'pending' })) });
+const people = (...names) => ({ category: 'arrangement', attendees: names.map((name) => ({ email: `${name}@example.com`, status: 'pending' })) });
 
 describe('attendee changes', () => {
     it('finds who was added and removed in the form', () => {
@@ -16,7 +16,7 @@ describe('attendee changes', () => {
 
     it('changes nothing for reminders and tasks', () => {
         for (const category of ['task', 'reminder']) {
-            expect(planAttendeeChanges(people('a'), people('a'), { category, ...people('b') }))
+            expect(planAttendeeChanges(people('a'), people('a'), { ...people('b'), category }))
                 .toEqual({ added: [], removed: [] });
         }
     });

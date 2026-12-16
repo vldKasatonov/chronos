@@ -4,9 +4,6 @@ import { EVENT_COLORS } from '../utils/eventColors';
 
 const DEFAULT_COLOR = 'blue';
 
-// National holidays are shown as all-day reminders.
-const CATEGORY_FROM_API = { holiday: 'reminder' };
-
 const CALENDAR_TYPE_FROM_API = { main: 'main', regular: 'custom', holidays: 'holidays' };
 
 const pad = (value) => String(value).padStart(2, '0');
@@ -95,34 +92,37 @@ export function calendarToApi({ name, description, color }) {
     return payload;
 }
 
-export function eventFromApi(event) {
+// Every category has its own times; the empty ones are the fields of the others.
+const NO_TIMES = { start: '', end: '', reminderTime: '', dueDate: '' };
+
+function timesFromApi(event) {
     const start = new Date(event.start_at);
+    // Whole days are kept as UTC days, everything else as exact moments.
+    const day = toUtcDateKey(start);
+    if (event.category === 'holiday') return { ...NO_TIMES, date: day, endDate: day };
+    if (event.category === 'task') return { ...NO_TIMES, date: day, endDate: day, dueDate: day };
+
+    const date = toLocalDateKey(start);
+    if (event.category === 'reminder') return { ...NO_TIMES, date, endDate: date, reminderTime: toLocalTime(start) };
+
     const end = new Date(event.end_at);
-    const category = CATEGORY_FROM_API[event.category] ?? event.category;
-    const isAllDay = Boolean(event.is_all_day);
+    return { ...NO_TIMES, date, endDate: toLocalDateKey(end), start: toLocalTime(start), end: toLocalTime(end) };
+}
 
-    const date = isAllDay ? toUtcDateKey(start) : toLocalDateKey(start);
-    const endDate = isAllDay ? toUtcDateKey(end) : toLocalDateKey(end);
-    const startTime = isAllDay ? '' : toLocalTime(start);
-    const endTime = isAllDay ? '' : toLocalTime(end);
-
-    const mapped = {
+export function eventFromApi(event) {
+    return {
         id: String(event.id),
         calendarId: String(event.calendar_id),
         title: event.title,
         description: event.description ?? '',
-        category,
-        date,
-        endDate,
-        start: startTime,
-        end: endTime,
-        isAllDay,
+        // National holidays are shown and filtered as reminders of the whole day.
+        category: event.category === 'holiday' ? 'reminder' : event.category,
+        ...timesFromApi(event),
         color: hexToColorName(event.color),
         colorHex: event.color ?? null,
         // Empty when the event takes the color of its calendar: the form keeps it so.
         ownColor: event.has_own_color ? hexToColorName(event.color) : '',
         location: event.location ?? '',
-        reminders: event.reminders ?? [],
         attendees: (event.attendees ?? []).map((attendee) => ({
             email: attendee.email,
             status: attendee.status,
@@ -137,83 +137,45 @@ export function eventFromApi(event) {
         source: event.source ?? 'user',
         completed: Boolean(event.is_completed),
     };
-
-    // A reminder is a moment: it has a time of its own instead of a start and an end.
-    if (event.category === 'reminder') {
-        return {
-            ...mapped,
-            start: '',
-            end: '',
-            reminderTime: startTime,
-        };
-    }
-    // A task has a due date only.
-    if (category === 'task') {
-        return { ...mapped, start: '', end: '', dueDate: date };
-    }
-    return mapped;
 }
 
-// Fields shared by create and update, from the UI event (or the event form).
+// The fields only this category has, from the event form. The API refuses the ones of another category.
+const CATEGORY_FIELDS_TO_API = {
+    arrangement: (event) => ({
+        location: (event.location ?? '').trim(),
+        start_at: toApiDateTime(event.date, event.start),
+        end_at: toApiDateTime(event.endDate, event.end),
+    }),
+    reminder: (event) => ({ start_at: toApiDateTime(event.date, event.reminderTime) }),
+    task: (event) => ({ start_at: event.dueDate }),
+};
+
+// Fields shared by create and update.
 function eventFieldsToApi(event) {
-    const category = event.category ?? 'arrangement';
     const payload = {
         title: event.title.trim(),
-        category,
+        description: (event.description ?? '').trim(),
         color: event.color ? colorNameToHex(event.color) : null,
+        ...CATEGORY_FIELDS_TO_API[event.category](event),
     };
     if (event.calendarId && event.calendarId !== 'holidays') payload.calendar_id = event.calendarId;
-
-    if (category === 'reminder') {
-        const moment = toApiDateTime(event.date, event.reminderTime);
-        return {
-            ...payload,
-            description: (event.description ?? '').trim(),
-            location: '',
-            is_all_day: false,
-            start_at: moment,
-            end_at: moment,
-        };
-    }
-
-    if (category === 'task') {
-        const dueDate = event.dueDate || event.date;
-        return {
-            ...payload,
-            description: (event.description ?? '').trim(),
-            location: '',
-            is_all_day: true,
-            start_at: dueDate,
-            end_at: dueDate,
-        };
-    }
-
-    const endDate = event.endDate || event.date;
-    const timed = Boolean(event.start && event.end);
-    return {
-        ...payload,
-        description: (event.description ?? '').trim(),
-        location: (event.location ?? '').trim(),
-        is_all_day: !timed,
-        start_at: timed ? toApiDateTime(event.date, event.start) : event.date,
-        end_at: timed ? toApiDateTime(endDate, event.end) : endDate,
-    };
+    return payload;
 }
 
 // Body of POST /events. Invitations go with arrangements only.
 export function eventToCreatePayload(event) {
-    const payload = eventFieldsToApi(event);
+    const payload = { ...eventFieldsToApi(event), category: event.category };
     if (payload.color === null) delete payload.color;
-    const attendees = (event.category ?? 'arrangement') === 'arrangement' ? (event.attendees ?? []).map(({ email }) => email) : [];
-    if (attendees.length) payload.attendees = attendees;
+    if (event.category === 'arrangement' && event.attendees?.length) {
+        payload.attendees = event.attendees.map(({ email }) => email);
+    }
     return payload;
 }
 
 // Body of PATCH /events/:id. The category of a saved event never changes.
 export function eventToUpdatePayload(event) {
     const payload = eventFieldsToApi(event);
-    delete payload.category;
-    if ((event.category ?? 'arrangement') === 'task') payload.is_completed = Boolean(event.completed);
+    if (event.category === 'task') payload.is_completed = Boolean(event.completed);
     return payload;
 }
 

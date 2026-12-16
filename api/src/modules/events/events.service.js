@@ -19,6 +19,7 @@ const {
     LIST_LIMIT,
     SEARCH_LIMIT,
 } = require("./event.constants");
+const schemas = require("./events.schemas");
 const { createLogger } = require("../../utils/logger");
 const { escapeRegExp, maskEmail } = require("../../utils/string");
 const crypto = require("crypto");
@@ -34,13 +35,10 @@ class EventsService {
         const { calendar, member } = await this.#resolveCalendar(user, data.calendar_id);
         this.#requireEditor(member);
 
-        if (data.category === CATEGORIES.REMINDER && data.attendees.length) {
-            throw createHttpError.BadRequest("A reminder is personal and cannot have attendees");
-        }
-
-        const { start_at, end_at } = this.#resolveTimes(data);
-        const attendees = await this.#buildAttendees(data.attendees, [user.email]);
-        const reminders = this.#normalizeReminders(data.reminders, data.category);
+        const { start_at, end_at } = this.#resolveTimes(data.category, data);
+        // Attendees, the location and the reminders in advance come with arrangements only.
+        const attendees = await this.#buildAttendees(data.attendees ?? [], [user.email]);
+        const reminders = this.#normalizeReminders(data.category, data.reminders);
 
         const event = await Event.create({
             calendar_id: calendar._id,
@@ -50,7 +48,6 @@ class EventsService {
             category: data.category,
             start_at,
             end_at,
-            is_all_day: data.is_all_day,
             color: data.color ?? null,
             location: data.location,
             reminders,
@@ -144,41 +141,27 @@ class EventsService {
         return items.sort((a, b) => a.start_at.localeCompare(b.start_at));
     }
 
-    async update(userId, eventId, updates) {
+    async update(userId, eventId, body) {
         const { event, calendar, member } = await this.#loadForWrite(userId, eventId);
-        const category = updates.category ?? event.category;
-        const isAllDay = updates.is_all_day ?? event.is_all_day;
-
-        if (updates.is_completed !== undefined && category !== CATEGORIES.TASK) {
-            throw createHttpError.BadRequest("Only tasks can be completed");
-        }
-        if (category === CATEGORIES.REMINDER && event.attendees.length) {
-            throw createHttpError.BadRequest("A reminder is personal and cannot have attendees");
-        }
+        const { category } = event;
+        const updates = schemas.updateEvent[category].parse(body);
 
         const changes = {};
-        for (const field of ["title", "description", "category", "is_all_day", "color", "location", "is_completed"]) {
+        for (const field of ["title", "description", "color", "location", "is_completed"]) {
             if (updates[field] !== undefined) changes[field] = updates[field];
         }
 
-        if (["start_at", "end_at", "is_all_day", "category"].some(field => updates[field] !== undefined)) {
-            const times = this.#resolveTimes({
-                category,
-                is_all_day: isAllDay,
-                start_at: updates.start_at ?? event.start_at.toISOString(),
-                end_at: updates.end_at,
-            });
-            // Moving an event keeps its duration, like in Google Calendar.
-            if (updates.end_at === undefined && updates.start_at !== undefined
-                && category !== CATEGORIES.REMINDER && isAllDay === event.is_all_day) {
-                times.end_at = new Date(times.start_at.getTime() + (event.end_at - event.start_at));
-            }
-            Object.assign(changes, times);
+        if (updates.start_at !== undefined || updates.end_at !== undefined) {
+            const start_at = updates.start_at ?? event.start_at.toISOString();
+            // Moving an arrangement keeps its duration, like in Google Calendar.
+            const end_at = updates.end_at
+                ?? new Date(Date.parse(start_at) + (event.end_at - event.start_at)).toISOString();
+            Object.assign(changes, this.#resolveTimes(category, { start_at, end_at }));
         }
 
-        // Reminders are recalculated when the time, the category or the list of reminders changes.
-        if (updates.reminders !== undefined || changes.start_at || updates.category !== undefined) {
-            changes.reminders = this.#normalizeReminders(updates.reminders ?? event.reminders, category);
+        // Reminders are recalculated when the time or the list of reminders changes.
+        if (updates.reminders !== undefined || changes.start_at) {
+            changes.reminders = this.#normalizeReminders(category, updates.reminders ?? event.reminders);
             Object.assign(changes, buildReminderState(changes.start_at ?? event.start_at, changes.reminders));
         }
 
@@ -208,8 +191,8 @@ class EventsService {
         const { event, calendar, member } = await this.#loadForWrite(userId, eventId);
         const user = await this.#getUser(userId);
 
-        if (event.category === CATEGORIES.REMINDER) {
-            throw createHttpError.BadRequest("A reminder is personal and cannot have attendees");
+        if (event.category !== CATEGORIES.ARRANGEMENT) {
+            throw createHttpError.BadRequest("Only arrangements can have attendees");
         }
         const known = event.attendees.map(item => item.email);
         const added = await this.#buildAttendees(emails, [user.email, ...known]);
@@ -267,8 +250,8 @@ class EventsService {
 
     async enableSharing(userId, eventId) {
         const { event } = await this.#loadForWrite(userId, eventId);
-        if (event.category === CATEGORIES.REMINDER) {
-            throw createHttpError.BadRequest("A reminder is personal and cannot be shared");
+        if (event.category !== CATEGORIES.ARRANGEMENT) {
+            throw createHttpError.BadRequest("Only arrangements can be shared");
         }
 
         if (!event.share_token) {
@@ -297,7 +280,6 @@ class EventsService {
             category: event.category,
             start_at: event.start_at.toISOString(),
             end_at: event.end_at.toISOString(),
-            is_all_day: event.is_all_day,
             location: event.location,
             color: event.color ?? calendar?.color ?? null,
             organizer: event.creator_id?.first_name ? `${event.creator_id.first_name} ${event.creator_id.last_name}` : null,
@@ -398,30 +380,16 @@ class EventsService {
 
     /**
      * Turns the input of the client into start_at / end_at (UTC).
-     * Reminder: a moment (end = start). Task: end is optional. Arrangement: 1 hour by default.
-     * All-day: only the dates matter, both days are included.
+     * Reminder: a moment (end = start). Task: the whole due day. Arrangement: 1 hour by default.
      */
-    #resolveTimes({ category, is_all_day, start_at, end_at }) {
-        if (is_all_day) {
-            const startDay = new Date(`${start_at.slice(0, 10)}T00:00:00.000Z`);
-            const lastDay = category === CATEGORIES.REMINDER || !end_at ? start_at.slice(0, 10) : end_at.slice(0, 10);
-            const end = new Date(new Date(`${lastDay}T00:00:00.000Z`).getTime() + DAY_MS - 1);
-            if (end < startDay) throw createHttpError.BadRequest("End date must not be before the start date");
-            return { start_at: startDay, end_at: end };
-        }
-
+    #resolveTimes(category, { start_at, end_at }) {
         const start = new Date(start_at);
         if (category === CATEGORIES.REMINDER) return { start_at: start, end_at: start };
+        // "2026-12-24" is parsed as the UTC midnight.
+        if (category === CATEGORIES.TASK) return { start_at: start, end_at: new Date(start.getTime() + DAY_MS - 1) };
 
-        if (!end_at) {
-            const end = category === CATEGORIES.ARRANGEMENT ? new Date(start.getTime() + DEFAULT_ARRANGEMENT_DURATION_MS) : start;
-            return { start_at: start, end_at: end };
-        }
-
-        const end = new Date(end_at);
-        if (end < start || (category === CATEGORIES.ARRANGEMENT && end.getTime() === start.getTime())) {
-            throw createHttpError.BadRequest("End must be after the start");
-        }
+        const end = end_at ? new Date(end_at) : new Date(start.getTime() + DEFAULT_ARRANGEMENT_DURATION_MS);
+        if (end <= start) throw createHttpError.BadRequest("End must be after the start");
         return { start_at: start, end_at: end };
     }
 
@@ -437,10 +405,10 @@ class EventsService {
         return { from: start, to: end };
     }
 
-    // A "reminder" event without any offset would never notify anybody, so it notifies at its start time.
-    #normalizeReminders(reminders, category) {
-        const unique = [...new Set(reminders)].sort((a, b) => a - b);
-        return category === CATEGORIES.REMINDER && !unique.length ? [0] : unique;
+    // A reminder notifies at its own time, a task never does.
+    #normalizeReminders(category, reminders = []) {
+        if (category === CATEGORIES.REMINDER) return [0];
+        return [...new Set(reminders)].sort((a, b) => a - b);
     }
 
     // ---- attendees ----

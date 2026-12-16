@@ -12,7 +12,6 @@ const apiEvent = (id, myStatus) => ({
     category: 'arrangement',
     start_at: '2026-12-15T08:00:00.000Z',
     end_at: '2026-12-15T09:00:00.000Z',
-    is_all_day: false,
     color: '#3a6fd8',
     attendees: [],
     my_status: myStatus,

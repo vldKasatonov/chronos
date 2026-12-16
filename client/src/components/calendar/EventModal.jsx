@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import EventForm from './EventForm';
-import { getEventCategory } from '../../data/eventCategories';
 import './EventModal.css';
 
 export default function EventModal({
@@ -42,7 +41,7 @@ export default function EventModal({
                 onMouseDown={(mouseEvent) => mouseEvent.stopPropagation()}
             >
                 <header className="event-modal-header">
-                    <h2 id="event-modal-title">{event ? `Edit ${getEventCategory(event)}` : 'Create event'}</h2>
+                    <h2 id="event-modal-title">{event ? `Edit ${event.category}` : 'Create event'}</h2>
                     <button
                         type="button"
                         onClick={onClose}

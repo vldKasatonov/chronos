@@ -152,7 +152,6 @@ class HolidaysService {
             category: "holiday",
             start_at: start,
             end_at: end,
-            is_all_day: true,
             color: HOLIDAYS_COLOR,
             is_readonly: true,
             source: "holidays",

@@ -13,7 +13,7 @@ export default function EventChip({ event, onClick }) {
 
     return (
         <span
-            className={`event-chip event-chip-${event.category ?? 'arrangement'} ${event.completed ? 'is-completed' : ''}`}
+            className={`event-chip event-chip-${event.category} ${event.completed ? 'is-completed' : ''}`}
             style={{ '--event-bg': colors.bg, '--event-fg': colors.fg }}
             title={label}
             role={onClick ? 'button' : undefined}

@@ -3,7 +3,7 @@ import { formatDays, formatLongPeriod, formatShortPeriod } from './eventPeriod';
 
 const arrangement = { date: '2026-12-16', endDate: '2026-12-16', start: '10:00', end: '11:00' };
 const severalDays = { ...arrangement, endDate: '2026-12-18' };
-const wholeDays = { ...severalDays, start: '', end: '' };
+const wholeDay = { ...arrangement, start: '', end: '' };
 
 describe('event period', () => {
     it('shows only the time within one day', () => {
@@ -23,10 +23,8 @@ describe('event period', () => {
             .toBe('16 Dec 22:30 – 17 Dec 00:30');
     });
 
-    it('works without times', () => {
-        expect(formatShortPeriod(wholeDays)).toBe('16 Dec – 18 Dec');
-        expect(formatLongPeriod(wholeDays)).toBe('16 December 2026 – 18 December 2026');
-        expect(formatShortPeriod({ date: '2026-12-16', start: '' })).toBe('All day');
-        expect(formatShortPeriod({ ...wholeDays, endDate: '2026-12-16', reminderTime: '09:15' })).toBe('09:15');
+    it('shows the moment of a reminder and the whole day of a task', () => {
+        expect(formatShortPeriod(wholeDay)).toBe('All day');
+        expect(formatShortPeriod({ ...wholeDay, reminderTime: '09:15' })).toBe('09:15');
     });
 });

@@ -30,8 +30,8 @@ router.get(
 
 router.patch(
     "/:id",
+    // The body is validated in the service: its fields depend on the category of the saved event.
     validate(schemas.eventParams, "params"),
-    validate(schemas.updateEvent),
     controller.updateEvent
 );
 
