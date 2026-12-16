@@ -3,7 +3,7 @@ import { LOCALE, getISOWeekNumber, getWeekDays, isSameDay, toKey } from '../../u
 import { EVENT_COLORS } from '../../utils/eventColors';
 import { groupEventsByDate } from '../../utils/groupEventsByDate';
 import { layoutDayEvents } from '../../utils/calendarLayout';
-import { getShortPeriodParts } from '../../utils/eventPeriod';
+import { formatShortPeriod, getShortPeriodParts, getStartTime } from '../../utils/eventPeriod';
 import EventChip from './EventChip';
 import EventCategoryIcon from './EventCategoryIcon';
 import './WeekView.css';
@@ -76,7 +76,7 @@ export default function WeekView({ date, events, onSelectDate, onEditEvent }) {
                         <div className="week-row week-allday">
                             <div className="week-allday-label">All day</div>
                             {visibleDays.map((day) => {
-                                const allDay = (byDate.get(toKey(day)) ?? []).filter((event) => !event.start);
+                                const allDay = (byDate.get(toKey(day)) ?? []).filter((event) => !getStartTime(event));
                                 return (
                                     <div key={toKey(day)} className="week-allday-cell">
                                         {allDay.map((event) => (
@@ -99,7 +99,7 @@ export default function WeekView({ date, events, onSelectDate, onEditEvent }) {
 
                         {visibleDays.map((day) => {
                             const isToday = isSameDay(day, now);
-                            const timed = (byDate.get(toKey(day)) ?? []).filter((event) => event.start);
+                            const timed = (byDate.get(toKey(day)) ?? []).filter(getStartTime);
                             const layout = layoutDayEvents(timed, toKey(day));
 
                             return (
@@ -126,6 +126,7 @@ export default function WeekView({ date, events, onSelectDate, onEditEvent }) {
                                             <div
                                                 key={event.id}
                                                 className={`week-event week-event-${event.category ?? 'arrangement'} ${event.completed ? 'is-completed' : ''} ${position.startsBefore ? 'is-continued' : ''} ${position.endsAfter ? 'is-continuing' : ''}`}
+                                                title={`${formatShortPeriod(event)} - ${event.title}`}
                                                 role="button"
                                                 tabIndex={0}
                                                 onClick={() => onEditEvent?.(event)}
@@ -148,11 +149,16 @@ export default function WeekView({ date, events, onSelectDate, onEditEvent }) {
                                                 <div className="week-event-text">
                                                     <strong>
                                                         <EventCategoryIcon category={event.category} completed={event.completed} />
+                                                        {event.reminderTime && (
+                                                            <span className="week-event-moment">{event.reminderTime} </span>
+                                                        )}
                                                         {event.title}
                                                     </strong>
-                                                    <p>
-                                                        {getShortPeriodParts(event).map((part) => <span key={part}>{part} </span>)}
-                                                    </p>
+                                                    {!event.reminderTime && (
+                                                        <p>
+                                                            {getShortPeriodParts(event).map((part) => <span key={part}>{part} </span>)}
+                                                        </p>
+                                                    )}
                                                 </div>
                                             </div>
                                         );

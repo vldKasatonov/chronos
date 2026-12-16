@@ -1,3 +1,5 @@
+import { getStartTime } from './eventPeriod';
+
 // Events by local day (yyyy-mm-dd); an event of several days is listed on each of them.
 // One that ends exactly at midnight takes no time of the day that begins then.
 export function groupEventsByDate(events) {
@@ -19,7 +21,7 @@ export function groupEventsByDate(events) {
         }
     }
     for (const list of map.values()) {
-        list.sort((a, b) => (a.start ?? '').localeCompare(b.start ?? ''));
+        list.sort((a, b) => getStartTime(a).localeCompare(getStartTime(b)));
     }
     return map;
 }

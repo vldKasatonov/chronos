@@ -138,7 +138,7 @@ export function eventFromApi(event) {
         completed: Boolean(event.is_completed),
     };
 
-    // A reminder is a moment: the UI shows it by its own time, not as a block in the day grid.
+    // A reminder is a moment: it has a time of its own instead of a start and an end.
     if (event.category === 'reminder') {
         return {
             ...mapped,

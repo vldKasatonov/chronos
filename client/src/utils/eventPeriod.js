@@ -6,6 +6,10 @@ const dayYearFormatter = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month
 
 const toDate = (key) => new Date(`${key}T00:00:00`);
 
+// When the event stands in the day: the start of an arrangement or the moment of a reminder.
+// Empty for tasks, holidays and everything else that belongs to the whole day.
+export const getStartTime = (event) => event.start || event.reminderTime || '';
+
 // Goes on after midnight or takes several whole days: the end needs its own date.
 export const isSeveralDays = (event) => Boolean(event.endDate) && event.endDate > event.date;
 

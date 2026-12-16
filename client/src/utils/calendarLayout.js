@@ -1,3 +1,5 @@
+import { getStartTime } from './eventPeriod';
+
 const toMinutes = (time) => {
     if (!time) return null;
     const [hours, minutes] = time.split(':').map(Number);
@@ -5,7 +7,7 @@ const toMinutes = (time) => {
 };
 
 const DAY_MINUTES = 24 * 60;
-// Shorter events are drawn as half an hour, to have room for the title.
+// Shorter events and reminders, which have no length, are drawn as half an hour to have room for the title.
 const MIN_MINUTES = 30;
 
 // The part of a timed event inside one day (yyyy-mm-dd), in minutes from its midnight.
@@ -13,7 +15,7 @@ const MIN_MINUTES = 30;
 export function getDaySpan(event, day) {
     const startsBefore = event.date !== day;
     const endsAfter = (event.endDate ?? event.date) !== day;
-    const start = startsBefore ? 0 : toMinutes(event.start);
+    const start = startsBefore ? 0 : toMinutes(getStartTime(event));
     const end = endsAfter ? DAY_MINUTES : toMinutes(event.end) ?? start;
     const top = Math.min(start, DAY_MINUTES - MIN_MINUTES);
     return { start: top, end: Math.max(end, top + MIN_MINUTES), startsBefore, endsAfter };
@@ -22,7 +24,7 @@ export function getDaySpan(event, day) {
 // Places the timed events of one day: their part of that day and the column among overlapping ones.
 export function layoutDayEvents(events, day) {
     const timed = events
-        .filter((event) => event.start)
+        .filter(getStartTime)
         .map((event) => ({ event, ...getDaySpan(event, day) }))
         .sort((a, b) => a.start - b.start || b.end - b.start - (a.end - a.start));
 

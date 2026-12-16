@@ -24,6 +24,24 @@ describe('calendar overlap layout', () => {
     });
 });
 
+describe('reminders', () => {
+    const reminder = { id: 1, date: DAY, endDate: DAY, start: '', end: '', reminderTime: '09:15' };
+
+    it('places a reminder at its time, next to what happens then', () => {
+        const layout = layoutDayEvents([reminder, { id: 2, date: DAY, start: '09:00', end: '10:00' }], DAY);
+        expect(layout.get(1)).toMatchObject({ start: 555, end: 585, columnCount: 2 });
+    });
+
+    it('leaves events without a time to the whole day', () => {
+        expect(layoutDayEvents([{ ...reminder, reminderTime: '' }], DAY).size).toBe(0);
+    });
+
+    it('sorts a day by time, the events of the whole day first', () => {
+        const day = [{ id: 2, date: DAY, start: '10:00', end: '11:00' }, reminder, { id: 3, date: DAY, start: '' }];
+        expect(groupEventsByDate(day).get(DAY).map(({ id }) => id)).toEqual([3, 1, 2]);
+    });
+});
+
 describe('events past midnight', () => {
     const overnight = { id: 1, date: '2026-12-15', endDate: '2026-12-16', start: '22:30', end: '00:30' };
 

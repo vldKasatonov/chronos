@@ -205,6 +205,18 @@
     }
 }
 
+/* A reminder is one line with its time before the title; in a narrow column the title is more important. */
+.week-event-moment {
+    font-weight: 400;
+}
+
+@container week-event (width < 9em) {
+    .week-event-moment {
+        position: absolute;
+        clip-path: inset(50%);
+    }
+}
+
 /* A single line stands in the middle. */
 @container week-event (height < 2.6em) {
     .week-event strong {
