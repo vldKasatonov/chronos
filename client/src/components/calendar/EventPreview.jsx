@@ -20,8 +20,8 @@ export default function EventPreview({
     event,
     calendars = [],
     onEdit,
+    onEditParticipants,
     onDelete,
-    onColorChange,
     onToggleCompleted,
     onRespond,
     onClose,
@@ -148,37 +148,35 @@ export default function EventPreview({
                     </div>
                 )}
 
-                {event.category === 'task' && !event.readonly && (
-                    <label className="event-preview-completion">
+                {/* Without the right to change the task it only shows the state. */}
+                {category === 'task' && (
+                    <label className={`event-preview-completion ${event.readonly ? 'is-readonly' : ''}`}>
                         <input
                             type="checkbox"
                             checked={Boolean(event.completed)}
+                            disabled={event.readonly}
                             onChange={(changeEvent) => onToggleCompleted?.(changeEvent.target.checked)}
                         />
-                        <span>{event.completed ? 'Completed' : 'Mark as completed'}</span>
+                        <span>{event.completed ? 'Completed' : event.readonly ? 'Not completed' : 'Mark as completed'}</span>
                     </label>
                 )}
 
                 {!event.readonly && (
-                    <>
-                        <fieldset className="event-preview-colors">
-                            <legend>Event color</legend>
-                            {Object.entries(EVENT_COLORS).map(([name, color]) => (
-                                <button type="button" key={name}
-                                    className={event.color === name ? 'is-selected' : ''}
-                                    onClick={() => onColorChange?.(name)}
-                                    aria-label={`Change color to ${name}`}>
-                                    <span style={{ background: color.bg }} />
-                                </button>
-                            ))}
-                        </fieldset>
-                        <footer className="event-preview-actions">
-                            <button type="button" className="event-preview-delete"
-                                onClick={() => setConfirmDelete(true)}>Delete</button>
-                            <button type="button" className="event-preview-edit"
-                                onClick={() => onEdit(event)}>Edit</button>
-                        </footer>
-                    </>
+                    <footer className="event-preview-actions">
+                        <button type="button" className="event-preview-delete"
+                            onClick={() => setConfirmDelete(true)}>
+                            <ButtonIcon name="trash" />Delete
+                        </button>
+                        {category === 'arrangement' && (
+                            <button type="button" onClick={() => onEditParticipants(event)}>
+                                <ButtonIcon name="people" />Participants
+                            </button>
+                        )}
+                        <button type="button" className="event-preview-edit"
+                            onClick={() => onEdit(event)}>
+                            <ButtonIcon name="pencil" />Edit
+                        </button>
+                    </footer>
                 )}
             </section>
 

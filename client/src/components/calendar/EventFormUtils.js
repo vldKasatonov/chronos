@@ -51,6 +51,26 @@ export function withEndTime(form, end) {
 export const getFormLocation = (form) =>
     (form.isOnline ? normalizeOnlineLink(form.onlineLink) : form.location.trim());
 
+// What the form would save, in a comparable shape: only the fields of the category, without extra spaces.
+const getFormValues = (form) => {
+    const common = [form.title.trim(), form.description.trim(), form.color];
+    if (form.category === 'reminder') return [...common, form.date, form.isAllDay || form.reminderTime];
+    if (form.category === 'task') return [...common, form.dueDate];
+    return [
+        ...common, form.date, form.start, form.endDate, form.end,
+        // A wrong link counts too: saving names the mistake.
+        getFormLocation(form) || (form.isOnline ? form.onlineLink.trim() : ''),
+    ];
+};
+
+export const hasFormChanges = (initial, form) =>
+    JSON.stringify(getFormValues(initial)) !== JSON.stringify(getFormValues(form));
+
+const toSortedEmails = (attendees) => attendees.map(({ email }) => email).sort().join('\n');
+
+// The same people in any order; their answers do not matter.
+export const hasSamePeople = (before, after) => toSortedEmails(before) === toSortedEmails(after);
+
 // Adds the typed emails (one, or several pasted ones) to the people of the arrangement.
 export function addInvitees(attendees, text, ownEmail = '') {
     const emails = [...new Set(text.toLowerCase().split(/[\s,;]+/).filter(Boolean))];
@@ -119,12 +139,11 @@ export function createInitialEventForm(event = null, defaults = {}, calendars = 
         isOnline: isOnlineLink(event?.location),
         location: isOnlineLink(event?.location) ? '' : event?.location ?? '',
         onlineLink: isOnlineLink(event?.location) ? event.location : '',
-        attendees: event?.attendees ?? [],
+        attendees: [],
         inviteEmail: '',
         isAllDay: event?.isAllDay ?? false,
         reminderTime: event?.reminderTime ?? defaults.start ?? '',
         dueDate: event?.dueDate ?? event?.date ?? defaults.date ?? '',
-        completed: event?.completed ?? false,
         color: event?.ownColor ?? '',
     };
 }

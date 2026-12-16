@@ -21,7 +21,6 @@ const attendeeEmails = z.array(email).max(MAX_ATTENDEES_PER_REQUEST);
 const common = {
     title: z.string("Title is required").trim().min(1, "Title is required").max(100, "Title must be at most 100 characters"),
     description: z.string().trim().max(2000, "Description must be at most 2000 characters"),
-    calendar_id: objectId,
     color: z.string().trim().regex(HEX_COLOR_REGEX, "Invalid event color").nullable(),
 };
 
@@ -43,7 +42,8 @@ const fields = {
 
 const optional = {
     description: common.description.default(""),
-    calendar_id: common.calendar_id.optional(),
+    // Only here: a saved event stays in its calendar.
+    calendar_id: objectId.optional(),
     color: common.color.optional(),
 };
 

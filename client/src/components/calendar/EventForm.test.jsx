@@ -1,8 +1,10 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import Person from '../Person';
 import EventForm from './EventForm';
-import { addInvitees, createInitialEventForm, eventFormErrorsFromApi, getFormLocation, isShortArrangement, withDate, withEndDate, withEndTime, withStartTime } from './EventFormUtils';
+import InviteParticipants from './InviteParticipants';
+import { addInvitees, createInitialEventForm, eventFormErrorsFromApi, getFormLocation, hasFormChanges, hasSamePeople, isShortArrangement, withDate, withEndDate, withEndTime, withStartTime } from './EventFormUtils';
 
 const calendars = [{ id: 'main', name: 'Main', color: 'blue' }];
 const renderForm = (category) => renderToStaticMarkup(
@@ -10,17 +12,19 @@ const renderForm = (category) => renderToStaticMarkup(
 );
 
 describe('EventForm category fields', () => {
-    it('lets choose the category of a new event only', () => {
-        expect(renderToStaticMarkup(<EventForm calendars={calendars} />)).toContain('Event category');
+    it('lets choose the category and the calendar of a new event only', () => {
+        const created = renderToStaticMarkup(<EventForm calendars={calendars} />);
+        expect(created).toContain('Event category');
+        expect(created).toContain('event-calendar');
         for (const category of ['arrangement', 'reminder', 'task']) {
             expect(renderForm(category)).not.toContain('Event category');
+            expect(renderForm(category)).not.toContain('event-calendar');
         }
     });
 
     it('shows arrangement details and excludes reminder/task-only fields', () => {
         const markup = renderForm('arrangement');
         expect(markup).toContain('Start time');
-        expect(markup).toContain('Invite participants');
         expect(markup).toContain('Location');
         expect(markup).not.toContain('Reminder time');
         expect(markup).not.toContain('Due date');
@@ -45,16 +49,28 @@ describe('EventForm category fields', () => {
     it('shows the due date only for tasks', () => {
         const markup = renderForm('task');
         expect(markup).toContain('Due date');
-        expect(markup).toContain('Completed');
+        // It is marked in the card of the task, not in the form.
+        expect(markup).not.toContain('Completed');
         expect(markup).not.toContain('Reminder time');
         expect(markup).not.toContain('Invite participants');
-        // A new task is never done yet.
-        expect(renderToStaticMarkup(<EventForm defaults={{ category: 'task' }} calendars={calendars} />)).not.toContain('Completed');
+    });
+
+    it('invites people only while the arrangement is being created', () => {
+        expect(renderToStaticMarkup(<EventForm calendars={calendars} />)).toContain('Invite participants');
+        expect(renderForm('arrangement')).not.toContain('Invite participants');
+    });
+
+    it('shows the name of a person with an account and the email of others', () => {
+        const show = (person) => renderToStaticMarkup(<Person {...person} />);
+        expect(show({ email: 'a@example.com', name: 'Ann Lee', avatar: 'leo' })).toMatch(/<img.*Ann Lee.*a@example\.com/);
+        expect(show({ email: 'a@example.com' }).match(/a@example\.com/g)).toHaveLength(1);
     });
 
     it('lists the invited people with their answers', () => {
         const attendees = [{ email: 'anna@example.com', status: 'accepted' }];
-        const markup = renderToStaticMarkup(<EventForm event={{ category: 'arrangement', attendees }} calendars={calendars} />);
+        const markup = renderToStaticMarkup(
+            <InviteParticipants attendees={attendees} email="" invitedEmails={['anna@example.com']} />
+        );
         expect(markup).toContain('anna@example.com');
         expect(markup).toContain('accepted');
         expect(markup).toContain('Remove anna@example.com');
@@ -143,6 +159,50 @@ describe('arrangement time', () => {
         expect(withEndDate(overnight, '2026-12-31')).toMatchObject({ end: '23:30', endDate: '2026-12-31' });
         expect(withEndDate({ ...overnight, start: '23:30' }, '2026-12-31')).toMatchObject({ end: '23:59' });
         expect(withEndDate(form, '2027-01-02')).toEqual({ ...form, endDate: '2027-01-02' });
+    });
+});
+
+describe('hasFormChanges', () => {
+    const saved = createInitialEventForm({
+        category: 'arrangement', title: 'Sync', description: 'Plan', date: '2026-12-10', endDate: '2026-12-10',
+        start: '10:00', end: '11:00', location: 'Room 1',
+    }, {}, calendars);
+    const changed = (values) => hasFormChanges(saved, { ...saved, ...values });
+
+    it('sees nothing to save in an untouched form, extra spaces or a change that was undone', () => {
+        expect(changed({})).toBe(false);
+        expect(changed({ title: ' Sync ' })).toBe(false);
+        expect(changed({ reminderTime: '09:00', dueDate: '2026-12-11', completed: true })).toBe(false);
+    });
+
+    it('sees every field of an arrangement', () => {
+        for (const values of [
+            { title: 'Call' }, { description: '' }, { color: 'red' }, { date: '2026-12-09' }, { end: '11:30' },
+            { location: 'Room 2' }, { isOnline: true }, { isOnline: true, onlineLink: 'not a link' },
+        ]) expect(changed(values), JSON.stringify(values)).toBe(true);
+    });
+
+    it('sees the own fields of reminders and tasks', () => {
+        const reminder = { ...saved, category: 'reminder', reminderTime: '09:00' };
+        const task = { ...saved, category: 'task', dueDate: '2026-12-10' };
+        expect(hasFormChanges(reminder, { ...reminder, reminderTime: '09:30' })).toBe(true);
+        expect(hasFormChanges(reminder, { ...reminder, isAllDay: true })).toBe(true);
+        expect(hasFormChanges(task, { ...task, dueDate: '2026-12-11' })).toBe(true);
+        expect(hasFormChanges(task, { ...task, location: 'Room 2' })).toBe(false);
+    });
+
+    it('turns off saving of an untouched event but not of a new one', () => {
+        expect(renderForm('arrangement')).toMatch(/event-form-submit" disabled/);
+        expect(renderToStaticMarkup(<EventForm calendars={calendars} />)).not.toMatch(/event-form-submit" disabled/);
+    });
+});
+
+describe('hasSamePeople', () => {
+    it('compares only the emails, in any order', () => {
+        const [a, b] = [{ email: 'a@example.com', status: 'accepted' }, { email: 'b@example.com', status: 'pending' }];
+        expect(hasSamePeople([a, b], [b, { ...a, status: 'pending' }])).toBe(true);
+        expect(hasSamePeople([a, b], [a])).toBe(false);
+        expect(hasSamePeople([], [a])).toBe(false);
     });
 });
 

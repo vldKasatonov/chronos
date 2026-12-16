@@ -186,20 +186,11 @@ class EventsService {
             Object.assign(changes, buildReminderState(changes.start_at ?? event.start_at, changes.reminders));
         }
 
-        let targetCalendar = calendar;
-        let targetMember = member;
-        if (updates.calendar_id && updates.calendar_id !== String(event.calendar_id)) {
-            ({ calendar: targetCalendar, member: targetMember } =
-                await calendarsService.getAccess(updates.calendar_id, userId));
-            this.#requireEditor(targetMember);
-            changes.calendar_id = targetCalendar._id;
-        }
-
         event.set(changes);
         await event.save();
         logger.info({ userId, eventId, fields: Object.keys(changes) }, "event updated");
 
-        return this.#toDto(event, { calendar: targetCalendar, member: targetMember, attendee });
+        return this.#toDto(event, { calendar, member, attendee });
     }
 
     async remove(userId, eventId) {

@@ -160,32 +160,28 @@ const CATEGORY_FIELDS_TO_API = {
 
 // Fields shared by create and update.
 function eventFieldsToApi(event) {
-    const payload = {
+    return {
         title: event.title.trim(),
         description: (event.description ?? '').trim(),
         color: event.color ? colorNameToHex(event.color) : null,
         ...CATEGORY_FIELDS_TO_API[event.category](event),
     };
-    if (event.calendarId && event.calendarId !== 'holidays') payload.calendar_id = event.calendarId;
-    return payload;
 }
 
 // Body of POST /events. Invitations go with arrangements only.
 export function eventToCreatePayload(event) {
     const payload = { ...eventFieldsToApi(event), category: event.category };
     if (payload.color === null) delete payload.color;
+    if (event.calendarId) payload.calendar_id = event.calendarId;
     if (event.category === 'arrangement' && event.attendees?.length) {
         payload.attendees = event.attendees.map(({ email }) => email);
     }
     return payload;
 }
 
-// Body of PATCH /events/:id. The category of a saved event never changes.
-export function eventToUpdatePayload(event) {
-    const payload = eventFieldsToApi(event);
-    if (event.category === 'task') payload.is_completed = Boolean(event.completed);
-    return payload;
-}
+// Body of PATCH /events/:id. The category and the calendar of a saved event never change,
+// and a task is marked as completed in its card (see setTaskCompleted).
+export const eventToUpdatePayload = eventFieldsToApi;
 
 // Query of GET /events for a visible range of local days, both included.
 // Local midnights are sent as exact moments: plain dates would be read as UTC days by the API.

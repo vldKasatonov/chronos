@@ -37,14 +37,20 @@ export async function createEvent(values) {
     return eventFromApi(data);
 }
 
-// Saves the form values; the people of an arrangement are added and removed after the event itself.
-export async function updateEvent(event, values) {
-    const { data } = await http.patch(`/events/${event.id}`, eventToUpdatePayload(values));
-    const { added, removed } = planAttendeeChanges(event, data, values);
-    let saved = data;
-    if (added.length) ({ data: saved } = await http.post(`/events/${event.id}/attendees`, { emails: added }));
+// Saves the form values, without the people: see updateAttendees.
+export async function updateEvent(id, values) {
+    const { data } = await http.patch(`/events/${id}`, eventToUpdatePayload(values));
+    return eventFromApi(data);
+}
+
+// Invites and removes people until the arrangement has the wanted ones. event is how it was when the window opened.
+export async function updateAttendees(event, wanted) {
+    const path = `/events/${event.id}`;
+    let { data: saved } = await http.get(path);
+    const { added, removed } = planAttendeeChanges(event.attendees, saved.attendees, wanted);
+    if (added.length) ({ data: saved } = await http.post(`${path}/attendees`, { emails: added }));
     for (const email of removed) {
-        ({ data: saved } = await http.delete(`/events/${event.id}/attendees/${encodeURIComponent(email)}`));
+        ({ data: saved } = await http.delete(`${path}/attendees/${encodeURIComponent(email)}`));
     }
     return eventFromApi(saved);
 }
@@ -53,26 +59,17 @@ export async function deleteEvent(id) {
     await http.delete(`/events/${id}`);
 }
 
-export async function setEventColor(id, colorHex) {
-    const { data } = await http.patch(`/events/${id}`, { color: colorHex });
-    return eventFromApi(data);
-}
-
 export async function setTaskCompleted(id, completed) {
     const { data } = await http.patch(`/events/${id}`, { is_completed: completed });
     return eventFromApi(data);
 }
 
-// What changed in the form (values) since it was opened (original). saved is the event as the server has it now:
+// What changed in the window (wanted) since it was opened (original). saved are the people the server has now:
 // someone may have joined or left meanwhile, and the API refuses to add or remove a person twice.
-export function planAttendeeChanges(original, saved, values) {
-    if (values.category !== 'arrangement') return { added: [], removed: [] };
-    const toEmails = (event) => (event.attendees ?? []).map((attendee) => attendee.email);
-    const before = toEmails(original);
-    const now = toEmails(saved);
-    const wanted = toEmails(values);
+export function planAttendeeChanges(original, saved, wanted) {
+    const [before, now, after] = [original, saved, wanted].map((people) => people.map(({ email }) => email));
     return {
-        added: wanted.filter((email) => !before.includes(email) && !now.includes(email)),
-        removed: before.filter((email) => !wanted.includes(email) && now.includes(email)),
+        added: after.filter((email) => !before.includes(email) && !now.includes(email)),
+        removed: before.filter((email) => !after.includes(email) && now.includes(email)),
     };
 }

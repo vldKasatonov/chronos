@@ -4,8 +4,8 @@ import { getCurrentUser } from '../../api/auth';
 import { getFieldErrors } from '../../api/errors';
 import { FIELD_LIMITS } from '../../utils/fieldLimits';
 import {
-    addInvitees, createInitialEventForm, eventFormErrorsFromApi, getFormLocation, isShortArrangement,
-    withDate, withEndDate, withEndTime, withStartTime,
+    addInvitees, createInitialEventForm, eventFormErrorsFromApi, getFormLocation, hasFormChanges,
+    isShortArrangement, withDate, withEndDate, withEndTime, withStartTime,
 } from './EventFormUtils';
 import { ALL_DAY_REMINDER_TIME } from '../../utils/eventPeriod';
 import SearchSelect from '../SearchSelect';
@@ -51,7 +51,8 @@ export default function EventForm({
     const editableCalendars = calendars.filter((calendar) =>
         calendar.checked !== false && calendar.readonly !== true
     );
-    const [form, setForm] = useState(() => createInitialEventForm(event, defaults, calendars));
+    const [initialForm] = useState(() => createInitialEventForm(event, defaults, calendars));
+    const [form, setForm] = useState(initialForm);
     const [errors, setErrors] = useState({});
     const [saving, setSaving] = useState(false);
 
@@ -59,14 +60,13 @@ export default function EventForm({
         titleRef.current?.focus();
     }, []);
 
+    // A saved event has something to save only after a real change.
+    const canSave = !event || hasFormChanges(initialForm, form);
     const selectedCalendar = calendars.find((calendar) => calendar.id === form.calendarId);
-    // The calendar of the event stays in the list even when it is hidden in the sidebar.
-    const calendarOptions = calendars
-        .filter((calendar) => editableCalendars.includes(calendar) || calendar === selectedCalendar)
-        .map((calendar) => ({
-            value: calendar.id,
-            label: `${calendar.name}${['editor', 'viewer'].includes(calendar.role) ? ' (shared)' : ''}`,
-        }));
+    const calendarOptions = editableCalendars.map((calendar) => ({
+        value: calendar.id,
+        label: `${calendar.name}${calendar.role === 'editor' ? ' (shared)' : ''}`,
+    }));
 
     const change = (field, value) => {
         setForm((current) => ({ ...current, [field]: value }));
@@ -140,7 +140,7 @@ export default function EventForm({
     // A rejected onSubmit (request error, shown as a toast) leaves the form open for another try.
     const submit = async (submitEvent) => {
         submitEvent.preventDefault();
-        if (saving || !validate()) return;
+        if (saving || !canSave || !validate()) return;
         setSaving(true);
         try {
             await onSubmit({
@@ -238,15 +238,18 @@ export default function EventForm({
                         {errors.location && <small className="event-form-error">{errors.location}</small>}
                     </div>
                     {descriptionField}
-                    <InviteParticipants
-                        attendees={form.attendees}
-                        email={form.inviteEmail}
-                        invitedEmails={(event?.attendees ?? []).map((attendee) => attendee.email)}
-                        error={errors.inviteEmail}
-                        onEmailChange={(value) => change('inviteEmail', value)}
-                        onInvite={invite}
-                        onRemove={(email) => change('attendees', form.attendees.filter((item) => item.email !== email))}
-                    />
+                    {/* The people of a saved arrangement are edited apart from it: see ParticipantsModal. */}
+                    {!event && (
+                        <InviteParticipants
+                            attendees={form.attendees}
+                            email={form.inviteEmail}
+                            invitedEmails={[]}
+                            error={errors.inviteEmail}
+                            onEmailChange={(value) => change('inviteEmail', value)}
+                            onInvite={invite}
+                            onRemove={(email) => change('attendees', form.attendees.filter((item) => item.email !== email))}
+                        />
+                    )}
                 </>
             )}
 
@@ -284,19 +287,14 @@ export default function EventForm({
                     {descriptionField}
                     <DateInput label="Due date" value={form.dueDate} error={errors.dueDate}
                         onChange={(value) => change('dueDate', value)} />
-                    {/* A new task is never done yet. */}
-                    {event && (
-                        <label className="event-form-checkbox">
-                            <input type="checkbox" checked={form.completed}
-                                onChange={(changeEvent) => change('completed', changeEvent.target.checked)} />
-                            <span>Completed</span>
-                        </label>
-                    )}
                 </>
             )}
 
-            <SearchSelect label="Calendar" name="event-calendar" value={form.calendarId} options={calendarOptions}
-                error={errors.calendarId} onChange={(value) => change('calendarId', value)} />
+            {/* Chosen once, like the category: moving a saved event would take it away from the people of its calendar. */}
+            {!event && (
+                <SearchSelect label="Calendar" name="event-calendar" value={form.calendarId} options={calendarOptions}
+                    error={errors.calendarId} onChange={(value) => change('calendarId', value)} />
+            )}
 
             <fieldset className="event-form-colors">
                 <legend>Event color</legend>
@@ -317,7 +315,7 @@ export default function EventForm({
             </fieldset>
 
             <footer className="event-form-actions">
-                <button type="submit" className="event-form-submit" disabled={saving}>
+                <button type="submit" className="event-form-submit" disabled={saving || !canSave}>
                     {saving ? 'Saving...' : submitLabel ?? 'Save'}
                 </button>
             </footer>

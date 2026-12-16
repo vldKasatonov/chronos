@@ -5,6 +5,7 @@ import MonthView from '../components/calendar/MonthView';
 import YearView from '../components/calendar/YearView';
 import EventModal from '../components/calendar/EventModal';
 import EventPreview from '../components/calendar/EventPreview';
+import ParticipantsModal from '../components/calendar/ParticipantsModal';
 import CalendarInfo from '../components/layout/CalendarInfo';
 import CalendarModal from '../components/layout/CalendarModal';
 import { getCurrentUser } from '../api/auth';
@@ -28,12 +29,11 @@ import {
     fetchEvent,
     fetchVisibleEvents,
     searchEvents,
-    setEventColor,
     setTaskCompleted,
+    updateAttendees,
     updateEvent,
 } from '../api/events';
 import { respondToInvitation } from '../api/invitations';
-import { colorNameToHex } from '../api/mappers';
 import { formatPeriodTitle, getNextHalfHour, getVisibleRange, shiftDate, toKey, toTimeKey } from '../utils/date';
 import { filterVisibleEvents } from '../utils/eventFilters';
 import { EVENT_CATEGORY_OPTIONS } from '../data/eventCategories';
@@ -81,6 +81,8 @@ export default function Calendar() {
     // The key of the last finished events request and its error.
     const [eventsLoad, setEventsLoad] = useState({ key: null, error: '' });
     const [previewEvent, setPreviewEvent] = useState(null);
+    // The arrangement whose people are being edited; its card opens again after that.
+    const [participantsEvent, setParticipantsEvent] = useState(null);
     const [syncNotice, setSyncNotice] = useState('');
     // The answer of the last search, with the query it belongs to.
     const [searchResult, setSearchResult] = useState({ key: '', matches: [], failed: false });
@@ -346,10 +348,17 @@ export default function Calendar() {
     // The rights are checked by the API: the role could change while the form was open.
     const saveEventModal = async (values) => {
         const original = eventModal?.event ?? null;
-        if (original) await updateEvent(original, values);
+        if (original) await updateEvent(original.id, values);
         else await createEvent(values);
         setEventModal(null);
         await loadEvents({ silent: true });
+    };
+
+    const saveParticipants = async (attendees) => {
+        const saved = mergeSaved(participantsEvent, await updateAttendees(participantsEvent, attendees));
+        setEvents((current) => current.map((event) => event.id === saved.id ? saved : event));
+        setParticipantsEvent(null);
+        setPreviewEvent(withAccess(saved));
     };
 
     const removeEvent = async (event) => {
@@ -461,12 +470,12 @@ export default function Calendar() {
         }
     };
 
-    // Applies a change of the opened event and puts the server's answer in the view.
-    const changePreviewEvent = async (request) => {
+    // The only change made right in the card: everything else is in the edit form.
+    const changeTaskCompletion = async (completed) => {
         const opened = previewEvent;
-        if (!opened || opened.readonly) return;
+        if (opened?.category !== 'task' || opened.readonly) return;
         try {
-            const saved = mergeSaved(opened, await request(opened));
+            const saved = mergeSaved(opened, await setTaskCompleted(opened.id, completed));
             setEvents((current) => current.map((event) => event.id === saved.id ? saved : event));
             setPreviewEvent(withAccess(saved));
         } catch {
@@ -487,14 +496,6 @@ export default function Calendar() {
         } catch {
             // The request error is shown as a toast.
         }
-    };
-
-    const quickChangeEventColor = (color) =>
-        changePreviewEvent((event) => setEventColor(event.id, colorNameToHex(color)));
-
-    const changeTaskCompletion = (completed) => {
-        if (previewEvent?.category !== 'task') return;
-        changePreviewEvent((event) => setTaskCompleted(event.id, completed));
     };
 
     const headerProps = {
@@ -591,11 +592,24 @@ export default function Calendar() {
                         setPreviewEvent(null);
                         setEventModal({ date: event.date, event });
                     }}
+                    onEditParticipants={(event) => {
+                        setPreviewEvent(null);
+                        setParticipantsEvent(event);
+                    }}
                     onDelete={removeEvent}
-                    onColorChange={quickChangeEventColor}
                     onToggleCompleted={changeTaskCompletion}
                     onRespond={respondToPreviewInvitation}
                     onClose={() => setPreviewEvent(null)}
+                />
+            )}
+            {participantsEvent && (
+                <ParticipantsModal
+                    event={participantsEvent}
+                    onSave={saveParticipants}
+                    onClose={() => {
+                        setParticipantsEvent(null);
+                        setPreviewEvent(participantsEvent);
+                    }}
                 />
             )}
             {openedCalendar && !calendarModal && (

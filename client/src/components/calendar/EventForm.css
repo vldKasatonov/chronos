@@ -131,33 +131,6 @@
     font-size: 0.75rem;
     font-weight: 500;
 }
-.event-form-checkbox {
-    width: fit-content;
-    min-height: 42px;
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    padding: 0 12px;
-    color: var(--color-text-dark);
-    font-size: 0.875rem;
-    font-weight: 600;
-    background: var(--color-grid-bg);
-    border: 1px solid var(--color-grid-line-soft);
-    border-radius: 12px;
-    cursor: pointer;
-}
-.event-form-checkbox input {
-    width: 18px;
-    height: 18px;
-    flex: 0 0 18px;
-    margin: 0;
-    accent-color: var(--color-primary);
-    cursor: pointer;
-}
-.event-form-checkbox:focus-within {
-    outline: 3px solid rgba(101, 150, 243, 0.2);
-    outline-offset: 2px;
-}
 .event-form-colors {
     display: flex;
     flex-wrap: wrap;
@@ -236,8 +209,12 @@
     background: var(--color-primary-dark);
 }
 .event-form-actions button:focus-visible,
-.event-form-actions button:hover {
+.event-form-actions button:hover:not(:disabled) {
     filter: brightness(1.05);
+}
+.event-form-actions button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
 }
 .event-form-actions button:focus-visible {
     outline: 2px solid var(--color-primary-dark);

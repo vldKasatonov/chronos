@@ -222,23 +222,24 @@ describe('events to the API', () => {
 
     it('sends only the fields of the category', () => {
         const form = { ...arrangement, dueDate: '2026-12-20', reminderTime: '09:15', completed: true };
-        const common = { title: 'Team sync', description: 'Weekly', calendar_id: arrangement.calendarId, color: '#f3000e' };
+        const common = { title: 'Team sync', description: 'Weekly', color: '#f3000e' };
+        const calendar_id = arrangement.calendarId;
 
         expect(eventToCreatePayload({ ...form, category: 'reminder' }))
             .toEqual({
-                ...common, category: 'reminder',
+                ...common, calendar_id, category: 'reminder',
                 start_at: toApiDateTime('2026-12-14', '09:15'), is_all_day: false,
             });
         expect(eventToUpdatePayload({ ...form, category: 'reminder', isAllDay: true }))
             .toEqual({ ...common, start_at: toApiDateTime('2026-12-14', '08:00'), is_all_day: true });
         expect(eventToCreatePayload({ ...form, category: 'task' }))
-            .toEqual({ ...common, category: 'task', start_at: '2026-12-20' });
+            .toEqual({ ...common, calendar_id, category: 'task', start_at: '2026-12-20' });
         expect(eventToUpdatePayload({ ...form, category: 'task' }))
-            .toEqual({ ...common, start_at: '2026-12-20', is_completed: true });
+            .toEqual({ ...common, start_at: '2026-12-20' });
     });
 
-    it('lets an update fall back to the calendar color and never targets the holidays calendar', () => {
-        const payload = eventToUpdatePayload({ ...arrangement, color: '', calendarId: 'holidays' });
+    it('lets an update fall back to the calendar color and never moves the event to another calendar', () => {
+        const payload = eventToUpdatePayload({ ...arrangement, color: '' });
         expect(payload.color).toBeNull();
         expect(payload).not.toHaveProperty('calendar_id');
         expect(payload).not.toHaveProperty('attendees');

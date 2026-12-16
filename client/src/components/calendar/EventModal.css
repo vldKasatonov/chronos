@@ -90,21 +90,6 @@
     box-shadow: 0 0 0 3px rgba(101, 150, 243, 0.18);
 }
 
-.event-modal .event-form-checkbox {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-}
-
-.event-modal .event-form-checkbox input[type='checkbox'] {
-    width: 18px;
-    height: 18px;
-    min-height: 18px;
-    padding: 0;
-    border: 0;
-    border-radius: 4px;
-}
-
 .event-modal-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
