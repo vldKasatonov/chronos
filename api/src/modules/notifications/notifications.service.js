@@ -23,7 +23,13 @@ class NotificationsService {
 
             await Promise.all(recipients.filter(user => user.email_notifications).map(async user => {
                 try {
-                    await mailService.sendEventReminder(user.email, { eventTitle: event.title, startAt: event.start_at, when, eventId: event.id });
+                    await mailService.sendEventReminder(user.email, {
+                        eventTitle: event.title,
+                        startAt: event.start_at,
+                        when,
+                        eventId: event.id,
+                        isAllDay: event.is_all_day,
+                    });
                 } catch (err) {
                     logger.error({ err, eventId: event.id, userId: user.id }, "failed to send reminder email");
                 }
@@ -31,7 +37,7 @@ class NotificationsService {
 
             await pushService.sendToUsers(recipients.map(user => user._id), {
                 title: event.title,
-                body: offset === 0 ? "Starts now" : `Starts ${when}`,
+                body: event.is_all_day ? "Today" : offset === 0 ? "Starts now" : `Starts ${when}`,
                 event_id: event.id,
                 url: clientUrl(`/calendar?event=${event.id}`),
             });

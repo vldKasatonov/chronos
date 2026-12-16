@@ -7,6 +7,7 @@ import {
     addInvitees, createInitialEventForm, eventFormErrorsFromApi, getFormLocation, isShortArrangement,
     withDate, withEndDate, withEndTime, withStartTime,
 } from './EventFormUtils';
+import { ALL_DAY_REMINDER_TIME } from '../../utils/eventPeriod';
 import SearchSelect from '../SearchSelect';
 import DateInput from './DateInput';
 import InviteParticipants from './InviteParticipants';
@@ -16,6 +17,11 @@ import './EventForm.css';
 const ARRANGEMENT_FORMATS = [
     { label: 'Offline', isOnline: false },
     { label: 'Online', isOnline: true },
+];
+
+const REMINDER_KINDS = [
+    { label: 'Specific time', isAllDay: false },
+    { label: 'No specific time', isAllDay: true },
 ];
 
 const END_ERROR = 'End time must be after the start time';
@@ -122,7 +128,7 @@ export default function EventForm({
             if (error) nextErrors.inviteEmail = error;
         }
         if (form.category === 'reminder') {
-            if (!form.reminderTime) nextErrors.reminderTime = 'Select a reminder time';
+            if (!form.isAllDay && !form.reminderTime) nextErrors.reminderTime = 'Select a reminder time';
         }
         if (form.category === 'task' && !form.dueDate) {
             nextErrors.dueDate = 'Select a due date';
@@ -194,12 +200,12 @@ export default function EventForm({
                     <div className="event-form-row">
                         <DateInput label="Start date" value={form.date} error={errors.date}
                             onChange={changeDate} />
-                        <DateInput label="End date" value={form.endDate} error={errors.endDate} min={form.date}
-                            onChange={changeEndDate} />
-                    </div>
-                    <div className="event-form-row">
                         <TimeInput label="Start time" value={form.start} error={errors.start}
                             onChange={changeStart} />
+                    </div>
+                    <div className="event-form-row">
+                        <DateInput label="End date" value={form.endDate} error={errors.endDate} min={form.date}
+                            onChange={changeEndDate} />
                         <TimeInput label="End time" value={form.end} error={errors.end}
                             after={isShortArrangement(form) ? form.start : ''}
                             onChange={changeEnd} />
@@ -248,8 +254,27 @@ export default function EventForm({
                 <>
                     <DateInput label="Date" value={form.date} error={errors.date}
                         onChange={changeDate} />
-                    <TimeInput label="Reminder time" value={form.reminderTime} error={errors.reminderTime}
-                        onChange={(value) => change('reminderTime', value)} />
+                    <div className="event-form-field">
+                        <div className="event-form-location-header">
+                            <span>Reminder time</span>
+                            <div className="event-form-format" role="group" aria-label="Kind of the reminder time">
+                                {REMINDER_KINDS.map(({ label, isAllDay }) => (
+                                    <button key={label} type="button"
+                                        className={form.isAllDay === isAllDay ? 'is-selected' : ''}
+                                        aria-pressed={form.isAllDay === isAllDay}
+                                        onClick={() => change('isAllDay', isAllDay)}>
+                                        {label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                        {form.isAllDay ? (
+                            <p className="event-form-note">You will be reminded at {ALL_DAY_REMINDER_TIME}.</p>
+                        ) : (
+                            <TimeInput label="Reminder time" hideLabel value={form.reminderTime}
+                                error={errors.reminderTime} onChange={(value) => change('reminderTime', value)} />
+                        )}
+                    </div>
                     {descriptionField}
                 </>
             )}

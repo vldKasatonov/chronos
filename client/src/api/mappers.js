@@ -1,6 +1,7 @@
 // Conversion between the API format (snake_case, UTC ISO dates, #rrggbb colors)
 // and the format the calendar UI works with (camelCase, local dates and "HH:MM" times, named colors).
 import { EVENT_COLORS } from '../utils/eventColors';
+import { ALL_DAY_REMINDER_TIME } from '../utils/eventPeriod';
 
 const DEFAULT_COLOR = 'blue';
 
@@ -135,6 +136,7 @@ export function eventFromApi(event) {
         isShared: Boolean(event.is_shared),
         shareUrl: event.share_url ?? null,
         source: event.source ?? 'user',
+        isAllDay: Boolean(event.is_all_day),
         completed: Boolean(event.is_completed),
     };
 }
@@ -146,7 +148,10 @@ const CATEGORY_FIELDS_TO_API = {
         start_at: toApiDateTime(event.date, event.start),
         end_at: toApiDateTime(event.endDate, event.end),
     }),
-    reminder: (event) => ({ start_at: toApiDateTime(event.date, event.reminderTime) }),
+    reminder: (event) => ({
+        start_at: toApiDateTime(event.date, event.isAllDay ? ALL_DAY_REMINDER_TIME : event.reminderTime),
+        is_all_day: Boolean(event.isAllDay),
+    }),
     task: (event) => ({ start_at: event.dueDate }),
 };
 

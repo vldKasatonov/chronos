@@ -39,13 +39,24 @@
     stroke-width: 1.6;
 }
 
-.event-chip-reminder {
-    border-radius: 6px;
-}
-
 .event-chip-task.is-completed {
     text-decoration: line-through;
     opacity: 0.68;
+}
+
+/* On white, so it is visible on every event color, red included. */
+.event-chip-overdue {
+    float: right;
+    width: 14px;
+    height: 14px;
+    margin: 2px -5px 0 4px;
+    color: var(--color-error);
+    background: #ffffff;
+    border-radius: 50%;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 14px;
+    text-align: center;
 }
 
 .event-chip-reminder .event-category-icon,

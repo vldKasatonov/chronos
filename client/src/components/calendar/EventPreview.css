@@ -109,6 +109,23 @@
     overflow-wrap: anywhere;
 }
 
+.event-preview-overdue {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 3px 8px;
+    color: var(--color-error);
+    background: rgba(195, 40, 40, 0.1);
+    border-radius: var(--radius-pill);
+    font-size: 0.6875rem;
+    font-weight: 700;
+}
+
+/* In line with the pictures of people. */
+.event-preview-participants dt,
+.event-preview-author dt {
+    line-height: 32px;
+}
+
 .event-preview-participants dd {
     display: grid;
     gap: 6px;

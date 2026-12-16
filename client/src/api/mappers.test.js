@@ -225,7 +225,12 @@ describe('events to the API', () => {
         const common = { title: 'Team sync', description: 'Weekly', calendar_id: arrangement.calendarId, color: '#f3000e' };
 
         expect(eventToCreatePayload({ ...form, category: 'reminder' }))
-            .toEqual({ ...common, category: 'reminder', start_at: toApiDateTime('2026-12-14', '09:15') });
+            .toEqual({
+                ...common, category: 'reminder',
+                start_at: toApiDateTime('2026-12-14', '09:15'), is_all_day: false,
+            });
+        expect(eventToUpdatePayload({ ...form, category: 'reminder', isAllDay: true }))
+            .toEqual({ ...common, start_at: toApiDateTime('2026-12-14', '08:00'), is_all_day: true });
         expect(eventToCreatePayload({ ...form, category: 'task' }))
             .toEqual({ ...common, category: 'task', start_at: '2026-12-20' });
         expect(eventToUpdatePayload({ ...form, category: 'task' }))

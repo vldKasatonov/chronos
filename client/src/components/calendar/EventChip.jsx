@@ -1,11 +1,13 @@
 import { EVENT_COLORS } from '../../utils/eventColors';
-import { formatShortPeriod } from '../../utils/eventPeriod';
+import { formatShortPeriod, isOverdue } from '../../utils/eventPeriod';
 import EventCategoryIcon from './EventCategoryIcon';
 import './EventChip.css';
 
 export default function EventChip({ event, onClick }) {
     const colors = EVENT_COLORS[event.color] ?? EVENT_COLORS.blue;
+    const overdue = isOverdue(event);
     const label = [
+        overdue && 'Overdue',
         formatShortPeriod(event),
         event.title,
         event.description,
@@ -13,9 +15,9 @@ export default function EventChip({ event, onClick }) {
 
     return (
         <span
-            className={`event-chip event-chip-${event.category} ${event.completed ? 'is-completed' : ''}`}
+            className={`event-chip event-chip-${event.category} ${event.completed ? 'is-completed' : ''} ${overdue ? 'is-overdue' : ''}`}
             style={{ '--event-bg': colors.bg, '--event-fg': colors.fg }}
-            title={label}
+            aria-label={label}
             role={onClick ? 'button' : undefined}
             tabIndex={onClick ? 0 : undefined}
             onClick={onClick ? (e) => {
@@ -30,6 +32,7 @@ export default function EventChip({ event, onClick }) {
                 }
             } : undefined}
         >
+            {overdue && <span className="event-chip-overdue" role="img" aria-label="Overdue">!</span>}
             <EventCategoryIcon category={event.category} completed={event.completed} />
             {event.title}
         </span>

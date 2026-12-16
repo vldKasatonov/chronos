@@ -72,16 +72,18 @@ class MailService {
             }));
     }
 
-    async sendEventReminder(to, { eventTitle, startAt, when, eventId }) {
+    // A reminder of the whole day has no hour to tell about, only the day.
+    async sendEventReminder(to, { eventTitle, startAt, when, eventId, isAllDay = false }) {
         const link = clientUrl(`/calendar?event=${eventId}`);
         const start = startAt.toUTCString();
+        const text = isAllDay ? "is today" : `starts ${when}`;
         await this.#send(to, `Reminder: ${eventTitle}`,
-            `"${eventTitle}" starts ${when} (${start}).\n\nOpen: ${link}`,
+            `"${eventTitle}" ${text}${isAllDay ? "" : ` (${start})`}.\n\nOpen: ${link}`,
             renderEmail({
-                preheader: `${eventTitle} starts ${when}`,
+                preheader: `${eventTitle} ${text}`,
                 lines: [
-                    `<b>${escapeHtml(eventTitle)}</b> starts ${escapeHtml(when)}.`,
-                    escapeHtml(start),
+                    `<b>${escapeHtml(eventTitle)}</b> ${escapeHtml(text)}.`,
+                    ...(isAllDay ? [] : [escapeHtml(start)]),
                 ],
                 action: { label: "Open the event", url: link },
                 siteUrl: clientUrl(),

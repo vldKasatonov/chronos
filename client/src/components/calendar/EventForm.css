@@ -61,6 +61,15 @@
     outline: 2px solid var(--color-primary-dark);
     outline-offset: 1px;
 }
+.event-form-note {
+    margin: 0;
+    padding: 10px 12px;
+    color: var(--color-text-dark);
+    background: var(--color-grid-bg);
+    border-radius: 12px;
+    font-size: 0.875rem;
+    font-weight: 400;
+}
 .event-form-row {
     display: grid;
     grid-template-columns: 1fr 1fr;

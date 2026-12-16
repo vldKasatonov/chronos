@@ -185,6 +185,11 @@
         box-shadow: 0 1px 3px rgba(43, 43, 43, 0.24);
     }
 
+    .month-view .event-chip.is-overdue::after {
+        box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--color-error);
+    }
+
+    .month-view .event-chip-overdue,
     .month-view .event-chip .event-category-icon {
         display: none;
     }

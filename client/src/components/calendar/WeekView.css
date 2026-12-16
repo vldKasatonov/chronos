@@ -242,11 +242,6 @@
     outline-offset: -3px;
 }
 
-.week-event-reminder {
-    border-radius: 6px;
-    border-left: 4px solid rgba(255, 255, 255, 0.78);
-}
-
 .week-event-task.is-completed strong,
 .week-event-task.is-completed p {
     text-decoration: line-through;

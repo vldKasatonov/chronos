@@ -1,9 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { formatDays, formatLongPeriod, formatShortPeriod } from './eventPeriod';
+import { formatDays, formatLongPeriod, formatShortPeriod, isOverdue } from './eventPeriod';
 
 const arrangement = { date: '2026-12-16', endDate: '2026-12-16', start: '10:00', end: '11:00' };
 const severalDays = { ...arrangement, endDate: '2026-12-18' };
 const wholeDay = { ...arrangement, start: '', end: '' };
+
+describe('isOverdue', () => {
+    const task = { category: 'task', date: '2026-12-15', completed: false };
+
+    it('is an open task from the day after its due date', () => {
+        expect(isOverdue(task, '2026-12-14')).toBe(false);
+        expect(isOverdue(task, '2026-12-15')).toBe(false);
+        expect(isOverdue(task, '2026-12-16')).toBe(true);
+    });
+
+    it('is never a completed task or another category', () => {
+        expect(isOverdue({ ...task, completed: true }, '2026-12-16')).toBe(false);
+        expect(isOverdue({ ...task, category: 'reminder' }, '2026-12-16')).toBe(false);
+    });
+});
 
 describe('event period', () => {
     it('shows only the time within one day', () => {
@@ -26,5 +41,6 @@ describe('event period', () => {
     it('shows the moment of a reminder and the whole day of a task', () => {
         expect(formatShortPeriod(wholeDay)).toBe('All day');
         expect(formatShortPeriod({ ...wholeDay, reminderTime: '09:15' })).toBe('09:15');
+        expect(formatShortPeriod({ ...wholeDay, reminderTime: '08:00', isAllDay: true })).toBe('All day');
     });
 });

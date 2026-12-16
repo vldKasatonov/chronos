@@ -16,6 +16,7 @@ const toEventDto = (event, { color, isReadonly, myStatus = null, shareUrl = null
     has_own_color: Boolean(event.color),
     location: event.location ?? "",
     reminders: event.reminders ?? [],
+    is_all_day: event.category === "reminder" ? Boolean(event.is_all_day) : undefined,
     is_completed: event.category === "task" ? Boolean(event.is_completed) : undefined,
     attendees: (event.attendees ?? []).map(({ email, status, user_id }) => ({ email, status, user_id: user_id ?? null })),
     my_status: myStatus,

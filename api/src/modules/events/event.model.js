@@ -17,7 +17,8 @@ const attendeeSchema = new Schema(
 /**
  * Times are stored in UTC.
  * Arrangement: from start_at to end_at.
- * Reminder: a moment, end_at === start_at.
+ * Reminder: a moment, end_at === start_at. One of the whole day has no hour of its own: its moment is only
+ * when to notify, the morning in the time zone of the author.
  * Task: the due date, start_at = 00:00:00.000Z and end_at = 23:59:59.999Z of that day.
  * The category is set once, when the event is created.
  */
@@ -35,6 +36,8 @@ const eventSchema = new Schema({
     location: { type: String, default: "" },
     // Minutes before start_at when the user must be notified. Always [0] for a reminder, empty for a task.
     reminders: { type: [Number], default: [] },
+    // Reminders only.
+    is_all_day: { type: Boolean, default: false },
     // Tasks only.
     is_completed: { type: Boolean, default: false },
     // Arrangements only.

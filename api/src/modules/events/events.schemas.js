@@ -35,8 +35,8 @@ const fields = {
         location: z.string().trim().max(1000, "Location must be at most 1000 characters"),
         reminders: z.array(z.int().min(0).max(MAX_REMINDER_MINUTES)).max(MAX_REMINDERS),
     },
-    // A moment.
-    [CATEGORIES.REMINDER]: { ...common, start_at: dateTime },
+    // A moment, or a whole day with the moment of the notification.
+    [CATEGORIES.REMINDER]: { ...common, start_at: dateTime, is_all_day: z.boolean() },
     // A due date and whether it is done.
     [CATEGORIES.TASK]: { ...common, start_at: date },
 };
@@ -58,7 +58,12 @@ const createEvent = z.discriminatedUnion("category", [
         reminders: fields[CATEGORIES.ARRANGEMENT].reminders.default([]),
         attendees: attendeeEmails.default([]),
     }),
-    z.strictObject({ ...fields[CATEGORIES.REMINDER], ...optional, category: z.literal(CATEGORIES.REMINDER) }),
+    z.strictObject({
+        ...fields[CATEGORIES.REMINDER],
+        ...optional,
+        category: z.literal(CATEGORIES.REMINDER),
+        is_all_day: fields[CATEGORIES.REMINDER].is_all_day.default(false),
+    }),
     z.strictObject({ ...fields[CATEGORIES.TASK], ...optional, category: z.literal(CATEGORIES.TASK) }),
 ], "Unknown category");
 

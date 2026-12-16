@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import './PickerField.css';
 
 // The label, the read-only field with its icon and the popup (children) of usePickerField.
-export default function PickerField({ field, label, error, icon, inputProps, children }) {
+// hideLabel: the form shows the label itself, the field only has it for screen readers.
+export default function PickerField({ field, label, hideLabel = false, error, icon, inputProps, children }) {
     const popupRef = useRef(null);
     const { id, popupId, open } = field;
 
@@ -13,12 +14,13 @@ export default function PickerField({ field, label, error, icon, inputProps, chi
 
     return (
         <div className="event-form-field">
-            <label htmlFor={id}>{label}</label>
+            {!hideLabel && <label htmlFor={id}>{label}</label>}
             <div className="picker-field">
                 <input
                     id={id}
                     type="text"
                     role="combobox"
+                    aria-label={hideLabel ? label : undefined}
                     aria-haspopup="dialog"
                     aria-expanded={open}
                     aria-controls={open ? popupId : undefined}

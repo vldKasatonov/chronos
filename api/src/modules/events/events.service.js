@@ -51,6 +51,7 @@ class EventsService {
             end_at,
             color: data.color ?? null,
             location: data.location,
+            is_all_day: data.is_all_day,
             reminders,
             ...buildReminderState(start_at, reminders),
             attendees,
@@ -165,7 +166,7 @@ class EventsService {
         const updates = schemas.updateEvent[category].parse(body);
 
         const changes = {};
-        for (const field of ["title", "description", "color", "location", "is_completed"]) {
+        for (const field of ["title", "description", "color", "location", "is_all_day", "is_completed"]) {
             if (updates[field] !== undefined) changes[field] = updates[field];
         }
 

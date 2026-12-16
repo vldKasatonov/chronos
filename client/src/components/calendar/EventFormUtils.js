@@ -121,6 +121,7 @@ export function createInitialEventForm(event = null, defaults = {}, calendars = 
         onlineLink: isOnlineLink(event?.location) ? event.location : '',
         attendees: event?.attendees ?? [],
         inviteEmail: '',
+        isAllDay: event?.isAllDay ?? false,
         reminderTime: event?.reminderTime ?? defaults.start ?? '',
         dueDate: event?.dueDate ?? event?.date ?? defaults.date ?? '',
         completed: event?.completed ?? false,

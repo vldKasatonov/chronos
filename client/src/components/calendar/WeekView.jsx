@@ -126,7 +126,7 @@ export default function WeekView({ date, events, onSelectDate, onEditEvent }) {
                                             <div
                                                 key={event.id}
                                                 className={`week-event week-event-${event.category} ${event.completed ? 'is-completed' : ''} ${position.startsBefore ? 'is-continued' : ''} ${position.endsAfter ? 'is-continuing' : ''}`}
-                                                title={`${formatShortPeriod(event)} - ${event.title}`}
+                                                aria-label={`${formatShortPeriod(event)} - ${event.title}`}
                                                 role="button"
                                                 tabIndex={0}
                                                 onClick={() => onEditEvent?.(event)}

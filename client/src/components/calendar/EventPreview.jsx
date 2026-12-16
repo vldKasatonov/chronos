@@ -6,7 +6,7 @@ import { isOnlineLink } from '../../utils/onlineLink';
 import AttendeeStatus from './AttendeeStatus';
 import EventLocation from './EventLocation';
 import { LOCALE } from '../../utils/date';
-import { isSeveralDays } from '../../utils/eventPeriod';
+import { isOverdue, isSeveralDays } from '../../utils/eventPeriod';
 import './EventPreview.css';
 
 const CATEGORY_NAMES = { arrangement: 'Arrangement', reminder: 'Reminder', task: 'Task' };
@@ -88,11 +88,14 @@ export default function EventPreview({
                         </>
                     ) : (
                         <>
-                            <div><dt>{category === 'task' ? 'Due date' : 'Date'}</dt><dd>{formatDay(event.date)}</dd></div>
+                            <div><dt>{category === 'task' ? 'Due date' : 'Date'}</dt><dd>
+                                {formatDay(event.date)}
+                                {isOverdue(event) && <span className="event-preview-overdue">Overdue</span>}
+                            </dd></div>
                             {event.start && <div><dt>Time</dt><dd>{event.start}–{event.end}</dd></div>}
                         </>
                     )}
-                    {event.reminderTime && <div><dt>Reminder</dt><dd>{event.reminderTime}</dd></div>}
+                    {event.reminderTime && <div><dt>Reminder</dt><dd>{event.isAllDay ? `No specific time, reminds at ${event.reminderTime}` : event.reminderTime}</dd></div>}
                     <div><dt>Calendar</dt><dd>{calendarName}</dd></div>
                     <div><dt>Category</dt><dd>{CATEGORY_NAMES[category] ?? category}</dd></div>
                     {event.location && (

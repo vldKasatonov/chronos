@@ -34,7 +34,15 @@ describe('EventForm category fields', () => {
         expect(markup).not.toContain('Due date');
     });
 
-    it('shows due date and completion only for tasks', () => {
+    it('asks for no time of a reminder of the whole day', () => {
+        const markup = renderToStaticMarkup(
+            <EventForm event={{ category: 'reminder', isAllDay: true, reminderTime: '08:00' }} calendars={calendars} />
+        );
+        expect(markup).toContain('You will be reminded at 08:00');
+        expect(markup).not.toContain('hh:mm');
+    });
+
+    it('shows the due date only for tasks', () => {
         const markup = renderForm('task');
         expect(markup).toContain('Due date');
         expect(markup).toContain('Completed');

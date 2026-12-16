@@ -9,7 +9,7 @@ const STEP_KEYS = Object.keys(STEPS);
 
 // A 24-hour time field: pick the hour, then the minutes. value is "HH:mm" or ''.
 // after is the start of the arrangement when the field is its end: only the times after it can be picked.
-export default function TimeInput({ label, value, onChange, error, after = '' }) {
+export default function TimeInput({ label, hideLabel, value, onChange, error, after = '' }) {
     const options = getEndOptions(after);
     const field = usePickerField({
         value,
@@ -38,6 +38,7 @@ export default function TimeInput({ label, value, onChange, error, after = '' })
         <PickerField
             field={field}
             label={label}
+            hideLabel={hideLabel}
             error={error}
             icon={<><circle cx="8" cy="8" r="6" /><path d="M8 4.5V8l2.25 1.5" /></>}
             inputProps={{ value: field.value, placeholder: 'hh:mm' }}
