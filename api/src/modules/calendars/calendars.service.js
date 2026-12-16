@@ -105,6 +105,7 @@ class CalendarsService {
 
         const { deletedCount } = await Event.deleteMany({ calendar_id: calendar._id });
         await calendar.deleteOne();
+        await notificationsService.removeByCalendar(calendar._id);
         logger.info({ userId, calendarId, deletedEvents: deletedCount }, "calendar deleted");
     }
 
@@ -170,7 +171,11 @@ class CalendarsService {
             logger.error({ err, calendarId, invitee: maskEmail(email) }, "failed to send calendar invitation");
         }
         if (invited) {
-            await notificationsService.notifyCalendarShared(invited._id, calendar, `${inviter.first_name} ${inviter.last_name}`);
+            await notificationsService.notifyCalendarShared(invited._id, calendar, {
+                inviterId: inviter._id,
+                inviterName: `${inviter.first_name} ${inviter.last_name}`,
+                role,
+            });
         }
 
         return this.getById(userId, calendarId);
@@ -205,6 +210,7 @@ class CalendarsService {
         }
 
         await Calendar.updateOne({ _id: calendar._id }, { $pull: { members: { user_id: memberId } } });
+        await notificationsService.removeByCalendar(calendar._id, memberId);
         logger.info({ userId, calendarId, memberId }, isSelf ? "member left the calendar" : "member removed from the calendar");
     }
 
@@ -220,12 +226,21 @@ class CalendarsService {
         const calendars = await Calendar.find({ "pending_invites.email": user.email });
         for (const calendar of calendars) {
             const invite = calendar.pending_invites.find(item => item.email === user.email);
-            await Calendar.updateOne(
+            const { modifiedCount } = await Calendar.updateOne(
                 { _id: calendar._id, "members.user_id": { $ne: user._id } },
                 { $push: { members: { user_id: user._id, role: invite.role } } },
             );
             await Calendar.updateOne({ _id: calendar._id }, { $pull: { pending_invites: { email: user.email } } });
             logger.info({ userId: user.id, calendarId: calendar.id }, "pending calendar invite accepted");
+
+            if (modifiedCount) {
+                const inviter = await UserModel.findById(invite.invited_by).select("first_name last_name");
+                await notificationsService.notifyCalendarShared(user._id, calendar, {
+                    inviterId: invite.invited_by,
+                    inviterName: inviter ? `${inviter.first_name} ${inviter.last_name}` : "Someone",
+                    role: invite.role,
+                });
+            }
         }
     }
 

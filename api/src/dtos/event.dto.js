@@ -6,7 +6,7 @@ const toAttendeeDto = (attendee, person) => ({
     avatar: person?.avatar ?? null,
 });
 
-const toEventDto = (event, { getPerson = () => null, color, isReadonly, myStatus = null, shareUrl = null }) => ({
+const toEventDto = (event, { getPerson = () => null, color, isReadonly, myStatus = null, myInvitedAt = null, shareUrl = null }) => ({
     id: event._id ?? event.id,
     calendar_id: event.calendar_id,
     creator: event.creator_id?.first_name
@@ -29,6 +29,7 @@ const toEventDto = (event, { getPerson = () => null, color, isReadonly, myStatus
     is_completed: event.category === "task" ? Boolean(event.is_completed) : undefined,
     attendees: (event.attendees ?? []).map(attendee => toAttendeeDto(attendee, getPerson(attendee))),
     my_status: myStatus,
+    my_invited_at: myInvitedAt,
     is_readonly: isReadonly,
     is_shared: Boolean(event.share_token),
     share_url: shareUrl,

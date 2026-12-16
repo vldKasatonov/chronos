@@ -10,6 +10,17 @@ const router = Router();
 router.use(authenticate);
 
 router.get(
+    "/",
+    controller.list
+);
+
+router.patch(
+    "/read",
+    validate(schemas.markRead),
+    controller.markRead
+);
+
+router.get(
     "/push/public-key",
     controller.publicKey
 );

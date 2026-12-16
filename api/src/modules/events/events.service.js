@@ -59,6 +59,7 @@ class EventsService {
         await event.populate("creator_id", CREATOR_FIELDS);
 
         void this.#notifyAttendees(event, user, attendees.map(item => item.email));
+        void notificationsService.notifyEventCreated(event, calendar, userId);
 
         return this.#toDto(event, { calendar, member });
     }
@@ -174,9 +175,13 @@ class EventsService {
             Object.assign(changes, buildReminderState(changes.start_at ?? event.start_at, changes.reminders));
         }
 
+        const previousTime = { start_at: event.start_at, end_at: event.end_at, is_all_day: event.is_all_day };
         event.set(changes);
+        const isMoved = ["start_at", "end_at", "is_all_day"].some(field => event.isModified(field));
         await event.save();
         logger.info({ userId, eventId, fields: Object.keys(changes) }, "event updated");
+
+        if (isMoved) void notificationsService.notifyEventMoved(event, calendar, userId, previousTime);
 
         return this.#toDto(event, { calendar, member, attendee });
     }
@@ -184,6 +189,7 @@ class EventsService {
     async remove(userId, eventId) {
         const { event } = await this.#loadForWrite(userId, eventId);
         await event.deleteOne();
+        await notificationsService.removeByEvent(event._id);
         logger.info({ userId, eventId }, "event deleted");
     }
 
@@ -218,9 +224,14 @@ class EventsService {
             throw createHttpError.NotFound("Attendee not found");
         }
 
+        const removed = event.attendees.find(item => item.email === email);
         event.attendees = event.attendees.filter(item => item.email !== email);
         await event.save();
         logger.info({ userId, eventId, attendee: maskEmail(email) }, "attendee removed");
+
+        if (removed.user_id && !calendarsService.findMember(calendar, removed.user_id)) {
+            await notificationsService.removeByEvent(event._id, removed.user_id);
+        }
 
         return this.#toDto(event, { calendar, member, attendee: attendee?.email === email ? null : attendee });
     }
@@ -433,6 +444,7 @@ class EventsService {
             color: event.color ?? calendar?.color ?? null,
             isReadonly: !canEdit,
             myStatus: attendee?.status ?? null,
+            myInvitedAt: attendee?.invited_at ?? null,
             shareUrl: canEdit && event.share_token ? this.#shareInfo(event.share_token).url : null,
         });
     }

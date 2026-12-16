@@ -1,7 +1,25 @@
 const createHttpError = require("http-errors");
 const pushService = require("./push.service");
+const notificationsService = require("./notifications.service");
 
 class NotificationsController {
+    async list(req, res, next) {
+        try {
+            res.json(await notificationsService.list(req.user.id));
+        } catch (err) {
+            next(err);
+        }
+    }
+
+    async markRead(req, res, next) {
+        try {
+            await notificationsService.markRead(req.user.id, req.body.ids);
+            res.status(204).end();
+        } catch (err) {
+            next(err);
+        }
+    }
+
     async publicKey(req, res, next) {
         try {
             if (!pushService.isEnabled) {

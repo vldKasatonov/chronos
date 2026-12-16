@@ -1,34 +1,101 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fetchInvitations, respondToInvitation } from '../api/invitations';
+import { fetchNotifications, markNotificationsRead } from '../api/notifications';
 import Avatar from '../components/Avatar';
 import EventLocation from '../components/calendar/EventLocation';
+import { LOCALE } from '../utils/date';
 import { formatLongPeriod } from '../utils/eventPeriod';
 import './Notifications.css';
 import FloatingDots from '../components/FloatingDots';
 
 const RESPONSE_NAMES = { accepted: 'Accepted', declined: 'Declined' };
+const ROLE_NAMES = { editor: 'Editor', viewer: 'Viewer' };
+const CATEGORY_PHRASES = { arrangement: 'an arrangement', reminder: 'a reminder', task: 'a task' };
 
-const sortInvitations = (items) => [...items].sort((first, second) =>
-    Number(second.myStatus === 'pending') - Number(first.myStatus === 'pending') ||
-    first.date.localeCompare(second.date) ||
-    first.start.localeCompare(second.start));
+const addedFormatter = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'long', timeStyle: 'short' });
+
+const sortBySentDate = (invitations, notices) => [
+    ...invitations.map((event) => ({ event, sentAt: Number(event.invitedAt) })),
+    ...notices.map((notice) => ({ notice, sentAt: Number(notice.createdAt) })),
+].sort((first, second) => second.sentAt - first.sentAt);
+
+function getNoticeContent({ event, previousEvent, calendarName, role, createdAt }) {
+    if (!event) {
+        return {
+            title: calendarName,
+            message: 'added you to a calendar',
+            details: [
+                ['Your role', ROLE_NAMES[role] ?? role],
+                ['Added', addedFormatter.format(createdAt)],
+            ],
+        };
+    }
+
+    const phrase = CATEGORY_PHRASES[event.category] ?? 'an event';
+    const calendar = calendarName ? [['Calendar', calendarName]] : [];
+    if (previousEvent) {
+        return {
+            title: event.title,
+            message: `rescheduled ${phrase}`,
+            details: [...calendar, ['Before', formatLongPeriod(previousEvent)], ['Now', formatLongPeriod(event)]],
+        };
+    }
+    return {
+        title: event.title,
+        message: `added ${phrase} to a shared calendar`,
+        details: [...calendar, [event.category === 'task' ? 'Due date' : 'When', formatLongPeriod(event)]],
+    };
+}
+
+function NoticeCard({ notice }) {
+    const sender = notice.senderName || 'Someone';
+    const { title, message, details } = getNoticeContent(notice);
+    return (
+        <article className={`notification-card ${notice.isRead ? '' : 'is-unread'}`}>
+            <Avatar className="notification-avatar" avatar={notice.senderAvatar} name={sender} />
+            <div className="notification-content">
+                <div className="notification-title-row">
+                    <h2>{title}</h2>
+                </div>
+                <p className="notification-sender">
+                    <strong>{sender}</strong>
+                </p>
+                <p className="notification-message">{message}</p>
+
+                <dl className="notification-details">
+                    {details.map(([name, value]) => (
+                        <div key={name}>
+                            <dt>{name}</dt>
+                            <dd>{value}</dd>
+                        </div>
+                    ))}
+                </dl>
+            </div>
+        </article>
+    );
+}
 
 export default function Notifications() {
     const navigate = useNavigate();
     const [invitations, setInvitations] = useState(null);
+    const [notices, setNotices] = useState([]);
     const [loadError, setLoadError] = useState('');
     const [attempt, setAttempt] = useState(0);
     const [answering, setAnswering] = useState(null);
 
     useEffect(() => {
         let active = true;
-        fetchInvitations()
-            .then((items) => {
-                if (active) setInvitations(sortInvitations(items));
+        Promise.all([fetchInvitations(), fetchNotifications()])
+            .then(([items, loadedNotices]) => {
+                if (!active) return;
+                setInvitations(items);
+                setNotices(loadedNotices);
+                const unreadIds = loadedNotices.filter((notice) => !notice.isRead).map((notice) => notice.id);
+                if (unreadIds.length) markNotificationsRead(unreadIds).catch(() => {});
             })
             .catch(() => {
-                if (active) setLoadError('Invitations could not be loaded');
+                if (active) setLoadError('Notifications could not be loaded');
             });
         return () => {
             active = false;
@@ -54,6 +121,7 @@ export default function Notifications() {
     };
 
     const pendingCount = invitations?.filter((event) => event.myStatus === 'pending').length ?? 0;
+    const isEmpty = invitations?.length === 0 && notices.length === 0;
 
     return (
         <main className="notifications-page">
@@ -80,17 +148,18 @@ export default function Notifications() {
                         <button type="button" onClick={retry}>Try again</button>
                     </div>
                 )}
-                {!loadError && !invitations && <p role="status">Loading invitations…</p>}
-                {invitations?.length === 0 && (
+                {!loadError && !invitations && <p role="status">Loading notifications…</p>}
+                {isEmpty && (
                     <div className="notifications-empty">
                         <h2>You’re all caught up</h2>
-                        <p>Invitations to upcoming events will appear here.</p>
+                        <p>Event invitations and news from shared calendars will appear here.</p>
                         <button type="button" onClick={() => navigate('/')}>Back to home</button>
                     </div>
                 )}
-                {invitations?.length > 0 && (
+                {invitations && !isEmpty && (
                     <div className="notifications-list">
-                        {invitations.map((event) => {
+                        {sortBySentDate(invitations, notices).map(({ event, notice }) => {
+                            if (notice) return <NoticeCard key={notice.id} notice={notice} />;
                             const pending = event.myStatus === 'pending';
                             const sender = event.ownerName ?? 'Someone';
                             return (

@@ -28,6 +28,7 @@ export function getShortPeriodParts(event) {
 
 export function formatLongPeriod(event) {
     const start = longFormatter.format(toDate(event.date));
+    if (!event.start) return event.reminderTime && !event.isAllDay ? `${start}, ${event.reminderTime}` : start;
     if (!isSeveralDays(event)) return `${start}, ${event.start}–${event.end}`;
     const end = longFormatter.format(toDate(event.endDate));
     return `${start}, ${event.start} – ${end}, ${event.end}`;

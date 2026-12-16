@@ -120,6 +120,7 @@ export function eventFromApi(event) {
             avatar: attendee.avatar ?? null,
         })),
         myStatus: event.my_status ?? null,
+        invitedAt: event.my_invited_at ? new Date(event.my_invited_at) : null,
         readonly: Boolean(event.is_readonly),
         owner: event.creator?.id ? String(event.creator.id) : null,
         ownerName: event.creator?.name ?? null,

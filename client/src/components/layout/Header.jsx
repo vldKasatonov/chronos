@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.js';
 import { resolveCalendarId } from '../../api/calendars';
-import usePendingInvitationCount from '../../hooks/usePendingInvitationCount';
+import useUnreadNotificationCount from '../../hooks/useUnreadNotificationCount';
 import Avatar from '../Avatar';
 import ButtonIcon from '../ButtonIcon';
 import ViewSelect from './ViewSelect';
@@ -47,7 +47,7 @@ export default function Header({
     const navigate = useNavigate();
     const [searchOpen, setSearchOpen] = useState(false);
     const searchInputRef = useRef(null);
-    const unreadNotifications = usePendingInvitationCount();
+    const unreadNotifications = useUnreadNotificationCount();
     const name = user?.fullName || 'Your Name';
     const login = user?.login || 'username';
 
@@ -184,7 +184,7 @@ export default function Header({
                 type="button"
                 className="header-notifications-button"
                 onClick={() => navigate('/notifications')}
-                aria-label={`Notifications${unreadNotifications ? `, ${unreadNotifications} pending` : ''}`}
+                aria-label={`Notifications${unreadNotifications ? `, ${unreadNotifications} new` : ''}`}
             >
                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z" />
