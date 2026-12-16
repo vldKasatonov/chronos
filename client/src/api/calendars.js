@@ -60,10 +60,20 @@ export async function cancelCalendarInvite(id, email) {
 export function getCalendarParticipants(calendar) {
     const members = (calendar?.members ?? [])
         .filter((member) => member.role !== 'owner')
-        .map((member) => ({ email: member.email, role: member.role, userId: member.userId, status: 'member' }));
+        .map(({ email, name, avatar, role, userId }) => ({ email, name, avatar, role, userId, status: 'member' }));
     const invites = (calendar?.pendingInvites ?? [])
         .map((invite) => ({ email: invite.email, role: invite.role, userId: null, status: 'pending' }));
     return [...members, ...invites];
+}
+
+// Adds the typed person (draft: { email, role }) to the list of the form: the new list, or the old one with an error.
+export function addParticipant(participants, draft, ownEmail = '') {
+    const email = draft.email.trim().toLowerCase();
+    const fail = (error) => ({ participants, error });
+    if (!/^\S+@\S+\.\S+$/.test(email)) return fail('Enter a valid email address');
+    if (email === ownEmail.trim().toLowerCase()) return fail('You are the owner of this calendar');
+    if (participants.some((person) => person.email === email)) return fail('This participant is already added');
+    return { participants: [...participants, { email, role: draft.role, status: 'pending' }], error: '' };
 }
 
 // Requests that turn the participants "before" into "after" (matched by email).

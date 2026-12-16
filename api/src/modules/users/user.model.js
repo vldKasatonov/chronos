@@ -13,6 +13,8 @@ const UserSchema = new Schema({
     // Accounts created before the avatars have none: the client shows the first letter of the name.
     avatar: { type: String, enum: AVATARS },
     is_holidays_hidden: { type: Boolean, default: false },
+    // Color of the national holidays calendar, null = the default one.
+    holidays_color: { type: String, default: null, match: /^#[0-9a-fA-F]{6}$/ },
     // Reminder emails can be turned off, push notifications are controlled by the browser subscription.
     email_notifications: { type: Boolean, default: true },
 });

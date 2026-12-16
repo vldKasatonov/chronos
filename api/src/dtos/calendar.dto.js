@@ -14,17 +14,18 @@ const toCalendarDto = (calendar, member) => ({
     can_be_deleted: calendar.type !== TYPES.MAIN && member.role === ROLES.OWNER,
 });
 
-// Full form with the members list. Pending invites are visible to the owner only.
+// Full form with the members list. Pending invites and the emails of others are visible to the owner only:
+// he is the one who invites by email.
 const toCalendarDetailsDto = (calendar, member) => ({
     ...toCalendarDto(calendar, member),
     members: calendar.members
         .filter(item => item.user_id?._id)
         .map(item => ({
             user_id: item.user_id._id,
-            username: item.user_id.username,
             first_name: item.user_id.first_name,
             last_name: item.user_id.last_name,
-            email: item.user_id.email,
+            avatar: item.user_id.avatar ?? null,
+            email: member.role === ROLES.OWNER || item === member ? item.user_id.email : null,
             role: item.role,
         })),
     pending_invites: member.role === ROLES.OWNER

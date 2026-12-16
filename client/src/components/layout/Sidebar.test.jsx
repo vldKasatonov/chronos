@@ -10,8 +10,8 @@ const own = { id: '3', name: 'Work', description: 'Work tasks', type: 'custom', 
 const shared = { id: '4', name: 'Study Group', type: 'custom', role: 'editor' };
 const details = {
     members: [
-        { userId: 'u1', login: 'ann', name: 'Ann Lee', role: 'owner' },
-        { userId: 'u2', login: 'bob', name: 'Bob Ray', role: 'editor' },
+        { userId: 'u1', name: 'Ann Lee', email: 'ann@example.test', role: 'owner' },
+        { userId: 'u2', name: 'Bob Ray', email: 'bob@example.test', role: 'editor' },
     ],
     pendingInvites: [{ email: 'new@example.test', role: 'viewer' }],
 };
@@ -51,15 +51,16 @@ describe('Sidebar categories', () => {
 describe('CalendarInfo', () => {
     it('shows the owner the participants, editing and deleting', () => {
         const markup = renderInfo(own);
-        for (const text of ['Work tasks', 'Ann Lee (you)', '@bob', 'new@example.test', '>Edit<', '>Delete<']) {
+        for (const text of ['Work tasks', 'Ann Lee (you)', 'bob@example.test', 'new@example.test', '>Edit<', '>Delete<']) {
             expect(markup).toContain(text);
         }
+        expect(markup).toContain('Participants</button>');
         expect(markup).not.toContain('>Leave<');
         expect(markup).not.toContain('Your role');
     });
 
     it('puts the current user first and sorts the others by role', () => {
-        const member = (userId, role) => ({ userId, login: userId, name: `${userId}-name`, role });
+        const member = (userId, role) => ({ userId, name: `${userId}-name`, role });
         const members = [member('viewer', 'viewer'), member('editor', 'editor'), member('owner', 'owner'), member('me', 'viewer')];
         const order = (currentUserId) => [...renderInfo(shared, {
             currentUserId, details: { members, pendingInvites: [] },
@@ -74,6 +75,7 @@ describe('CalendarInfo', () => {
         const markup = renderInfo(shared, { currentUserId: 'u2' });
         expect(markup).not.toContain('Your role');
         expect(markup).toContain('>Leave<');
+        expect(markup).not.toContain('Participants</button>');
         expect(markup).not.toContain('>Edit<');
         expect(markup).not.toContain('>Delete<');
     });
@@ -88,10 +90,11 @@ describe('CalendarInfo', () => {
         for (const text of ['always visible', '<dt>Type</dt>', '>Delete<', '>Leave<']) expect(markup).not.toContain(text);
     });
 
-    it('has no participants and actions for holidays', () => {
+    it('has only the color to edit for holidays', () => {
         const markup = renderInfo(holidays, { details: null });
         expect(markup).toContain('<dt>Country</dt><dd>Ukraine</dd>');
         expect(markup.match(/National holidays/g)).toHaveLength(1);
-        for (const text of ['Participants', '>Edit<', '>Delete<', '>Leave<']) expect(markup).not.toContain(text);
+        expect(markup).toContain('>Edit<');
+        for (const text of ['Participants', '>Delete<', '>Leave<']) expect(markup).not.toContain(text);
     });
 });

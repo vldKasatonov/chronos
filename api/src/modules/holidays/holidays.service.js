@@ -1,6 +1,6 @@
 const createHttpError = require("http-errors");
 const HolidayCache = require("./holiday-cache.model");
-const { HOLIDAYS_CALENDAR_ID, HOLIDAYS_COLOR } = require("../calendars/calendar.constants");
+const { HOLIDAYS_CALENDAR_ID } = require("../calendars/calendar.constants");
 const { createLogger } = require("../../utils/logger");
 
 const logger = createLogger("holidays");
@@ -49,6 +49,7 @@ class HolidaysService {
 
     /**
      * Holidays as calendar events (same shape as events of the events module) intersecting [from, to).
+     * The color is added by the caller: it is a setting of the user.
      */
     async getEventsInRange(country, from, to) {
         const years = [];
@@ -155,7 +156,6 @@ class HolidaysService {
             category: "holiday",
             start_at: start,
             end_at: end,
-            color: HOLIDAYS_COLOR,
             is_readonly: true,
             source: "holidays",
         };

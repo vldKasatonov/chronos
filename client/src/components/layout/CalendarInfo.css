@@ -11,24 +11,11 @@
     margin-bottom: 0;
 }
 
-.calendar-info .event-preview-actions button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-}
-
 .calendar-info-color {
     flex-shrink: 0;
     width: 16px;
     height: 16px;
     border-radius: 50%;
-}
-
-.calendar-info-login {
-    display: block;
-    font-size: 0.75rem;
-    color: var(--color-placeholder);
 }
 
 .calendar-delete-backdrop {
@@ -80,6 +67,10 @@
 }
 
 .calendar-delete-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     min-height: 40px;
     padding: 0 var(--space-m);
     color: var(--color-text-dark);

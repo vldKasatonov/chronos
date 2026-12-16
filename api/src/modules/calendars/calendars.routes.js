@@ -28,7 +28,7 @@ router.get(
 
 router.patch(
     "/:id",
-    validate(schemas.realCalendarParams, "params"),
+    validate(schemas.calendarIdParams, "params"),
     validate(schemas.updateCalendar),
     controller.updateCalendar
 );

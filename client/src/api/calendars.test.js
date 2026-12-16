@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getCalendarParticipants, planParticipantChanges, resolveCalendarId } from './calendars';
+import { addParticipant, getCalendarParticipants, planParticipantChanges, resolveCalendarId } from './calendars';
 
 const calendars = [
     { id: '66aa00000000000000000010', type: 'main' },
@@ -51,6 +51,18 @@ describe('calendar participants', () => {
             { type: 'reinvite', email: 'invited@example.com', role: 'editor' },
             { type: 'add', email: 'new@example.com', role: 'viewer' },
         ]);
+    });
+
+    it('adds a typed person once and never the owner', () => {
+        const list = [{ email: 'ed@example.com', role: 'editor', status: 'member' }];
+        const add = (email) => addParticipant(list, { email, role: 'viewer' }, 'Me@example.com');
+        expect(add(' New@Example.com ')).toEqual({
+            participants: [...list, { email: 'new@example.com', role: 'viewer', status: 'pending' }], error: '',
+        });
+        for (const email of ['', 'wrong', 'ED@example.com', 'me@example.com']) {
+            expect(add(email).participants).toBe(list);
+            expect(add(email).error).not.toBe('');
+        }
     });
 
     it('plans nothing when nothing changed', () => {

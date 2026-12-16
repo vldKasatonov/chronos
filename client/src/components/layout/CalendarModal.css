@@ -120,14 +120,19 @@
     font-size: 0.9375rem;
 }
 .calendar-modal-coauthor-input > button {
-    min-width: 72px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
     color: #fff;
     background: var(--color-primary-dark);
     border: 0;
-    border-radius: var(--radius-pill);
-    font-weight: 600;
+    border-radius: 50%;
     cursor: pointer;
 }
+.calendar-modal-coauthor-input > button:hover { filter: brightness(1.06); }
 .calendar-modal-coauthor-list {
     display: grid;
     gap: 6px;
@@ -153,13 +158,6 @@
     align-items: center;
     gap: 8px;
 }
-.calendar-modal-coauthor-list span {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
 .calendar-modal-error {
     margin: 0;
     color: var(--color-placeholder);
@@ -172,8 +170,13 @@
 }
 
 @media (max-width: 600px) {
+    /* The email has its own row, the role and the button are under it. */
     .calendar-modal-coauthor-input {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .calendar-modal-coauthor-input input {
+        grid-column: 1 / -1;
     }
 
     .calendar-modal-coauthor-list > li,
@@ -212,6 +215,7 @@
     cursor: pointer;
 }
 .calendar-modal-actions .calendar-modal-save { color: #fff; background: var(--color-primary-dark); }
+.calendar-modal-actions .calendar-modal-save:disabled { cursor: not-allowed; opacity: 0.6; }
 
 .calendar-modal label .calendar-modal-error {
     font-weight: 400;

@@ -9,7 +9,7 @@ const mailService = require("../mail/mail.service");
 const notificationsService = require("../notifications/notifications.service");
 const { buildReminderState } = require("../notifications/reminder.utils");
 const toEventDto = require("../../dtos/event.dto");
-const { ROLES, TYPES, HOLIDAYS_CALENDAR_ID } = require("../calendars/calendar.constants");
+const { ROLES, TYPES, HOLIDAYS_CALENDAR_ID, HOLIDAYS_COLOR } = require("../calendars/calendar.constants");
 const {
     CATEGORIES,
     ATTENDEE_STATUSES,
@@ -135,7 +135,7 @@ class EventsService {
         }
 
         if (withHolidays) {
-            items.push(...await this.#listHolidays(user.region, range, query.q));
+            items.push(...await this.#listHolidays(user, range, query.q));
         }
 
         return range
@@ -501,16 +501,16 @@ class EventsService {
         return new Map(calendars.map(calendar => [calendar.id, calendar.color]));
     }
 
-    async #listHolidays(region, range, q) {
+    async #listHolidays(user, range, q) {
         // A search finds the next date of every holiday: a year from today.
         const today = new Date(new Date().setUTCHours(0, 0, 0, 0));
         const from = range?.from ?? today;
         const to = range?.to ?? new Date(Date.UTC(today.getUTCFullYear() + 1, today.getUTCMonth(), today.getUTCDate()));
 
-        const holidays = await holidaysService.getEventsInRange(region, from, to);
+        const holidays = await holidaysService.getEventsInRange(user.region, from, to);
         return holidays
             .filter(event => !q || getSearchRank(event, q) >= 0)
-            .map(event => toEventDto(event, { color: event.color, isReadonly: true }));
+            .map(event => toEventDto(event, { color: user.holidays_color ?? HOLIDAYS_COLOR, isReadonly: true }));
     }
 
     async #getUser(userId) {

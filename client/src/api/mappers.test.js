@@ -97,10 +97,9 @@ describe('calendars', () => {
             can_be_deleted: false,
             members: [{
                 user_id: '66aa00000000000000000100',
-                username: 'ada_123',
                 first_name: 'Ada',
                 last_name: 'Lovelace',
-                email: 'ada@example.com',
+                avatar: 'leo',
                 role: 'owner',
             }],
             pending_invites: [],
@@ -108,9 +107,9 @@ describe('calendars', () => {
         expect(shared).toMatchObject({ type: 'custom', checked: false, readonly: true, fixed: false, color: 'green' });
         expect(shared.members).toEqual([{
             userId: '66aa00000000000000000100',
-            login: 'ada_123',
             name: 'Ada Lovelace',
-            email: 'ada@example.com',
+            email: '',
+            avatar: 'leo',
             role: 'owner',
         }]);
 

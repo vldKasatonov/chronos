@@ -8,6 +8,7 @@ import EventPreview from '../components/calendar/EventPreview';
 import ParticipantsModal from '../components/calendar/ParticipantsModal';
 import CalendarInfo from '../components/layout/CalendarInfo';
 import CalendarModal from '../components/layout/CalendarModal';
+import CalendarParticipantsModal from '../components/layout/CalendarParticipantsModal';
 import { getCurrentUser } from '../api/auth';
 import { useAuth } from '../context/AuthContext.js';
 import { getCategoryVisibility, setCategoryVisible } from '../api/categoryPreferences';
@@ -74,6 +75,8 @@ export default function Calendar() {
     const [eventModal, setEventModal] = useState(null);
     const [calendarModal, setCalendarModal] = useState(false);
     const [editingCalendar, setEditingCalendar] = useState(null);
+    // The calendar whose people are being edited; its card opens again after that.
+    const [participantsCalendar, setParticipantsCalendar] = useState(null);
     const [calendarInfo, setCalendarInfo] = useState(null);
     const [search, setSearch] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -372,24 +375,36 @@ export default function Calendar() {
         loadEvents({ silent: true });
     };
 
+    // Turns the people "before" into "after". The ones that failed are named in a notice.
+    const applyParticipants = async (id, before, after) => {
+        const failed = await applyParticipantChanges(id, planParticipantChanges(before, after));
+        if (failed.length) {
+            setSyncNotice(`Access was not updated for: ${failed.map((change) => change.email).join(', ')}`);
+        }
+    };
+
+    const saveCalendarParticipants = async (participants) => {
+        const { id } = participantsCalendar;
+        await applyParticipants(id, getCalendarParticipants(participantsCalendar), participants);
+        setParticipantsCalendar(null);
+        loadCalendarInfo(id);
+    };
+
     // Throws when the calendar itself can't be saved, so the form stays open.
     const saveCalendar = async (values) => {
         const fields = { name: values.name, description: values.description, color: values.color };
         const saved = editingCalendar
             ? await updateCalendar(editingCalendar.id, fields)
             : await createCalendar(fields);
-        const changes = planParticipantChanges(
-            editingCalendar ? getCalendarParticipants(editingCalendar) : [],
-            values.coauthors ?? []
-        );
-        const failed = await applyParticipantChanges(saved.id, changes);
-        if (failed.length) {
-            setSyncNotice(`Access was not updated for: ${failed.map((change) => change.email).join(', ')}`);
-        }
+        if (!editingCalendar) await applyParticipants(saved.id, [], values.participants ?? []);
         setCalendarModal(false);
+        // The edited calendar was opened from its card: saving closes both.
+        setCalendarInfo(null);
         setEditingCalendar(null);
         await loadCalendars();
-        if (editingCalendar) loadCalendarInfo(saved.id);
+        if (!editingCalendar) return;
+        // The events take the new color of the calendar.
+        loadEvents({ silent: true });
     };
 
     const toggleCalendar = async (id, checked) => {
@@ -455,7 +470,16 @@ export default function Calendar() {
     // Taken from the list, so the window closes when the calendar is deleted or the access is lost.
     const openedCalendar = calendarInfo && calendars.find((calendar) => calendar.id === calendarInfo.id);
 
-    // Editing needs the members, which only the calendar details contain.
+    // Its members are only in the calendar details.
+    const openCalendarParticipants = async (calendar) => {
+        try {
+            setParticipantsCalendar(await fetchCalendar(calendar.id));
+        } catch {
+            // The request error is shown as a toast.
+        }
+    };
+
+    // Editing starts from the latest saved values.
     const openCalendarModal = async (calendar = null) => {
         if (!calendar) {
             setEditingCalendar(null);
@@ -614,15 +638,23 @@ export default function Calendar() {
                     }}
                 />
             )}
-            {openedCalendar && !calendarModal && (
+            {openedCalendar && !calendarModal && !participantsCalendar && (
                 <CalendarInfo
                     calendar={openedCalendar}
                     details={calendarInfo.details}
                     currentUserId={currentUser?.id}
                     onClose={() => setCalendarInfo(null)}
                     onEdit={openCalendarModal}
+                    onEditParticipants={openCalendarParticipants}
                     onDelete={removeCalendar}
                     onLeave={leaveCalendar}
+                />
+            )}
+            {participantsCalendar && (
+                <CalendarParticipantsModal
+                    calendar={participantsCalendar}
+                    onSave={saveCalendarParticipants}
+                    onClose={() => setParticipantsCalendar(null)}
                 />
             )}
             {calendarModal && (

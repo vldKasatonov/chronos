@@ -72,9 +72,10 @@ export function calendarFromApi(calendar) {
         canBeDeleted: calendar.can_be_deleted === true,
         members: (calendar.members ?? []).map((member) => ({
             userId: String(member.user_id),
-            login: member.username,
             name: [member.first_name, member.last_name].filter(Boolean).join(' '),
-            email: member.email,
+            // Comes only to the owner of the calendar and about oneself.
+            email: member.email ?? '',
+            avatar: member.avatar ?? null,
             role: member.role,
         })),
         pendingInvites: (calendar.pending_invites ?? []).map((invite) => ({

@@ -14,7 +14,7 @@ const { maskEmail } = require("../../utils/string");
 const logger = createLogger("calendars");
 
 const MAX_MEMBERS = 50;
-const MEMBER_FIELDS = "username first_name last_name email";
+const MEMBER_FIELDS = "first_name last_name email avatar";
 
 class CalendarsService {
     async createMainCalendar(userId, userFullName) {
@@ -76,6 +76,18 @@ class CalendarsService {
     }
 
     async update(userId, calendarId, updates) {
+        // The holidays calendar is the same for everyone, only its color is a personal setting.
+        if (calendarId === HOLIDAYS_CALENDAR_ID) {
+            if (Object.keys(updates).some(field => field !== "color")) {
+                throw createHttpError.BadRequest("Only the color of the holidays calendar can be changed");
+            }
+            const user = await this.#getUser(userId);
+            user.holidays_color = updates.color;
+            await user.save();
+            logger.info({ userId }, "color of the holidays calendar updated");
+            return this.#holidaysCalendarDto(user);
+        }
+
         const { calendar, member } = await this.getAccess(calendarId, userId);
         this.#requireRole(member, ROLES.OWNER);
 
@@ -277,7 +289,7 @@ class CalendarsService {
             id: HOLIDAYS_CALENDAR_ID,
             name: "National holidays",
             description: `National holidays: ${holidaysService.getCountryName(user.region)}`,
-            color: HOLIDAYS_COLOR,
+            color: user.holidays_color ?? HOLIDAYS_COLOR,
             type: HOLIDAYS_CALENDAR_ID,
             role: "subscriber",
             is_hidden: user.is_holidays_hidden,

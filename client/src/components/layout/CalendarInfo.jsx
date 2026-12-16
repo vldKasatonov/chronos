@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { EVENT_COLORS } from '../../utils/eventColors';
+import ButtonIcon from '../ButtonIcon';
+import Person from '../Person';
 import '../calendar/EventPreview.css';
 import './CalendarInfo.css';
 
@@ -18,18 +20,6 @@ function RoleBadge({ role }) {
     return <span className="event-preview-status">{ROLES[role] ?? ROLES.viewer}</span>;
 }
 
-const TRASH_PATH = 'M3 6h18M8 6V3h8v3M19 6l-1 15H6L5 6M10 10v7M14 10v7';
-const PENCIL_PATH = 'M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19 4 20M14.5 6l3.5 3.5';
-
-function ButtonIcon({ path }) {
-    return (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d={path} />
-        </svg>
-    );
-}
-
 function Confirm({ calendar, action, onCancel, onConfirm }) {
     const leaving = action === 'leave';
     return (
@@ -37,12 +27,7 @@ function Confirm({ calendar, action, onCancel, onConfirm }) {
             <div className="calendar-delete-modal" role="alertdialog" aria-modal="true"
                 aria-labelledby="calendar-confirm-title" onMouseDown={(event) => event.stopPropagation()}>
                 <span className="calendar-delete-icon" aria-hidden="true">
-                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d={leaving
-                            ? 'M10 17l5-5-5-5M15 12H3M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4'
-                            : TRASH_PATH} />
-                    </svg>
+                    <ButtonIcon name={leaving ? 'leave' : 'trash'} size={26} />
                 </span>
                 <h2 id="calendar-confirm-title">{leaving ? 'Leave calendar?' : 'Delete calendar?'}</h2>
                 {leaving ? (
@@ -58,7 +43,7 @@ function Confirm({ calendar, action, onCancel, onConfirm }) {
                 <div className="calendar-delete-actions">
                     <button type="button" onClick={onCancel}>Cancel</button>
                     <button type="button" className="calendar-delete-confirm" onClick={onConfirm}>
-                        {leaving ? 'Leave' : 'Delete'}
+                        <ButtonIcon name={leaving ? 'leave' : 'trash'} />{leaving ? 'Leave' : 'Delete'}
                     </button>
                 </div>
             </div>
@@ -67,8 +52,9 @@ function Confirm({ calendar, action, onCancel, onConfirm }) {
 }
 
 // What is known about a calendar; the owner can go on to editing or delete it (not the main one), a member can leave it.
+// Everyone can change the color of the national holidays for himself.
 // "details" is the calendar with its members, null while it is loading.
-export function CalendarInfoContent({ calendar, details, currentUserId, closeRef, onClose, onEdit, onAskDelete, onAskLeave }) {
+export function CalendarInfoContent({ calendar, details, currentUserId, closeRef, onClose, onEdit, onEditParticipants, onAskDelete, onAskLeave }) {
     const isHolidays = calendar.type === 'holidays';
     const isOwner = calendar.role === 'owner';
     const color = calendar.colorHex ?? (EVENT_COLORS[calendar.color] ?? EVENT_COLORS.blue).bg;
@@ -101,19 +87,15 @@ export function CalendarInfoContent({ calendar, details, currentUserId, closeRef
                             {!details && <span>Loading...</span>}
                             {details && sortMembers(details.members, currentUserId).map((member) => (
                                 <span key={member.userId}>
-                                    <span>
-                                        {member.name || member.login}{member.userId === currentUserId && ' (you)'}
-                                        <small className="calendar-info-login">@{member.login}</small>
-                                    </span>
+                                    {/* Only the owner, who invites people, gets their emails. */}
+                                    <Person name={member.name} email={member.email} avatar={member.avatar}
+                                        isYou={member.userId === currentUserId} />
                                     <RoleBadge role={member.role} />
                                 </span>
                             ))}
                             {details && [...details.pendingInvites].sort(byRole).map((invite) => (
                                 <span key={invite.email}>
-                                    <span>
-                                        {invite.email}
-                                        <small className="calendar-info-login">invited</small>
-                                    </span>
+                                    <Person email={invite.email} note="invited" />
                                     <RoleBadge role={invite.role} />
                                 </span>
                             ))}
@@ -122,29 +104,34 @@ export function CalendarInfoContent({ calendar, details, currentUserId, closeRef
                 )}
             </dl>
 
-            {!isHolidays && (
-                <footer className="event-preview-actions">
-                    {isOwner ? (
-                        <>
-                            {calendar.canBeDeleted && (
-                                <button type="button" className="event-preview-delete" onClick={onAskDelete}>
-                                    <ButtonIcon path={TRASH_PATH} />Delete
-                                </button>
-                            )}
-                            <button type="button" className="event-preview-edit" onClick={onEdit}>
-                                <ButtonIcon path={PENCIL_PATH} />Edit
+            <footer className="event-preview-actions">
+                {isOwner || isHolidays ? (
+                    <>
+                        {calendar.canBeDeleted && (
+                            <button type="button" className="event-preview-delete" onClick={onAskDelete}>
+                                <ButtonIcon name="trash" />Delete
                             </button>
-                        </>
-                    ) : (
-                        <button type="button" className="event-preview-delete" onClick={onAskLeave}>Leave</button>
-                    )}
-                </footer>
-            )}
+                        )}
+                        {!isHolidays && (
+                            <button type="button" onClick={onEditParticipants}>
+                                <ButtonIcon name="people" />Participants
+                            </button>
+                        )}
+                        <button type="button" className="event-preview-edit" onClick={onEdit}>
+                            <ButtonIcon name="pencil" />Edit
+                        </button>
+                    </>
+                ) : (
+                    <button type="button" className="event-preview-delete" onClick={onAskLeave}>
+                        <ButtonIcon name="leave" />Leave
+                    </button>
+                )}
+            </footer>
         </section>
     );
 }
 
-export default function CalendarInfo({ calendar, details, currentUserId, onClose, onEdit, onDelete, onLeave }) {
+export default function CalendarInfo({ calendar, details, currentUserId, onClose, onEdit, onEditParticipants, onDelete, onLeave }) {
     const [confirm, setConfirm] = useState(null);
     const closeRef = useRef(null);
     const escapeRef = useRef(null);
@@ -167,6 +154,7 @@ export default function CalendarInfo({ calendar, details, currentUserId, onClose
             <div className="event-preview-backdrop" onMouseDown={onClose}>
                 <CalendarInfoContent calendar={calendar} details={details} currentUserId={currentUserId}
                     closeRef={closeRef} onClose={onClose} onEdit={() => onEdit(calendar)}
+                    onEditParticipants={() => onEditParticipants(calendar)}
                     onAskDelete={() => setConfirm('delete')} onAskLeave={() => setConfirm('leave')} />
             </div>
             {confirm && (
