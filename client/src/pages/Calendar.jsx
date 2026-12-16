@@ -49,6 +49,7 @@ const mergeSaved = (previous, saved) => ({
     ...saved,
     owner: saved.owner ?? previous?.owner ?? null,
     ownerName: saved.ownerName ?? previous?.ownerName ?? null,
+    ownerAvatar: saved.ownerAvatar ?? previous?.ownerAvatar ?? null,
 });
 
 const isNotFound = (error) => error?.response?.status === 404 || error?.response?.status === 403;

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { updateProfile } from '../api/auth';
 import { getFieldErrors, notifyApiError } from '../api/errors';
+import ButtonIcon from '../components/ButtonIcon';
 import Avatar from '../components/Avatar';
 import AvatarPicker from '../components/AvatarPicker';
 import BackToHome from '../components/BackToHome';
@@ -89,11 +90,7 @@ export default function Profile() {
                                 onClick={() => setPickerOpen(true)}>
                                 <Avatar className="profile-avatar" avatar={formData.avatar} name={fullName} />
                                 <span className="profile-avatar-edit" aria-hidden="true">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-                                        stroke="currentColor" strokeWidth="2" strokeLinecap="round"
-                                        strokeLinejoin="round">
-                                        <path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19 4 20M14.5 6l3.5 3.5" />
-                                    </svg>
+                                    <ButtonIcon name="pencil" />
                                 </span>
                             </button>
                         </div>
@@ -118,11 +115,7 @@ export default function Profile() {
                         <footer className="profile-form-actions">
                             <button type="button" className="profile-logout" onClick={handleLogout}
                                 disabled={loggingOut}>
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
-                                    stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-                                    aria-hidden="true">
-                                    <path d="M10 17l5-5-5-5M15 12H3M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
-                                </svg>
+                                <ButtonIcon name="leave" size={18} />
                                 {loggingOut ? 'Signing out...' : 'Sign out'}
                             </button>
                             <button type="submit" className="profile-save"

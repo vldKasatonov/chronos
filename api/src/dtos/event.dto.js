@@ -1,10 +1,23 @@
+// getPerson finds the account of an attendee; people without one are known only by the email.
+const toAttendeeDto = (attendee, person) => ({
+    email: attendee.email,
+    status: attendee.status,
+    user_id: attendee.user_id ?? null,
+    name: person ? `${person.first_name} ${person.last_name}` : null,
+    avatar: person?.avatar ?? null,
+});
+
 // Single output shape for stored events and for virtual holiday events.
-const toEventDto = (event, { color, isReadonly, myStatus = null, shareUrl = null }) => ({
+const toEventDto = (event, { getPerson = () => null, color, isReadonly, myStatus = null, shareUrl = null }) => ({
     id: event._id ?? event.id,
     calendar_id: event.calendar_id,
     // creator_id is an object only when the creator was populated.
     creator: event.creator_id?.first_name
-        ? { id: event.creator_id._id, name: `${event.creator_id.first_name} ${event.creator_id.last_name}` }
+        ? {
+            id: event.creator_id._id,
+            name: `${event.creator_id.first_name} ${event.creator_id.last_name}`,
+            avatar: event.creator_id.avatar ?? null,
+        }
         : null,
     title: event.title,
     description: event.description ?? "",
@@ -18,7 +31,7 @@ const toEventDto = (event, { color, isReadonly, myStatus = null, shareUrl = null
     reminders: event.reminders ?? [],
     is_all_day: event.category === "reminder" ? Boolean(event.is_all_day) : undefined,
     is_completed: event.category === "task" ? Boolean(event.is_completed) : undefined,
-    attendees: (event.attendees ?? []).map(({ email, status, user_id }) => ({ email, status, user_id: user_id ?? null })),
+    attendees: (event.attendees ?? []).map(attendee => toAttendeeDto(attendee, getPerson(attendee))),
     my_status: myStatus,
     is_readonly: isReadonly,
     // The link is visible only to the people who may manage the event.

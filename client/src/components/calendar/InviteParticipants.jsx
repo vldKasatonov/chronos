@@ -1,4 +1,6 @@
 import { useId, useRef } from 'react';
+import ButtonIcon from '../ButtonIcon';
+import Person from '../Person';
 import AttendeeStatus from './AttendeeStatus';
 import './InviteParticipants.css';
 
@@ -29,14 +31,16 @@ export default function InviteParticipants({
                     }}
                     aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined}
                     placeholder="name@example.com" />
-                <button type="button" onClick={invite}>Invite</button>
+                <button type="button" aria-label="Add participant" onClick={invite}>
+                    <ButtonIcon name="check" size={20} />
+                </button>
             </div>
             {error && <small id={`${id}-error`} className="event-form-error">{error}</small>}
             {attendees.length > 0 && (
                 <ul className="invite-participants-list">
                     {attendees.map((attendee) => (
                         <li key={attendee.email}>
-                            <span>{attendee.email}</span>
+                            <Person name={attendee.name} email={attendee.email} avatar={attendee.avatar} />
                             {invitedEmails.includes(attendee.email) && <AttendeeStatus status={attendee.status} />}
                             <button type="button" aria-label={`Remove ${attendee.email}`}
                                 onClick={() => onRemove(attendee.email)}>

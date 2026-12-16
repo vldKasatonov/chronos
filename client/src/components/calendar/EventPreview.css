@@ -66,24 +66,23 @@
     outline-offset: 3px;
 }
 
+/* Filled with the color of the event, so it is clear at a glance. */
 .event-preview-category-icon {
     display: inline-flex;
-    flex: 0 0 20px;
+    flex-shrink: 0;
     align-items: center;
+    align-self: flex-start;
     justify-content: center;
-    width: 20px;
-    height: 20px;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
 }
 
 .event-preview-category-icon .event-category-icon {
-    width: 20px;
-    height: 20px;
+    flex: none;
+    width: 22px;
+    height: 22px;
     margin: 0;
-    vertical-align: middle;
-    stroke: currentColor;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-width: 1.6;
 }
 
 .event-preview-details {
@@ -219,6 +218,10 @@
 
 .event-preview-actions button,
 .event-delete-confirm button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     min-height: 40px;
     padding: 0 var(--space-m);
     color: var(--color-text-dark);
@@ -299,4 +302,12 @@
 .event-preview-rsvp button:disabled {
     opacity: 0.6;
     cursor: wait;
+}
+
+/* The names of people need the whole width of a phone. */
+@media (max-width: 480px) {
+    .event-preview-details .event-preview-participants {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+    }
 }

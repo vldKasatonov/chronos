@@ -28,7 +28,7 @@ const crypto = require("crypto");
 const logger = createLogger("events");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const CREATOR_FIELDS = "first_name last_name";
+const CREATOR_FIELDS = "first_name last_name avatar";
 
 class EventsService {
     async create(userId, data) {
@@ -118,6 +118,7 @@ class EventsService {
             : await this.#search(filter, query.q);
 
         const colors = await this.#loadCalendarColors(events, memberships);
+        const getPerson = await this.#loadPeople(events);
         const items = [];
         for (const event of events) {
             const entry = memberships.get(String(event.calendar_id));
@@ -125,10 +126,11 @@ class EventsService {
             // An event the user is only invited to disappears from his calendar after he declines it.
             if (!entry && attendee?.status === ATTENDEE_STATUSES.DECLINED) continue;
 
-            items.push(this.#toDto(event, {
+            items.push(await this.#toDto(event, {
                 calendar: entry?.calendar ?? { color: colors.get(String(event.calendar_id)) },
                 member: entry?.member,
                 attendee,
+                getPerson,
             }));
         }
 
@@ -470,15 +472,34 @@ class EventsService {
 
     // ---- output ----
 
-    #toDto(event, { calendar, member, attendee = null }) {
+    // getPerson comes from the lists, which load the people of all their events at once.
+    async #toDto(event, { calendar, member, attendee = null, getPerson }) {
         const canEdit = Boolean(member) && calendarsService.hasRole(member, ROLES.EDITOR);
 
         return toEventDto(event, {
+            getPerson: getPerson ?? await this.#loadPeople([event]),
             color: event.color ?? calendar?.color ?? null,
             isReadonly: !canEdit,
             myStatus: attendee?.status ?? null,
             shareUrl: canEdit && event.share_token ? this.#shareInfo(event.share_token).url : null,
         });
+    }
+
+    // Names and avatars of the attendees. Someone invited before registering is found by the email.
+    async #loadPeople(events) {
+        const attendees = events.flatMap(event => event.attendees);
+        if (!attendees.length) return () => null;
+
+        const users = await UserModel.find({
+            is_verified: true,
+            $or: [
+                { _id: { $in: attendees.map(item => item.user_id).filter(Boolean) } },
+                { email: { $in: attendees.map(item => item.email) } },
+            ],
+        }).select("first_name last_name email avatar");
+        const byId = new Map(users.map(user => [user.id, user]));
+        const byEmail = new Map(users.map(user => [user.email, user]));
+        return ({ user_id, email }) => byId.get(String(user_id)) ?? byEmail.get(email) ?? null;
     }
 
     async #loadCalendarColors(events, memberships) {

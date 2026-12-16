@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { EVENT_COLORS } from '../../utils/eventColors';
+import ButtonIcon from '../ButtonIcon';
+import Person from '../Person';
 import EventCategoryIcon from './EventCategoryIcon';
 import { isOnlineLink } from '../../utils/onlineLink';
 import AttendeeStatus from './AttendeeStatus';
@@ -67,7 +69,8 @@ export default function EventPreview({
             >
                 <header className="event-preview-header">
                     <div>
-                        <span className="event-preview-category-icon" style={{ color: colors.bg }}>
+                        <span className="event-preview-category-icon"
+                            style={{ background: colors.bg, color: colors.fg }}>
                             <EventCategoryIcon category={category} completed={event.completed} />
                         </span>
                         <h2 id="event-preview-title">{event.title}</h2>
@@ -111,14 +114,19 @@ export default function EventPreview({
                             <dd>
                                 {attendees.map((attendee) => (
                                     <span key={attendee.email}>
-                                        <span>{attendee.email}</span>
+                                        <Person name={attendee.name} email={attendee.email} avatar={attendee.avatar} />
                                         <AttendeeStatus status={attendee.status} />
                                     </span>
                                 ))}
                             </dd>
                         </div>
                     )}
-                    {event.ownerName && <div><dt>Author</dt><dd>{event.ownerName}</dd></div>}
+                    {event.ownerName && (
+                        <div className="event-preview-author">
+                            <dt>Author</dt>
+                            <dd><Person name={event.ownerName} avatar={event.ownerAvatar} /></dd>
+                        </div>
+                    )}
                 </dl>
 
                 {event.myStatus && onRespond && (
@@ -182,7 +190,9 @@ export default function EventPreview({
                         <p>Are you sure you want to delete <strong>{event.title}</strong>?</p>
                         <footer>
                             <button type="button" onClick={() => setConfirmDelete(false)}>Cancel</button>
-                            <button type="button" className="is-danger" onClick={() => onDelete(event)}>Delete</button>
+                            <button type="button" className="is-danger" onClick={() => onDelete(event)}>
+                                <ButtonIcon name="trash" />Delete
+                            </button>
                         </footer>
                     </section>
                 </div>

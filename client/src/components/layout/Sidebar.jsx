@@ -1,4 +1,5 @@
 import Button from '../Button';
+import ButtonIcon from '../ButtonIcon';
 import EventCategoryIcon from '../calendar/EventCategoryIcon';
 import { EVENT_CATEGORY_OPTIONS } from '../../data/eventCategories';
 import { EVENT_COLORS } from '../../utils/eventColors';
@@ -70,7 +71,9 @@ export default function Sidebar({
             </div>
 
             <div className="sidebar-create">
-                <Button type="button" onClick={onCreateCalendar}>+ Create calendar</Button>
+                <Button type="button" onClick={onCreateCalendar}>
+                    <ButtonIcon name="plus" />Create calendar
+                </Button>
             </div>
 
             <CalendarList id="my-calendars" title="My calendars"

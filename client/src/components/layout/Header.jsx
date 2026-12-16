@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext.js';
 import { resolveCalendarId } from '../../api/calendars';
 import usePendingInvitationCount from '../../hooks/usePendingInvitationCount';
 import Avatar from '../Avatar';
+import ButtonIcon from '../ButtonIcon';
 import ViewSelect from './ViewSelect';
 import { formatDays } from '../../utils/eventPeriod';
 import './Header.css';
@@ -175,7 +176,7 @@ export default function Header({
 
             <button type="button" className="header-create-button" onClick={onCreateEvent}
                 aria-keyshortcuts="E">
-                + Create event
+                <ButtonIcon name="plus" />Create event
                 <span className="header-create-hint" aria-hidden="true">
                     Shortcut: <kbd>E</kbd>
                 </span>

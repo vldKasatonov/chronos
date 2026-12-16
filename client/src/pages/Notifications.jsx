@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fetchInvitations, respondToInvitation } from '../api/invitations';
+import Avatar from '../components/Avatar';
 import EventLocation from '../components/calendar/EventLocation';
 import { formatLongPeriod } from '../utils/eventPeriod';
 import './Notifications.css';
@@ -97,9 +98,7 @@ export default function Notifications() {
                             return (
                                 <article key={event.id}
                                     className={`notification-card ${pending ? 'is-unread' : ''}`}>
-                                    <span className="notification-avatar" aria-hidden="true">
-                                        {sender.trim().charAt(0).toUpperCase()}
-                                    </span>
+                                    <Avatar className="notification-avatar" avatar={event.ownerAvatar} name={sender} />
                                     <div className="notification-content">
                                         <div className="notification-title-row">
                                             <h2>{event.title}</h2>

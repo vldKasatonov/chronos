@@ -24,7 +24,7 @@ const apiEvent = (overrides = {}) => ({
     has_own_color: true,
     location: 'Room 1',
     reminders: [],
-    attendees: [{ email: 'a@example.com', status: 'pending', user_id: null }],
+    attendees: [{ email: 'a@example.com', status: 'pending', user_id: null, name: 'Ann Lee', avatar: 'leo' }],
     my_status: null,
     is_readonly: false,
     is_shared: false,
@@ -146,7 +146,7 @@ describe('events from the API', () => {
             location: 'Room 1',
             owner: '66aa00000000000000000100',
             ownerName: 'Test User',
-            attendees: [{ email: 'a@example.com', status: 'pending', userId: null }],
+            attendees: [{ email: 'a@example.com', status: 'pending', userId: null, name: 'Ann Lee', avatar: 'leo' }],
         });
     });
 
