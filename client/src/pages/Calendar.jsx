@@ -39,7 +39,9 @@ import { filterVisibleEvents } from '../utils/eventFilters';
 import { EVENT_CATEGORY_OPTIONS } from '../data/eventCategories';
 import './Calendar.css';
 
-const SEARCH_PAGE_SIZE = 5;
+const SEARCH_MAX_RESULTS = 50;
+// The search waits for a pause in typing instead of asking the server after every letter.
+const SEARCH_DELAY_MS = 500;
 const SYNC_INTERVAL_MS = 5000;
 
 // A PATCH response has no author: keep the one that was loaded with the event.
@@ -74,14 +76,13 @@ export default function Calendar() {
     const [calendarInfo, setCalendarInfo] = useState(null);
     const [search, setSearch] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
-    const [searchPage, setSearchPage] = useState(1);
     const [categoryVisibility, setCategoryVisibility] = useState(getCategoryVisibility);
     // The key of the last finished events request and its error.
     const [eventsLoad, setEventsLoad] = useState({ key: null, error: '' });
     const [previewEvent, setPreviewEvent] = useState(null);
     const [syncNotice, setSyncNotice] = useState('');
     // The answer of the last search, with the query it belongs to.
-    const [searchResult, setSearchResult] = useState({ key: '', matches: [] });
+    const [searchResult, setSearchResult] = useState({ key: '', matches: [], failed: false });
     const eventsRequestRef = useRef(0);
     const previewEventRef = useRef(null);
     const mountedRef = useRef(true);
@@ -168,7 +169,7 @@ export default function Calendar() {
     }, [view]);
 
     useEffect(() => {
-        const timeout = window.setTimeout(() => setDebouncedSearch(search.trim()), 250);
+        const timeout = window.setTimeout(() => setDebouncedSearch(search.trim()), SEARCH_DELAY_MS);
         return () => window.clearTimeout(timeout);
     }, [search]);
 
@@ -312,12 +313,7 @@ export default function Calendar() {
         : [];
     const searchRequestLoading = Boolean(searchKey) && searchResult.key !== searchKey;
     const searchLoading = Boolean(search.trim()) && (search.trim() !== debouncedSearch || searchRequestLoading);
-    const searchPageCount = Math.max(1, Math.ceil(searchMatches.length / SEARCH_PAGE_SIZE));
-    const currentSearchPage = Math.min(searchPage, searchPageCount);
-    const searchResults = searchMatches.slice(
-        (currentSearchPage - 1) * SEARCH_PAGE_SIZE,
-        currentSearchPage * SEARCH_PAGE_SIZE
-    );
+    const searchFailed = Boolean(searchKey) && searchResult.key === searchKey && searchResult.failed;
     const busy = loadingEvents || calendarsLoading;
     // While another period loads, the view is empty (see aria-busy in Calendar.css).
     const shownEvents = busy ? [] : visibleEvents;
@@ -330,10 +326,10 @@ export default function Calendar() {
             categories: activeCategoryKey.split('|'),
         })
             .then((items) => {
-                if (active) setSearchResult({ key: searchKey, matches: items });
+                if (active) setSearchResult({ key: searchKey, matches: items, failed: false });
             })
             .catch(() => {
-                if (active) setSearchResult({ key: searchKey, matches: [] });
+                if (active) setSearchResult({ key: searchKey, matches: [], failed: true });
             });
         return () => {
             active = false;
@@ -391,7 +387,6 @@ export default function Calendar() {
             calendar.id === id ? { ...calendar, checked: value } : calendar
         ));
         update(checked);
-        setSearchPage(1);
         try {
             await setCalendarVisibility(id, checked);
         } catch {
@@ -402,19 +397,12 @@ export default function Calendar() {
     const toggleCategory = (category, checked) => {
         setCategoryVisible(category, checked);
         setCategoryVisibility((current) => ({ ...current, [category]: checked }));
-        setSearchPage(1);
-    };
-
-    const handleSearchChange = (value) => {
-        setSearch(value);
-        setSearchPage(1);
     };
 
     const openSearchResult = (event) => {
         setDate(new Date(`${event.date}T00:00:00`));
         setPreviewEvent(withAccess(event));
         setSearch('');
-        setSearchPage(1);
     };
 
     const removeCalendar = async (id) => {
@@ -517,13 +505,11 @@ export default function Calendar() {
         onToday: () => setDate(new Date()),
         onCreateEvent: () => openCreateModal(getNextHalfHour(date)),
         search,
-        onSearchChange: handleSearchChange,
-        searchResults,
+        onSearchChange: setSearch,
+        searchResults: searchMatches.slice(0, SEARCH_MAX_RESULTS),
         searchLoading,
-        searchResultCount: searchMatches.length,
-        searchPage: currentSearchPage,
-        searchPageCount,
-        onSearchPageChange: setSearchPage,
+        searchFailed,
+        hasMoreResults: searchMatches.length > SEARCH_MAX_RESULTS,
         onSearchResult: openSearchResult,
         calendars,
     };

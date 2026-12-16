@@ -143,12 +143,15 @@ class HolidaysService {
     #toEvent(country, holiday) {
         const start = new Date(`${holiday.date}T00:00:00.000Z`);
         const end = new Date(start.getTime() + DAY_MS - 1);
+        const isSameName = holiday.local_name.trim().toLowerCase() === holiday.name.trim().toLowerCase();
 
         return {
             id: `holiday:${country}:${holiday.date}`,
             calendar_id: HOLIDAYS_CALENDAR_ID,
-            title: holiday.local_name,
-            description: holiday.name,
+            // English like the rest of the site; the name in the language of the country is below it.
+            title: holiday.name,
+            // English-speaking countries have the same name twice.
+            description: isSameName ? "" : holiday.local_name,
             category: "holiday",
             start_at: start,
             end_at: end,

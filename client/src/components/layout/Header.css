@@ -280,6 +280,14 @@
     box-shadow: 0 14px 32px rgba(43, 43, 43, 0.18);
 }
 
+/* With the header in one row there is room for longer titles than the field itself gives. */
+@media (min-width: 1331px) {
+    .header-search-results {
+        left: auto;
+        width: max(100%, 340px);
+    }
+}
+
 .header-search-results ul {
     display: grid;
     gap: 4px;
@@ -327,35 +335,6 @@
     padding: 14px 12px;
     color: var(--color-placeholder);
     font-size: 0.875rem;
-}
-
-.header-search-pagination {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-top: 6px;
-    padding: 8px 6px 2px;
-    border-top: 1px solid var(--color-grid-line-soft);
-    color: var(--color-placeholder);
-    font-size: 0.75rem;
-}
-
-.header-search-pagination button {
-    min-height: 32px;
-    padding: 0 10px;
-    color: var(--color-primary-dark);
-    background: var(--color-grid-bg);
-    border: 0;
-    border-radius: var(--radius-pill);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.header-search-pagination button:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
 }
 
 .header-profile {

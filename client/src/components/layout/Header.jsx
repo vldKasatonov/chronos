@@ -35,10 +35,8 @@ export default function Header({
     onSearchChange,
     searchResults = [],
     searchLoading = false,
-    searchResultCount = 0,
-    searchPage = 1,
-    searchPageCount = 1,
-    onSearchPageChange,
+    searchFailed = false,
+    hasMoreResults = false,
     onSearchResult,
     calendars = [],
     isMenuOpen = false,
@@ -88,6 +86,13 @@ export default function Header({
                 onFocusCapture={() => setSearchOpen(true)}
                 onBlurCapture={(event) => {
                     if (!event.currentTarget.contains(event.relatedTarget)) setSearchOpen(false);
+                }}
+                // Escape leaves the search: no text, no results and no focus.
+                onKeyDown={(event) => {
+                    if (event.key !== 'Escape' || event.nativeEvent.isComposing) return;
+                    event.preventDefault();
+                    onSearchChange?.('');
+                    event.target.blur();
                 }}>
                 <svg className="header-search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <circle cx="11" cy="11" r="6.5" />
@@ -102,9 +107,9 @@ export default function Header({
                     aria-controls="header-search-results"
                     aria-expanded={Boolean(search.trim()) && searchOpen}
                     value={search}
-                    onChange={(event) => onSearchChange?.(event.target.value)}
-                    onKeyDown={(event) => {
-                        if (event.key === 'Escape') setSearchOpen(false);
+                    onChange={(event) => {
+                        onSearchChange?.(event.target.value);
+                        setSearchOpen(true);
                     }}
                 />
                 {search.trim() && (
@@ -126,10 +131,14 @@ export default function Header({
                 )}
                 {search.trim() && searchOpen && (
                     <section className="header-search-results" id="header-search-results"
-                        aria-label="Event search results">
+                        aria-label="Event search results"
+                        // Keeps focus in the field, so dragging the scrollbar does not close the list.
+                        onMouseDown={(event) => event.preventDefault()}>
                         {searchLoading ? (
                             <p className="header-search-message" role="status">Searching events...</p>
-                        ) : searchResultCount === 0 ? (
+                        ) : searchFailed ? (
+                            <p className="header-search-message" role="alert">Search failed. Please try again.</p>
+                        ) : searchResults.length === 0 ? (
                             <p className="header-search-message" role="status">No events found.</p>
                         ) : (
                             <>
@@ -151,18 +160,10 @@ export default function Header({
                                         );
                                     })}
                                 </ul>
-                                {searchPageCount > 1 && (
-                                    <footer className="header-search-pagination">
-                                        <button type="button" onClick={() => onSearchPageChange?.(searchPage - 1)}
-                                            disabled={searchPage <= 1} aria-label="Previous search results page">
-                                            Previous
-                                        </button>
-                                        <span>Page {searchPage} of {searchPageCount}</span>
-                                        <button type="button" onClick={() => onSearchPageChange?.(searchPage + 1)}
-                                            disabled={searchPage >= searchPageCount} aria-label="Next search results page">
-                                            Next
-                                        </button>
-                                    </footer>
+                                {hasMoreResults && (
+                                    <p className="header-search-message">
+                                        Only the first {searchResults.length} events are shown. Type more to narrow the search.
+                                    </p>
                                 )}
                             </>
                         )}

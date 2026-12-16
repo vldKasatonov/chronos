@@ -21,7 +21,8 @@ const {
 } = require("./event.constants");
 const schemas = require("./events.schemas");
 const { createLogger } = require("../../utils/logger");
-const { escapeRegExp, maskEmail } = require("../../utils/string");
+const { maskEmail } = require("../../utils/string");
+const { buildSearchFilters, getSearchRank, sortSearchResults } = require("./search.utils");
 const crypto = require("crypto");
 
 const logger = createLogger("events");
@@ -109,15 +110,11 @@ class EventsService {
         }] };
         if (range) filter.$and.push({ start_at: { $lt: range.to }, end_at: { $gte: range.from } });
         if (query.categories) filter.$and.push({ category: { $in: query.categories } });
-        if (query.q) {
-            const regex = new RegExp(escapeRegExp(query.q), "i");
-            filter.$and.push({ $or: [{ title: regex }, { description: regex }, { location: regex }] });
-        }
+        if (range && query.q) filter.$and.push({ $or: buildSearchFilters(query.q) });
 
-        const events = await Event.find(filter)
-            .sort({ start_at: 1 })
-            .limit(range ? LIST_LIMIT : SEARCH_LIMIT)
-            .populate("creator_id", CREATOR_FIELDS);
+        const events = range
+            ? await Event.find(filter).sort({ start_at: 1 }).limit(LIST_LIMIT).populate("creator_id", CREATOR_FIELDS)
+            : await this.#search(filter, query.q);
 
         const colors = await this.#loadCalendarColors(events, memberships);
         const items = [];
@@ -138,7 +135,28 @@ class EventsService {
             items.push(...await this.#listHolidays(user.region, range, query.q));
         }
 
-        return items.sort((a, b) => a.start_at.localeCompare(b.start_at));
+        return range
+            ? items.sort((a, b) => a.start_at.localeCompare(b.start_at))
+            : sortSearchResults(items, query.q);
+    }
+
+    // Goes from the best matches to the weaker ones, so the limit cuts off only the latter.
+    async #search(filter, q) {
+        const now = new Date();
+        const periods = [
+            { when: { end_at: { $gte: now } }, sort: { start_at: 1 } },
+            { when: { end_at: { $lt: now } }, sort: { start_at: -1 } },
+        ];
+        const events = [];
+        for (const match of buildSearchFilters(q)) {
+            for (const { when, sort } of periods) {
+                const left = SEARCH_LIMIT - events.length;
+                if (left <= 0) return events;
+                events.push(...await Event.find({ $and: [filter, match, when] })
+                    .sort(sort).limit(left).populate("creator_id", CREATOR_FIELDS));
+            }
+        }
+        return events;
     }
 
     async update(userId, eventId, body) {
@@ -471,14 +489,14 @@ class EventsService {
     }
 
     async #listHolidays(region, range, q) {
-        const year = new Date().getUTCFullYear();
-        const from = range?.from ?? new Date(Date.UTC(year, 0, 1));
-        const to = range?.to ?? new Date(Date.UTC(year + 1, 0, 1));
+        // A search finds the next date of every holiday: a year from today.
+        const today = new Date(new Date().setUTCHours(0, 0, 0, 0));
+        const from = range?.from ?? today;
+        const to = range?.to ?? new Date(Date.UTC(today.getUTCFullYear() + 1, today.getUTCMonth(), today.getUTCDate()));
 
         const holidays = await holidaysService.getEventsInRange(region, from, to);
-        const needle = q?.toLowerCase();
         return holidays
-            .filter(event => !needle || `${event.title} ${event.description}`.toLowerCase().includes(needle))
+            .filter(event => !q || getSearchRank(event, q) >= 0)
             .map(event => toEventDto(event, { color: event.color, isReadonly: true }));
     }
 
